@@ -41,7 +41,7 @@ def health() -> dict:
 @app.post("/inspect", response_model=InspectionReport)
 async def inspect(
     image: Annotated[UploadFile, File()],
-    category: Annotated[str, Form(examples=["screw"])],
+    category: Annotated[str, Form(examples=["pcb1"])],
     pipeline: Annotated[InspectionPipeline, Depends(get_pipeline)],
     mode: Annotated[Mode, Form()] = Mode.HYBRID,
 ) -> InspectionReport:

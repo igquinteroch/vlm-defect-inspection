@@ -1,7 +1,7 @@
 """Metrics for comparing inspection strategies.
 
-Ground truth comes from the dataset folder structure: test/good/* are OK, every other
-test/<defect_type>/* is a defect of that type.
+Ground truth comes from inspector.datasets. A VisA board can have several defect types at once,
+while a report names one, so naming any of the real types counts as a match.
 """
 
 from dataclasses import asdict, dataclass
@@ -10,7 +10,7 @@ from dataclasses import asdict, dataclass
 @dataclass
 class Sample:
     is_defect: bool  # ground truth
-    true_type: str | None  # ground-truth defect folder name, None for good parts
+    true_types: tuple[str, ...]  # ground-truth defect types, empty for good parts
     predicted: str  # "ok" | "defect" | "uncertain"
     predicted_type: str | None
     latency_ms: float
@@ -25,7 +25,7 @@ class Summary:
     f1: float
     false_alarm_rate: float  # good parts flagged as defects (hallucinated defects)
     uncertain_rate: float
-    type_match_rate: float  # among caught defects, how often the type matches ground truth
+    type_match_rate: float  # among caught defects, how often it names a real defect type
     p50_latency_ms: float
     p95_latency_ms: float
 
@@ -45,8 +45,12 @@ def _percentile(values: list[float], q: float) -> float:
     return ordered[idx]
 
 
+def matches_any_type(true_types: tuple[str, ...], predicted_type: str | None) -> bool:
+    return any(type_matches(t, predicted_type) for t in true_types)
+
+
 def type_matches(true_type: str | None, predicted_type: str | None) -> bool:
-    """Loose match: MVTec folder names like 'scratch_head' vs a VLM's 'scratch'."""
+    """Loose match: dataset labels like 'missing' or 'scratch_head' vs a VLM's 'missing part'."""
     if not true_type or not predicted_type:
         return False
     t = true_type.lower().replace("_", " ")
@@ -77,7 +81,7 @@ def summarize(samples: list[Sample]) -> Summary:
         false_alarm_rate=_safe_div(fp, n_good),
         uncertain_rate=_safe_div(sum(s.predicted == "uncertain" for s in samples), len(samples)),
         type_match_rate=_safe_div(
-            sum(type_matches(s.true_type, s.predicted_type) for s in caught), len(caught)
+            sum(matches_any_type(s.true_types, s.predicted_type) for s in caught), len(caught)
         ),
         p50_latency_ms=_percentile(latencies, 0.5),
         p95_latency_ms=_percentile(latencies, 0.95),

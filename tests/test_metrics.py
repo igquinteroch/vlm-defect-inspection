@@ -1,15 +1,15 @@
-from evals.metrics import Sample, summarize, type_matches
+from evals.metrics import Sample, matches_any_type, summarize, type_matches
 
 
-def s(is_defect, predicted, true_type=None, predicted_type=None):
-    return Sample(is_defect, true_type, predicted, predicted_type, latency_ms=10.0)
+def s(is_defect, predicted, true_types=(), predicted_type=None):
+    return Sample(is_defect, true_types, predicted, predicted_type, latency_ms=10.0)
 
 
 def test_summary_counts():
     samples = [
-        s(True, "defect", "scratch_head", "scratch"),  # TP, type match
-        s(True, "uncertain", "thread_side"),  # FN
-        s(False, "defect", None, "crack"),  # FP (false alarm)
+        s(True, "defect", ("scratch_head",), "scratch"),  # TP, type match
+        s(True, "uncertain", ("thread_side",)),  # FN
+        s(False, "defect", (), "crack"),  # FP (false alarm)
         s(False, "ok"),  # TN
     ]
     summary = summarize(samples)
@@ -25,6 +25,14 @@ def test_type_matching_is_loose():
     assert type_matches("color", "Color variation")
     assert not type_matches("crack", "contamination")
     assert not type_matches(None, "scratch")
+
+
+def test_any_real_type_counts_on_multi_defect_boards():
+    assert matches_any_type(("missing", "dirt"), "missing component")
+    assert matches_any_type(("missing", "dirt"), "Dirt")
+    assert not matches_any_type(("missing", "dirt"), "scratch")
+    assert not matches_any_type((), "scratch")
+    assert not matches_any_type(("missing",), None)
 
 
 def test_empty_is_safe():

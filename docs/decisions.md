@@ -57,7 +57,7 @@ Fill these in as the project evolves; they are the material for interview questi
   pydantic-settings reads `.env` without exporting it, so the variable must reach `os.environ`
   (docker compose `env_file`, a shell export, or `uvicorn --env-file .env`).
 
-## 8. Dataset comes from the user's Google Drive, not a download URL
+## 8. Dataset comes from the user's Google Drive, not a download URL (superseded by #9)
 
 - **Decision:** the Colab notebook reads the official per-category `.tar.xz` archives from
   `DRIVE_DATA_DIR` in the user's Drive. A fallback cell accepts links pasted from the official
@@ -68,3 +68,81 @@ Fill these in as the project evolves; they are the material for interview questi
   so each archive is downloaded only once. Archives are extracted with `tarfile`'s `data` filter,
   and the notebook checks the `train/good`, `test`, `ground_truth` layout before training.
   Trained models go back to Drive (`DRIVE_MODELS_DIR`) and to a downloadable zip.
+
+## 9. VisA circuit boards instead of MVTec AD
+
+- **Decision:** train and evaluate on VisA `pcb1`-`pcb4`. MVTec-style folders are still supported with
+  `--dataset mvtec`. The notebook downloads VisA from its official S3 URL and checks the hash; Drive
+  only stores trained models.
+- **Alternatives:** stay on MVTec AD (`screw`, `carpet`); use all 12 VisA categories.
+- **Why:**
+  - *License:* VisA is CC BY 4.0, so its images can appear in a public demo with attribution. MVTec AD
+    is CC BY-NC-SA 4.0 (non-commercial). anomalib 2.7's docstring lists VisA as CC BY-NC-SA too, but
+    the dataset's own repository and `LICENSE-DATASET` file say CC BY 4.0, and we follow the source.
+  - *Complexity:* populated boards have many components and several defect types, some at once. That is
+    closer to a real inspection problem than a single screw or a texture.
+  - *Client scenario:* the four boards map directly to the client's product lines.
+- **Consequences:** anomalib puts every VisA defect in one `bad` folder, so defect types come from the
+  raw `image_anno.csv`, matched by file name. 56 of the 100 defective `pcb4` boards have several types.
+  A report names one type, so `type_match` counts a match with **any** of the real ones.
+- **Limit:** `type_match` compares words. VisA's labels are terse ("melt", "bent"), so a correct answer
+  in other words ("excess solder") counts as a miss. Planned for Phase 2: a defect catalog per product
+  line that the VLM must choose from, which replaces the word comparison.
+
+## 10. Calibrate on 30% of the test images and never evaluate on them
+
+- **Problem:** PatchCore outputs a distance, not a decision. By default anomalib uses the test set as
+  its validation set, and there it picks the threshold with the best F1 and the range used to normalize
+  scores. The hybrid mode would then be scored on the same images its threshold was tuned on, which
+  inflates its recall and precision while the VLM-only modes get no such help.
+- **Decision:** reserve 30% of each category's test images for calibration. The split is stratified by
+  defect type with a fixed seed (42) and saved as `models/<category>/calibration_split.json`. The evals
+  read that file, exclude those images in **all three modes**, and fail if it is missing.
+  - *Stratification:* many `pcb4` label combinations appear once, so we balance each defect type
+    (iterative stratification, rarest type first) rather than exact combinations.
+  - *AUROC:* does not depend on a threshold, so it is reported on the **full** test split and stays
+    comparable with papers. Recall, precision, false alarms, type match, latency and cost use only the
+    other 70%. AUROC is computed on an order-preserving rescale of the raw scores, because anomalib's
+    normalization clips them to [0, 1] and torchmetrics applies a sigmoid to anything outside it.
+- **Rule:** any pipeline tuning uses the calibration images only (`run_eval --split calibration`). That
+  covers thresholds, crop padding, reference selection and **VLM prompt iteration in Phase 2**. The
+  evaluation images are for reported numbers, never for choosing between variants.
+- **Few-shot references** come only from `train/good`. `make_references.py` reads no other folder, and
+  the evals reject a reference that is not a copy of a `train/good` image.
+- **Alternatives:** use the full test set and disclose the bias; calibrate on synthetic defects or on
+  good images only, which keeps every test image but sets the threshold without real defects.
+- **Cost:** 140-141 images per board to evaluate instead of 200-201, with 70 defects instead of 100, so
+  confidence intervals are wider and one missed defect moves recall by 1.4 points. Rare types get very
+  thin: `pcb4` has 8 "burnt" boards, 2 for calibration and 6 for evaluation. The threshold itself also
+  rests on only 60 images.
+
+## 11. Export the model with the same resize used in training
+
+- **Problem:** anomalib 2.7 fits and calibrates PatchCore with an antialiased resize, but exports the
+  model with antialiasing turned off. VisA photos are large, so the two give different inputs and the
+  scores drift past the calibrated threshold.
+- **Evidence:** on a small `pcb4` model (60 training images), in a 40-image evaluation sample, false
+  alarms were 56% through the exported model against 4% through the training path. With the fix both
+  paths give the same scores.
+- **Decision:** `train_patchcore.py` replaces the export transform with the training one before
+  exporting, so `model.pt` is correct for anyone who loads it.
+- **Alternatives:** resize in `PatchCoreDetector`, which would leave the published models wrong for
+  other users.
+- **Trade-off:** relies on an anomalib attribute (`pre_processor.export_transform`); re-check it when
+  bumping the version.
+
+## 12. Which PatchCore coreset ratio to deploy (pending)
+
+- **Status:** open. To be decided with the benchmark table from the Colab notebook.
+- **Question:** the coreset ratio is the share of training patches PatchCore keeps in its memory bank.
+  It drives model size, RAM and latency on Cloud Run's CPU, and may cost accuracy.
+- **Options:** 0.1 (anomalib's default) or 0.01, trained for all four boards. With ~900 training images
+  we estimate about 0.65 GB per model at 0.1 and 0.15 GB at 0.01. The service may hold all four at once.
+- **How we will decide:** take 0.01 unless it clearly loses calibration AUROC, image or pixel. Pixel
+  matters because the heatmap decides which region the VLM sees. We use the **calibration** AUROC since
+  choosing a ratio is tuning (#10); the full-test AUROC is reported but not used to choose. With 60
+  calibration images per board, small differences are noise, so look at all four boards together.
+- **Measured by** `scripts/benchmark_models.py`: AUROC, file size, peak RAM (including all boards loaded
+  in one process) and median CPU latency with two threads. Latency must be confirmed on Cloud Run.
+- **Results:** _(paste `models/benchmark.md` here)_
+- **Decision:** _(pending)_

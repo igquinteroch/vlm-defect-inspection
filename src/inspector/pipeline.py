@@ -6,11 +6,10 @@ from PIL import Image
 from inspector import regions
 from inspector.anomaly.base import AnomalyDetector
 from inspector.config import Settings
+from inspector.datasets import IMAGE_EXTENSIONS
 from inspector.schemas import InspectionReport, Mode, Severity, Verdict, VLMFinding
 from inspector.vlm import prompts
 from inspector.vlm.base import VLMClient
-
-IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".bmp"}
 
 
 class InspectionPipeline:

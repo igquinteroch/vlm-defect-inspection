@@ -42,7 +42,7 @@ with gr.Blocks(title="VLM Defect Inspection") as demo:
     with gr.Row():
         with gr.Column():
             img_in = gr.Image(type="pil", label="Part image")
-            category = gr.Textbox(value="screw", label="Category")
+            category = gr.Textbox(value="pcb1", label="Category")
             mode = gr.Radio(MODES, value="hybrid", label="Mode")
             btn = gr.Button("Inspect", variant="primary")
         with gr.Column():
