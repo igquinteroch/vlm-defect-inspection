@@ -21,7 +21,10 @@ dependencies = [
 
 [project.optional-dependencies]
 # Anomaly detection (PatchCore via anomalib). Heavy: torch + anomalib.
-anomaly = ["anomalib>=2.0", "torch>=2.2", "torchvision>=0.17"]
+# Pinned to the 2.7 API (verified against 2.7.0). 2.7 removed the legacy ONNX exporter
+# (torch.onnx dynamo path only), which is why torch/torchvision floors are this high.
+# We export with ExportType.TORCH, so ONNX is not on our path anyway.
+anomaly = ["anomalib>=2.7,<3", "torch>=2.10", "torchvision>=0.25"]
 # VLM providers
 vlm = ["anthropic>=0.40"]
 # Demo UI
