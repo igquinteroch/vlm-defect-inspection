@@ -138,10 +138,19 @@ Fill these in as the project evolves; they are the material for interview questi
   It drives model size, RAM and latency on Cloud Run's CPU, and may cost accuracy.
 - **Options:** 0.1 (anomalib's default) or 0.01, trained for all four boards. With ~900 training images
   we estimate about 0.65 GB per model at 0.1 and 0.15 GB at 0.01. The service may hold all four at once.
-- **How we will decide:** take 0.01 unless it clearly loses calibration AUROC, image or pixel. Pixel
-  matters because the heatmap decides which region the VLM sees. We use the **calibration** AUROC since
-  choosing a ratio is tuning (#10); the full-test AUROC is reported but not used to choose. With 60
-  calibration images per board, small differences are noise, so look at all four boards together.
+- **Rule, fixed before seeing the results:** average the calibration AUROC of the four boards and
+  choose **0.01 unless it loses more than 0.01 on average against 0.1**. Image and pixel AUROC are
+  checked separately and a loss in either one counts, because the heatmap decides which region the VLM
+  sees. We use the **calibration** AUROC since choosing a ratio is tuning (#10); the full-test AUROC is
+  reported but not used to choose.
+- **Why an average and a margin:** coreset selection is random. Four identical unseeded runs of a small
+  `pcb4` model (60 training images, ratio 0.01) gave calibration image AUROCs of 0.904, 0.930, 0.938
+  and 0.938, a spread of 0.03, and pixel AUROCs between 0.961 and 0.968. A gap of that size on one board
+  can be noise. Averaging four boards reduces it, and the margin keeps a tiny difference from deciding.
+  Models trained on ~900 images should vary less, but we have not measured it.
+- **Seed:** training now uses seed 42 (`seed_everything` plus deterministic cuDNN), stored in each
+  `metrics.json`. We skip `torch.use_deterministic_algorithms` because it can slow training down. This
+  makes runs repeatable; it does not remove the noise, since a seed is still one random draw per ratio.
 - **Measured by** `scripts/benchmark_models.py`: AUROC, file size, peak RAM (including all boards loaded
   in one process) and median CPU latency with two threads. Latency must be confirmed on Cloud Run.
 - **Results:** _(paste `models/benchmark.md` here)_

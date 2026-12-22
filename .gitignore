@@ -12,6 +12,7 @@ dist/
 data/
 models/
 results/
+logs/
 
 # macOS
 .DS_Store

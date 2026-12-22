@@ -7,7 +7,8 @@ Usage (Colab GPU recommended):
 
 Writes to models/<category>/coreset_<ratio>/:
     model.pt                TorchInferencer-loadable export
-    metrics.json            image/pixel AUROC on the full test split and on the calibration images
+    metrics.json            image/pixel AUROC on the full test split and on the calibration images,
+                            plus the coreset ratio and training seed
     calibration_split.json  test images reserved for calibration (the same for every ratio)
 
 --coreset-ratio is the share of training patches kept in the memory bank: lower means a smaller and
@@ -24,6 +25,8 @@ Checked against anomalib 2.7.0. Loading the exported model later requires TRUST_
 
 import argparse
 import json
+import logging
+import os
 import shutil
 import tempfile
 from contextlib import contextmanager
@@ -45,6 +48,32 @@ from inspector.datasets import (
 
 METRIC_KEYS = ("image_AUROC", "pixel_AUROC")
 DEFAULT_CORESET_RATIO = 0.1  # anomalib's default
+TRAINING_SEED = 42
+
+
+def disable_progress_bars() -> None:
+    """Call before anomalib is imported: tqdm reads its setting at import time.
+
+    Coreset selection alone updates a tqdm bar for tens of thousands of steps, enough output to
+    freeze a notebook. The Trainer's own flags do not reach it.
+    """
+    os.environ.setdefault("TQDM_DISABLE", "1")
+    os.environ.setdefault("HF_HUB_DISABLE_PROGRESS_BARS", "1")
+
+
+def make_repeatable(seed: int) -> None:
+    """Seed every random generator and avoid the cheap sources of GPU nondeterminism.
+
+    Coreset selection is random (projection matrix and starting point), so unseeded runs differ.
+    `torch.use_deterministic_algorithms` is left off because it can slow training down; tiny
+    differences between GPU types or library versions are still possible.
+    """
+    import torch
+    from lightning.pytorch import seed_everything
+
+    seed_everything(seed, workers=True, verbose=False)
+    torch.backends.cudnn.deterministic = True
+    torch.backends.cudnn.benchmark = False
 
 
 def build_datamodule(dataset: str, data_dir: Path, category: str, **kwargs):
@@ -108,6 +137,7 @@ def train_category(
     calibration_ratio: float = CALIBRATION_RATIO,
     calibration_seed: int = CALIBRATION_SEED,
     coreset_ratio: float = DEFAULT_CORESET_RATIO,
+    seed: int = TRAINING_SEED,
 ) -> dict[str, float]:
     if not 0 < coreset_ratio <= 1:
         raise ValueError(f"coreset_ratio must be in (0, 1], got {coreset_ratio}")
@@ -115,6 +145,12 @@ def train_category(
     from anomalib.deploy import ExportType
     from anomalib.engine import Engine
     from anomalib.models import Patchcore
+    from lightning_utilities.core import rank_zero
+
+    # Lightning's info messages. Its logger's name depends on which of its packages loaded last.
+    rank_zero.log.setLevel(logging.WARNING)
+
+    make_repeatable(seed)  # per model, so results do not depend on which ones ran before
 
     datamodule = build_datamodule(
         dataset,
@@ -145,14 +181,14 @@ def train_category(
             )
         )
 
-        engine = Engine(default_root_dir=tmp)
+        engine = Engine(default_root_dir=tmp, enable_progress_bar=False, enable_model_summary=False)
         engine.fit(model=model, datamodule=datamodule)
 
         with rank_preserving_scores(model.post_processor):
-            full_test = engine.test(model=model, datamodule=datamodule)
+            full_test = engine.test(model=model, datamodule=datamodule, verbose=False)
             # Choosing a coreset ratio is tuning, so it needs a score without evaluation images.
             datamodule.test_data = datamodule.val_data
-            calibration = engine.test(model=model, datamodule=datamodule)
+            calibration = engine.test(model=model, datamodule=datamodule, verbose=False)
 
         # For ONNX's sake, anomalib exports a resize without antialiasing, unlike the one used to
         # fit and calibrate. On large photos that shifts the scores and most good boards get
@@ -167,6 +203,7 @@ def train_category(
             raise RuntimeError(f"[{category}] export failed: no model file produced")
         metrics = {
             "coreset_ratio": coreset_ratio,
+            "seed": seed,
             **_extract_metrics(full_test),
             **{f"calibration_{k}": v for k, v in _extract_metrics(calibration).items()},
         }
@@ -200,10 +237,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--num-workers", type=int, default=2)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--coreset-ratio", type=float, default=DEFAULT_CORESET_RATIO)
+    parser.add_argument("--seed", type=int, default=TRAINING_SEED, help="training seed")
     parser.add_argument("--calibration-ratio", type=float, default=CALIBRATION_RATIO)
     parser.add_argument("--calibration-seed", type=int, default=CALIBRATION_SEED)
     args = parser.parse_args(argv)
     resolve_dataset_args(parser, args)
+    disable_progress_bars()
 
     all_metrics = {}
     for category in args.categories:
@@ -217,6 +256,7 @@ def main(argv: list[str] | None = None) -> None:
             calibration_ratio=args.calibration_ratio,
             calibration_seed=args.calibration_seed,
             coreset_ratio=args.coreset_ratio,
+            seed=args.seed,
         )
     print(json.dumps(all_metrics, indent=2))
 
