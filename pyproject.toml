@@ -24,7 +24,8 @@ dependencies = [
 # Pinned to the 2.7 API (verified against 2.7.0). 2.7 removed the legacy ONNX exporter
 # (torch.onnx dynamo path only), which is why torch/torchvision floors are this high.
 # We export with ExportType.TORCH, so ONNX is not on our path anyway.
-anomaly = ["anomalib>=2.7,<3", "torch>=2.10", "torchvision>=0.25"]
+# huggingface_hub: scripts/download_models.py.
+anomaly = ["anomalib>=2.7,<3", "torch>=2.10", "torchvision>=0.25", "huggingface_hub>=0.30"]
 # VLM providers
 vlm = ["anthropic>=0.40"]
 # Demo UI

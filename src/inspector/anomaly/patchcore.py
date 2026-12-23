@@ -48,7 +48,8 @@ class PatchCoreDetector:
             if not path.exists():
                 raise FileNotFoundError(
                     f"No trained model for category '{category}' at {path}. "
-                    "Run scripts/train_patchcore.py and scripts/select_model.py first."
+                    "Run scripts/download_models.py, or scripts/train_patchcore.py and "
+                    "scripts/select_model.py."
                 )
             if not _trust_remote_code_enabled():
                 raise RuntimeError(

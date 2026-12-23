@@ -63,12 +63,14 @@ Interactive API docs at `localhost:8000/docs`.
 pip install -e ".[dev,vlm,demo]"
 cp .env.example .env            # set INSPECTOR_VLM_BACKEND=anthropic and your API key
 
-# 1. Train PatchCore on VisA pcb1-pcb4. Downloads the dataset (1.9 GB) to data/visa if missing.
-#    GPU recommended: see notebooks/train_patchcore_colab.ipynb
+# 1. Get the PatchCore models for VisA pcb1-pcb4 (0.6 GB), either published...
 pip install -e ".[anomaly]"
-python scripts/train_patchcore.py --coreset-ratio 0.1
-python scripts/select_model.py --coreset-ratio 0.1    # the version the app and evals will use
-# 2. Reference images for few-shot mode (from train/good only)
+python scripts/download_models.py --repo-id <hf-user>/patchcore-visa-pcb
+#    ...or trained by you. Downloads the dataset (1.9 GB) to data/visa if missing.
+#    GPU recommended: see notebooks/train_patchcore_colab.ipynb
+python scripts/train_patchcore.py --coreset-ratio 0.01
+python scripts/select_model.py --coreset-ratio 0.01   # the version the app and evals will use
+# 2. Reference images for few-shot mode (from train/good only; needs data/visa)
 python scripts/make_references.py
 # 3. Run the API with INSPECTOR_ANOMALY_BACKEND=patchcore and TRUST_REMOTE_CODE=1, then the demo
 uvicorn inspector.api.main:app --reload --env-file .env

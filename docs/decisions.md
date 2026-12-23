@@ -131,13 +131,12 @@ Fill these in as the project evolves; they are the material for interview questi
 - **Trade-off:** relies on an anomalib attribute (`pre_processor.export_transform`); re-check it when
   bumping the version.
 
-## 12. Which PatchCore coreset ratio to deploy (pending)
+## 12. Deploy PatchCore with a coreset ratio of 0.01
 
-- **Status:** open. To be decided with the benchmark table from the Colab notebook.
+- **Status:** decided with the benchmark from the Colab notebook (results below).
 - **Question:** the coreset ratio is the share of training patches PatchCore keeps in its memory bank.
   It drives model size, RAM and latency on Cloud Run's CPU, and may cost accuracy.
-- **Options:** 0.1 (anomalib's default) or 0.01, trained for all four boards. With ~900 training images
-  we estimate about 0.65 GB per model at 0.1 and 0.15 GB at 0.01. The service may hold all four at once.
+- **Options:** 0.1 (anomalib's default) or 0.01, trained for all four boards. The service may hold all four at once.
 - **Rule, fixed before seeing the results:** average the calibration AUROC of the four boards and
   choose **0.01 unless it loses more than 0.01 on average against 0.1**. Image and pixel AUROC are
   checked separately and a loss in either one counts, because the heatmap decides which region the VLM
@@ -153,5 +152,26 @@ Fill these in as the project evolves; they are the material for interview questi
   makes runs repeatable; it does not remove the noise, since a seed is still one random draw per ratio.
 - **Measured by** `scripts/benchmark_models.py`: AUROC, file size, peak RAM (including all boards loaded
   in one process) and median CPU latency with two threads. Latency must be confirmed on Cloud Run.
-- **Results:** _(paste `models/benchmark.md` here)_
-- **Decision:** _(pending)_
+- **Results** (full training, seed 42, benchmark run on Colab's CPU; `all` = average AUROC and latency,
+  total size, and peak RAM with the four boards loaded in one process):
+
+  | Category | Coreset | Image AUROC (calibration) | Pixel AUROC (calibration) | Image AUROC (full test) | Pixel AUROC (full test) | model.pt (MB) | Peak RAM (MB) | CPU latency (ms/image) |
+  |---|---|---|---|---|---|---|---|---|
+  | pcb1 | 0.1 | 0.9033 | 0.9951 | 0.9360 | 0.9962 | 638 | 2341 | 4732 |
+  | pcb2 | 0.1 | 0.8889 | 0.9849 | 0.9276 | 0.9819 | 636 | 2336 | 4515 |
+  | pcb3 | 0.1 | 0.8744 | 0.9786 | 0.9337 | 0.9810 | 638 | 2338 | 4330 |
+  | pcb4 | 0.1 | 0.9644 | 0.9813 | 0.9888 | 0.9842 | 638 | 2337 | 4455 |
+  | pcb1 | 0.01 | 0.9189 | 0.9921 | 0.9486 | 0.9950 | 149 | 1348 | 699 |
+  | pcb2 | 0.01 | 0.9044 | 0.9842 | 0.9299 | 0.9792 | 149 | 1344 | 737 |
+  | pcb3 | 0.01 | 0.8878 | 0.9789 | 0.9489 | 0.9799 | 149 | 1348 | 721 |
+  | pcb4 | 0.01 | 0.9589 | 0.9775 | 0.9873 | 0.9808 | 149 | 1345 | 709 |
+  | all (4) | 0.1 | 0.9078 | 0.9850 | 0.9465 | 0.9858 | 2549 | 4206 | 4508 |
+  | all (4) | 0.01 | 0.9175 | 0.9832 | 0.9537 | 0.9837 | 597 | 1759 | 716 |
+
+- **Decision: deploy 0.01.** Against 0.1, its average calibration AUROC is 0.0097 higher for images and
+  0.0018 lower for pixels, so neither one loses more than the 0.01 margin. In exchange it is 4.3 times
+  smaller, needs 2.4 times less RAM and is 6.3 times faster on CPU.
+- **What this does not show:** that 0.01 is more accurate. The image gain is within the noise we saw
+  between runs, and `pcb4` goes the other way. The claim is that we found no meaningful loss.
+- **Consequence for Cloud Run:** the four boards need about 1.8 GB before any request overhead, against
+  4.2 GB at 0.1.
