@@ -121,6 +121,8 @@ test("the queue goes from oldest to newest", async ({ page }) => {
 test("the dashboard filters by line and exports the same boards", async ({ page }) => {
   await page.goto("/dashboard");
   await expect(page.getByText("312", { exact: true })).toBeVisible();
+  await expect(page.getByText("Flags confirmed by operator")).toBeVisible();
+  await expect(page.getByText(/^Average of this demo sample/)).toBeVisible();
   await page.getByRole("radio", { name: "PCB2" }).click();
   await expect(page.getByRole("definition").filter({ hasText: /^80$/ })).toBeVisible();
 

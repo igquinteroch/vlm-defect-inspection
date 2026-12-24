@@ -30,7 +30,16 @@ const TRENDS = {
 } as const;
 type TrendKey = keyof typeof TRENDS;
 
-function tiles(s: Stats) {
+/**
+ * How often the operator agreed with a "defect" flag. Not the API's agreement_rate, which also counts
+ * reviewed boards the system had passed. In the demo there are none, so both are the same.
+ */
+function flagsConfirmed(s: Stats): string {
+  const flags = s.confirmed_defects + s.false_alarms;
+  return formatPercent(flags ? s.confirmed_defects / flags : null);
+}
+
+function tiles(s: Stats, demo: boolean) {
   return [
     {
       label: "Boards inspected",
@@ -50,12 +59,14 @@ function tiles(s: Stats) {
     {
       label: "Cost per board",
       value: formatCost(s.cost_per_board_usd),
-      note: `${formatCost(s.cost_usd, 2)} in total`,
+      note: demo
+        ? `Average of this demo sample, not of the 562-board evaluation. ${formatCost(s.cost_usd, 2)} in total`
+        : `${formatCost(s.cost_usd, 2)} in total`,
     },
     {
-      label: "System and operator agree",
-      value: formatPercent(s.agreement_rate),
-      note: `Of the reviewed boards with a clear verdict. ${s.false_alarms} were false alarms`,
+      label: "Flags confirmed by operator",
+      value: flagsConfirmed(s),
+      note: `${s.confirmed_defects} confirmed, ${s.false_alarms} false alarms`,
     },
   ];
 }
@@ -92,7 +103,7 @@ export function DashboardScreen() {
             <LinePicker all lines={lines} value={line} onChange={setLine} />
 
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-rule md:grid-cols-6 xl:grid-cols-5">
-              {tiles(metrics.summary.total).map(({ label, value, note }, i) => (
+              {tiles(metrics.summary.total, mode === "demo").map(({ label, value, note }, i) => (
                 <div
                   key={label}
                   className={`bg-sheet p-4 ${i < 3 ? "md:col-span-2" : "md:col-span-3"} ${i === 4 ? "col-span-2" : ""} xl:col-span-1`}
@@ -162,7 +173,7 @@ export function DashboardScreen() {
                       <th scope="col">Sent to review</th>
                       <th scope="col">Confirmed defects</th>
                       <th scope="col">False alarms</th>
-                      <th scope="col">Agreement</th>
+                      <th scope="col">Flags confirmed</th>
                       <th scope="col">Cost per board</th>
                     </tr>
                   </thead>
@@ -174,7 +185,7 @@ export function DashboardScreen() {
                         <td>{formatPercent(s.review_rate)}</td>
                         <td>{formatPercent(s.confirmed_defect_rate)}</td>
                         <td>{s.false_alarms}</td>
-                        <td>{formatPercent(s.agreement_rate)}</td>
+                        <td>{flagsConfirmed(s)}</td>
                         <td>{formatCost(s.cost_per_board_usd)}</td>
                       </tr>
                     ))}
@@ -182,8 +193,8 @@ export function DashboardScreen() {
                 </table>
               </TableScroll>
               <p className="mt-3 max-w-2xl text-sm text-ink-2">
-                Almost only flagged boards are reviewed, so agreement says how often a flag is
-                right. It is not the system&apos;s accuracy.
+                Flags confirmed is the share of reviewed defect flags that the operator confirmed.
+                It is not the system&apos;s accuracy.
               </p>
             </Sheet>
           </div>

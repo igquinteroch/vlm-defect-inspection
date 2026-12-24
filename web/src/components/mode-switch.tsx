@@ -12,7 +12,7 @@ export function ModeSwitch() {
   const status = {
     checking: "Looking for the backend…",
     online: "Backend connected",
-    offline: "Backend not available",
+    offline: "Live mode offline · showing demo data",
   }[backend];
 
   return (

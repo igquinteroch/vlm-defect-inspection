@@ -276,6 +276,7 @@ export default function ResultsPage() {
           <LineChart
             title="Recall by calibration target"
             labelTitle="Calibration target"
+            axisTitle="Recall target used in calibration"
             labels={SETTINGS.slice(0, 4).map(([name, label]) => (name === "main" ? "98%" : label))}
             range={{ min: 0.75, ticks: [0.75, 0.8, 0.85, 0.9, 0.95, 1] }}
             format="percent"

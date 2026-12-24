@@ -16,13 +16,14 @@ const FORMATS = {
   count: { axis: formatCount, value: (v: number | null) => (v === null ? "–" : formatCount(v)) },
 };
 
-const HEIGHT = 250;
-const PAD = { top: 16, bottom: 30, left: 56 };
+const PLOT_HEIGHT = 250;
+const TITLE_HEIGHT = 24;
 
 /** Values over an ordered axis. Hover, touch or use the arrow keys to read a point. */
 export function LineChart({
   title,
   labelTitle,
+  axisTitle,
   labels,
   series,
   format: formatName,
@@ -30,6 +31,8 @@ export function LineChart({
 }: {
   title: string;
   labelTitle: string;
+  /** Title under the horizontal axis, when its labels need one. */
+  axisTitle?: string;
   labels: string[];
   series: Series[];
   /** A name and not a function, so server pages can use the chart. */
@@ -37,6 +40,8 @@ export function LineChart({
   /** Fixed axis, for when starting at zero would hide the differences. */
   range?: { min: number; ticks: number[] };
 }) {
+  const height = PLOT_HEIGHT + (axisTitle ? TITLE_HEIGHT : 0);
+  const pad = { top: 16, bottom: 30 + (axisTitle ? TITLE_HEIGHT : 0), left: 56 };
   const { axis } = FORMATS[formatName];
   const format = (v: number | null) => FORMATS[formatName].value(v);
   const [ref, width] = useWidth<HTMLDivElement>(640);
@@ -49,10 +54,13 @@ export function LineChart({
   const named = series.length > 1;
   const right = named ? 112 : 24;
   const x = (i: number) =>
-    PAD.left + (labels.length < 2 ? 0.5 : i / (labels.length - 1)) * (width - PAD.left - right);
+    pad.left + (labels.length < 2 ? 0.5 : i / (labels.length - 1)) * (width - pad.left - right);
   const y = (v: number) =>
-    PAD.top + (1 - (v - min) / (max - min)) * (HEIGHT - PAD.top - PAD.bottom);
-  const every = Math.ceil(labels.length / Math.max(2, Math.floor((width - PAD.left - right) / 64)));
+    pad.top + (1 - (v - min) / (max - min)) * (height - pad.top - pad.bottom);
+  const labelWidth = 15 + 7 * Math.max(...labels.map((l) => l.length));
+  const every = Math.ceil(
+    labels.length / Math.max(2, Math.floor((width - pad.left - right) / labelWidth)),
+  );
 
   const point = (e: PointerEvent<SVGSVGElement>) => {
     const at = e.clientX - e.currentTarget.getBoundingClientRect().left;
@@ -76,7 +84,7 @@ export function LineChart({
       <div ref={ref} className="relative">
         <svg
           width={width}
-          height={HEIGHT}
+          height={height}
           tabIndex={0}
           role="img"
           aria-label={`${title}. ${series
@@ -96,14 +104,14 @@ export function LineChart({
           {marks.map((v) => (
             <g key={v}>
               <line
-                x1={PAD.left}
+                x1={pad.left}
                 x2={width - right}
                 y1={y(v)}
                 y2={y(v)}
                 stroke={v === marks[0] ? "var(--color-rule-strong)" : "var(--color-grid)"}
               />
               <text
-                x={PAD.left - 10}
+                x={pad.left - 10}
                 y={y(v) + 4}
                 textAnchor="end"
                 className="fill-ink-2 text-xs tabular-nums"
@@ -118,7 +126,7 @@ export function LineChart({
                 <text
                   key={label}
                   x={x(i)}
-                  y={HEIGHT - 8}
+                  y={height - pad.bottom + 22}
                   textAnchor="middle"
                   className="fill-ink-2 text-xs"
                 >
@@ -126,12 +134,22 @@ export function LineChart({
                 </text>
               ),
           )}
+          {axisTitle && (
+            <text
+              x={(pad.left + width - right) / 2}
+              y={height - 6}
+              textAnchor="middle"
+              className="fill-ink-2 text-xs"
+            >
+              {axisTitle}
+            </text>
+          )}
           {active !== null && (
             <line
               x1={x(active)}
               x2={x(active)}
-              y1={PAD.top}
-              y2={HEIGHT - PAD.bottom}
+              y1={pad.top}
+              y2={height - pad.bottom}
               stroke="var(--color-rule-strong)"
             />
           )}
