@@ -184,6 +184,14 @@ def test_a_retry_counts(client, send, vlm):
     assert client.post(f"{API}/inspections/{board}/retry", headers=ADMIN).status_code == 200
 
 
+def test_visitors_do_not_see_internal_errors(client, send, vlm):
+    vlm.error = RuntimeError("account 123 reached its spend limit")
+    visitor, admin = send().json(), send(headers=ADMIN).json()
+    assert visitor["status"] == admin["status"] == "failed"
+    assert "account" not in visitor["error"] and "not available" in visitor["error"]
+    assert "account 123" in admin["error"]
+
+
 def test_batches_fit_in_the_limit(client, send, vlm):
     body = {"product_line_id": "pcb1", "name": "x", "expected_boards": 3}
     header = {"X-Forwarded-For": "203.0.113.1"}

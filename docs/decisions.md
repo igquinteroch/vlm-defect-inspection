@@ -607,7 +607,9 @@ Fill these in as the project evolves; they are the material for interview questi
 - **What it costs at most:** 20 boards a day at the $0.0078 average of the evaluation are $4.70 a month; at the price of its
   most expensive board, $11.70. The spend limit in the Claude Console, $10 a month, is the one that cannot be exceeded.
 - **The administrator has no limit,** to be able to show the product after visitors have used up the day.
-- **Limitations:** people behind one office network share 5 boards; somebody with many addresses can use up the 20 and
+- **Visitors get a plain message when an inspection fails.** The first one in production showed Anthropic's error, which
+  talks about the account's spend limit. The full error is in the log.
+- **Limitations:** people behind one office network share 5 boards, while one with IPv4 and IPv6 can get 5 with each; somebody with many addresses can use up the 20 and
   leave the others in demo mode; one shared token says nothing about who used it. Real accounts are out of scope for v1.
 
 ## 34. Deploys from GitHub Actions, without keys

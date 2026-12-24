@@ -38,6 +38,9 @@ from inspector.vlm.base import VLMClient
 
 logger = logging.getLogger(__name__)
 
+# Errors can name accounts, limits or addresses that a visitor of the public demo must not see.
+VISITOR_ERROR = "The analysis service is not available right now. The demo data still works."
+
 
 class BoardInspector:
     def __init__(
@@ -202,6 +205,8 @@ class BoardInspector:
             logger.exception("Inspection %s failed", inspection.id)
             inspection.status = InspectionStatus.FAILED
             inspection.error = f"{type(exc).__name__}: {exc}"[:500]
+            if inspection.source == Source.VISITOR:  # the details are in the log
+                inspection.error = VISITOR_ERROR
         else:
             _apply(inspection, report)
         session.commit()

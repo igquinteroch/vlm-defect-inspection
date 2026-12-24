@@ -133,6 +133,8 @@ In the [Claude Console](https://platform.claude.com):
 1. Create a workspace only for this deploy, for example `inspector-demo`.
 2. In the workspace's limits, set a **monthly spend limit of $10**. This is the hard limit on Claude's cost, whatever
    happens in the app.
+   The organization has its own monthly limit (**Settings → Limits**), and what you spend in every other workspace
+   counts towards it. If it is reached, this deploy stops too: leave room for these $10.
 3. Create an API key in that workspace. Do not reuse the one from your computer: this one can then be revoked alone.
 
 ## 7. Accounts, bucket, image repository and secrets
@@ -307,6 +309,8 @@ Run the last workflow on `main` again from the **Actions** tab, so the API gets 
    curl -s -H 'X-Forwarded-For: 198.51.100.7' "$API_URL/api/v1/access"
    ```
    If the second one shows the full limit, `INSPECTOR_TRUSTED_PROXIES` in `deploy/env.yaml` is wrong.
+   If both show the full limit, the browser used IPv6 and `curl` IPv4, or the other way round: they are two addresses.
+   Try with `curl -4` and `curl -6`.
 5. In Settings, unlock with the administration token.
 6. Measure the real start and memory: wait 20 minutes without visits, load the site, and look at **Cloud Run →
    inspector → Metrics** (container startup latency, memory utilization).
@@ -348,6 +352,7 @@ gcloud secrets versions destroy <OLD_VERSION> --secret admin-token
 | `allUsers` cannot be added | The project belongs to an organization that forbids public services |
 | The container is killed, "memory limit exceeded" | Raise `--memory` in `ci.yml`. With 2 vCPU the maximum is 8 GiB |
 | The site never leaves demo mode | `NEXT_PUBLIC_API_URL` or `WEB_ORIGIN` is wrong. The browser's console shows a CORS error in the second case |
+| Inspections fail with "You have reached your specified API usage limits" | The organization's monthly limit at Anthropic. If the message says "workspace", it is the workspace's. Visitors see a general message; the log has this one |
 | Live shows no product lines | Step 11 is missing |
 
 ## Another project
