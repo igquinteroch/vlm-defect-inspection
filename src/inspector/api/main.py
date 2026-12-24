@@ -6,10 +6,10 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from inspector import __version__
-from inspector.api.routes import batches, inspections, metrics, product_lines
+from inspector.api.routes import access, batches, inspections, metrics, product_lines
 from inspector.api.schemas import PREFIX
 from inspector.config import get_settings
-from inspector.services.errors import Conflict, NotFound
+from inspector.services.errors import Conflict, LimitReached, NotFound
 
 DESCRIPTION = """
 Visual inspection of printed circuit boards. Send a photo of a board and get a verdict with the
@@ -29,6 +29,8 @@ defect's type, location and severity.
 - Errors have the form `{"detail": "..."}`. Validation errors (422) can bring a list in `detail`.
 - `image_url`, `heatmap_url` and `url` are paths on this host.
 - There are no user accounts in v1.
+- **A public demo** (`INSPECTOR_PUBLIC_DEMO`) lets anybody read the demo boards and inspect a few
+  boards a day. Everything else needs `Authorization: Bearer <administration token>`.
 """
 
 TAGS = [
@@ -72,6 +74,11 @@ def _conflict(request: Request, exc: Conflict) -> JSONResponse:
     return JSONResponse({"detail": str(exc)}, 409)
 
 
+@app.exception_handler(LimitReached)
+def _limit_reached(request: Request, exc: LimitReached) -> JSONResponse:
+    return JSONResponse({"detail": str(exc)}, 429)
+
+
 class Health(BaseModel):
     status: Literal["ok"]
     version: str
@@ -98,6 +105,7 @@ for router in (
     batches.router,
     metrics.router,
     product_lines.router,
+    access.router,
 ):
     api.include_router(router)
 app.include_router(api)

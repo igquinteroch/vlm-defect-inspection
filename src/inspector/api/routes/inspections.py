@@ -10,6 +10,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session, joinedload, sessionmaker
 
 from inspector.api.deps import (
+    AdminOnly,
     InspectorDep,
     Limit,
     LineFilter,
@@ -17,8 +18,10 @@ from inspector.api.deps import (
     PeriodFilters,
     SessionDep,
     StorageDep,
+    VisitorDep,
     errors,
     file_response,
+    visible,
 )
 from inspector.api.schemas import InspectionOut, InspectionPage, ReviewIn
 from inspector.api.uploads import read_upload
@@ -29,6 +32,7 @@ from inspector.schemas import Verdict
 from inspector.services.errors import NotFound
 from inspector.services.filters import InspectionFilters, ReviewStatus
 from inspector.services.inspections import add_review, get_inspection
+from inspector.services.visitors import delete_expired
 
 router = APIRouter(prefix="/inspections", tags=["Inspections"])
 reviews = APIRouter(tags=["Review"])
@@ -83,13 +87,14 @@ def _page(
     status_code=201,
     summary="Inspect a board",
     responses={200: {"model": InspectionOut, "description": "This board was already in the batch."}}
-    | errors(404, 409, 413, 415),
+    | errors(401, 404, 409, 413, 415, 429),
 )
 def create_inspection(
     image: Annotated[UploadFile, File(description="JPEG or PNG photo of one board, up to 10 MB.")],
     product_line_id: Annotated[str, Form(examples=["pcb1"])],
     session: SessionDep,
     inspector: InspectorDep,
+    visitor: VisitorDep,
     response: Response,
     batch_id: Annotated[uuid.UUID | None, Form(description="Batch the board belongs to.")] = None,
     board_ref: Annotated[
@@ -110,23 +115,29 @@ def create_inspection(
       with 200 and no new cost; a failed one is tried again. The same `board_ref` with a different
       photo is a 409.
     - `defect`, `uncertain` and failed boards go to the review queue and get a heatmap.
+    - **In a public demo, without the token**, each board counts towards the daily limits (429). It
+      is not listed anywhere: keep the `id`, which is the only way to read it. The photo and the
+      result are deleted after `visitor_retention_days` (see `GET /access`).
     """
     board_ref = (board_ref or "").strip() or None
     if batch_id is not None and board_ref is None:
         raise HTTPException(422, "board_ref is required when the board belongs to a batch.")
+    if visitor is not None:
+        delete_expired(session, inspector.storage, inspector.settings)
     inspection, created = inspector.submit(
-        session, read_upload(image), product_line_id, batch_id, board_ref
+        session, read_upload(image), product_line_id, batch_id, board_ref, visitor
     )
     if not created:
         response.status_code = 200
     return InspectionOut.of(inspection)
 
 
-@router.get("", summary="Search the history")
+@router.get("", summary="Search the history", responses=errors(401))
 def list_inspections(
     session: SessionDep, filters: HistoryFilters, limit: Limit = 50, offset: Offset = 0
 ) -> InspectionPage:
-    """Newest first. Filters combine with AND."""
+    """Newest first. Filters combine with AND. A public demo lists only demo boards without the
+    token, here and in the review queue, the metrics and the CSV."""
     return _page(session, filters, limit, offset, oldest_first=False)
 
 
@@ -163,7 +174,7 @@ def _safe_cell(value):
     "/export.csv",
     summary="Export the history as CSV",
     response_class=StreamingResponse,
-    responses=file_response("text/csv"),
+    responses=file_response("text/csv") | errors(401),
 )
 def export_inspections(
     filters: HistoryFilters,
@@ -239,35 +250,39 @@ def get_inspection_heatmap(
 
 
 @router.post(
-    "/{inspection_id}/retry", summary="Retry a failed inspection", responses=errors(404, 409)
+    "/{inspection_id}/retry",
+    summary="Retry a failed inspection",
+    responses=errors(401, 404, 409, 429),
 )
 def retry_inspection(
-    inspection_id: uuid.UUID, session: SessionDep, inspector: InspectorDep
+    inspection_id: uuid.UUID, session: SessionDep, inspector: InspectorDep, visitor: VisitorDep
 ) -> InspectionOut:
     """Uses the stored photo and the line's current configuration.
 
     409 if the inspection has a result, is running, or an operator already decided.
     """
-    return InspectionOut.of(inspector.retry(session, inspection_id))
+    return InspectionOut.of(inspector.retry(session, inspection_id, visitor))
 
 
-@reviews.get("/reviews/pending", summary="List boards waiting for review")
+@reviews.get("/reviews/pending", summary="List boards waiting for review", responses=errors(401))
 def list_pending_reviews(
     session: SessionDep,
+    visitor: VisitorDep,
     product_line_id: LineFilter = None,
     limit: Limit = 50,
     offset: Offset = 0,
 ) -> InspectionPage:
     """Oldest first: `defect`, `uncertain` and failed boards without an operator decision."""
     filters = InspectionFilters(product_line_id=product_line_id, review_status=ReviewStatus.PENDING)
-    return _page(session, filters, limit, offset, oldest_first=True)
+    return _page(session, visible(filters, visitor), limit, offset, oldest_first=True)
 
 
 @reviews.post(
     "/inspections/{inspection_id}/review",
     status_code=201,
     summary="Record the operator's decision",
-    responses=errors(404, 409),
+    responses=errors(401, 404, 409),
+    dependencies=[AdminOnly],
 )
 def review_inspection(
     inspection_id: uuid.UUID, review: ReviewIn, session: SessionDep

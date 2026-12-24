@@ -12,4 +12,8 @@ class AnomalyResult:
 
 
 class AnomalyDetector(Protocol):
+    def preload(self, category: str) -> None:
+        """Load the category's model, if there is one to load. Does nothing the second time."""
+        ...
+
     def predict(self, image: Image.Image, category: str) -> AnomalyResult: ...

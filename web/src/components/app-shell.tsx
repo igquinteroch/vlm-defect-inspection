@@ -115,7 +115,7 @@ function MobileMenu() {
 }
 
 function DataNotice() {
-  const { mode, health } = useDataMode();
+  const { mode, health, access } = useDataMode();
   if (mode === "demo") {
     return (
       <aside
@@ -138,6 +138,7 @@ function DataNotice() {
       {health?.vlm_backend === "mock"
         ? "It runs a mock model, so new results are placeholders."
         : "New inspections call a paid model."}
+      {access?.admin === false && " The history shows demo boards only."}
     </aside>
   );
 }

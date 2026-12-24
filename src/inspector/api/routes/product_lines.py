@@ -4,7 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, File, HTTPException, Response, UploadFile
 from sqlalchemy import select
 
-from inspector.api.deps import SessionDep, StorageDep, errors, file_response
+from inspector.api.deps import AdminOnly, SessionDep, StorageDep, errors, file_response
 from inspector.api.schemas import ProductLineOut, ProductLineUpdate
 from inspector.api.uploads import read_upload
 from inspector.db.models import DefectType, ProductLine, ReferenceImage
@@ -31,7 +31,12 @@ def get_product_line(product_line_id: str, session: SessionDep) -> ProductLineOu
     return ProductLineOut.of(get_line(session, product_line_id))
 
 
-@router.patch("/{product_line_id}", summary="Change a product line", responses=errors(404))
+@router.patch(
+    "/{product_line_id}",
+    summary="Change a product line",
+    responses=errors(401, 404),
+    dependencies=[AdminOnly],
+)
 def update_product_line(
     product_line_id: str, changes: ProductLineUpdate, session: SessionDep
 ) -> ProductLineOut:
@@ -62,7 +67,8 @@ def update_product_line(
     "/{product_line_id}/references",
     status_code=201,
     summary="Add a reference image",
-    responses=errors(404, 409, 413, 415),
+    responses=errors(401, 404, 409, 413, 415),
+    dependencies=[AdminOnly],
 )
 def add_reference(
     product_line_id: str,
@@ -112,7 +118,8 @@ def get_reference_image(
     "/{product_line_id}/references/{reference_id}",
     status_code=204,
     summary="Delete a reference image",
-    responses=errors(404),
+    responses=errors(401, 404),
+    dependencies=[AdminOnly],
 )
 def delete_reference(
     product_line_id: str, reference_id: uuid.UUID, session: SessionDep, storage: StorageDep

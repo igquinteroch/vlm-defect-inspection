@@ -33,7 +33,8 @@ export interface paths {
         };
         /**
          * Search the history
-         * @description Newest first. Filters combine with AND.
+         * @description Newest first. Filters combine with AND. A public demo lists only demo boards without the
+         *     token, here and in the review queue, the metrics and the CSV.
          */
         get: operations["list_inspections"];
         put?: never;
@@ -49,6 +50,9 @@ export interface paths {
          *       with 200 and no new cost; a failed one is tried again. The same `board_ref` with a different
          *       photo is a 409.
          *     - `defect`, `uncertain` and failed boards go to the review queue and get a heatmap.
+         *     - **In a public demo, without the token**, each board counts towards the daily limits (429). It
+         *       is not listed anywhere: keep the `id`, which is the only way to read it. The photo and the
+         *       result are deleted after `visitor_retention_days` (see `GET /access`).
          */
         post: operations["create_inspection"];
         delete?: never;
@@ -414,10 +418,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/access": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What this request may do
+         * @description Checks the administration token (401 if it is wrong) and tells visitors of a public demo how
+         *     many boards they can still inspect today.
+         */
+        get: operations["get_access"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AccessOut */
+        AccessOut: {
+            /**
+             * Admin
+             * @description Whether this request can change things and read everything. Always true when the API does not run as a public demo.
+             */
+            admin: boolean;
+            /**
+             * Daily Limit
+             * @description Boards a visitor can inspect per day. Null without a limit.
+             */
+            daily_limit: number | null;
+            /**
+             * Remaining Today
+             * @description Boards this visitor can still inspect today, given their own limit and the one shared by all visitors. Null without a limit.
+             */
+            remaining_today: number | null;
+            /**
+             * Visitor Retention Days
+             * @description Days until a visitor's photos and results are deleted. Null if they are kept.
+             */
+            visitor_retention_days: number | null;
+        };
         /** BBox */
         BBox: {
             /** X0 */
@@ -670,7 +718,7 @@ export interface components {
              * @description Serial number or file name given by the client.
              */
             board_ref: string | null;
-            /** @description `demo` boards come from the VisA evaluation: the results are real, while the dates and the operator decisions are simulated. */
+            /** @description `demo` boards come from the VisA evaluation: the results are real, while the dates and the operator decisions are simulated. `visitor` boards were sent to a public demo without the administration token and are deleted after some days. */
             source: components["schemas"]["Source"];
             /**
              * Created At
@@ -838,6 +886,16 @@ export interface components {
              * @description operator_defects ÷ boards. Boards still waiting for review count as not confirmed, so recent periods can rise as operators catch up.
              */
             confirmed_defect_rate: number | null;
+            /**
+             * Flags Reviewed
+             * @description Boards the system flagged as `defect` that an operator has decided: confirmed_defects + false_alarms.
+             */
+            flags_reviewed: number;
+            /**
+             * Flags Confirmed Rate
+             * @description confirmed_defects ÷ flags_reviewed. How often a flag was right, not the system's accuracy: it says nothing about the boards the system passed.
+             */
+            flags_confirmed_rate: number | null;
             /**
              * Agreement Rate
              * @description Share of reviewed boards where the operator agreed with the system's `ok` or `defect`. `uncertain` and failed boards are left out. Mostly flagged boards are reviewed, so this is not the system's accuracy.
@@ -1027,7 +1085,7 @@ export interface components {
          * Source
          * @enum {string}
          */
-        Source: "live" | "demo";
+        Source: "live" | "demo" | "visitor";
         /**
          * StatsOut
          * @description Rates go from 0 to 1 and are null when there is nothing to divide by.
@@ -1095,6 +1153,16 @@ export interface components {
              * @description operator_defects ÷ boards. Boards still waiting for review count as not confirmed, so recent periods can rise as operators catch up.
              */
             confirmed_defect_rate: number | null;
+            /**
+             * Flags Reviewed
+             * @description Boards the system flagged as `defect` that an operator has decided: confirmed_defects + false_alarms.
+             */
+            flags_reviewed: number;
+            /**
+             * Flags Confirmed Rate
+             * @description confirmed_defects ÷ flags_reviewed. How often a flag was right, not the system's accuracy: it says nothing about the boards the system passed.
+             */
+            flags_confirmed_rate: number | null;
             /**
              * Agreement Rate
              * @description Share of reviewed boards where the operator agreed with the system's `ok` or `defect`. `uncertain` and failed boards are left out. Mostly flagged boards are reviewed, so this is not the system's accuracy.
@@ -1207,6 +1275,16 @@ export interface components {
              */
             confirmed_defect_rate: number | null;
             /**
+             * Flags Reviewed
+             * @description Boards the system flagged as `defect` that an operator has decided: confirmed_defects + false_alarms.
+             */
+            flags_reviewed: number;
+            /**
+             * Flags Confirmed Rate
+             * @description confirmed_defects ÷ flags_reviewed. How often a flag was right, not the system's accuracy: it says nothing about the boards the system passed.
+             */
+            flags_confirmed_rate: number | null;
+            /**
              * Agreement Rate
              * @description Share of reviewed boards where the operator agreed with the system's `ok` or `defect`. `uncertain` and failed boards are left out. Mostly flagged boards are reviewed, so this is not the system's accuracy.
              */
@@ -1314,7 +1392,7 @@ export interface operations {
                 review_status?: components["schemas"]["ReviewStatus"] | null;
                 /** @description Only this product line. */
                 product_line_id?: string | null;
-                /** @description Only live inspections or only demo data. */
+                /** @description Only boards that came from here. */
                 source?: components["schemas"]["Source"] | null;
                 /** @description From this moment, included. ISO 8601 with time zone. */
                 created_from?: string | null;
@@ -1334,6 +1412,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InspectionPage"];
+                };
+            };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -1378,6 +1465,15 @@ export interface operations {
                     "application/json": components["schemas"]["InspectionOut"];
                 };
             };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description It does not exist. */
             404: {
                 headers: {
@@ -1405,7 +1501,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description The file is not a readable JPEG or PNG image. */
+            /** @description The file is not a readable JPEG or PNG image, or it has more than 25 megapixels. */
             415: {
                 headers: {
                     [name: string]: unknown;
@@ -1421,6 +1517,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Public demo only: no live inspections left today. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1440,7 +1545,7 @@ export interface operations {
                 review_status?: components["schemas"]["ReviewStatus"] | null;
                 /** @description Only this product line. */
                 product_line_id?: string | null;
-                /** @description Only live inspections or only demo data. */
+                /** @description Only boards that came from here. */
                 source?: components["schemas"]["Source"] | null;
                 /** @description From this moment, included. ISO 8601 with time zone. */
                 created_from?: string | null;
@@ -1460,6 +1565,15 @@ export interface operations {
                 };
                 content: {
                     "text/csv": unknown;
+                };
+            };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -1614,6 +1728,15 @@ export interface operations {
                     "application/json": components["schemas"]["InspectionOut"];
                 };
             };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description It does not exist. */
             404: {
                 headers: {
@@ -1641,6 +1764,15 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
+            /** @description Public demo only: no live inspections left today. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
         };
     };
     list_pending_reviews: {
@@ -1666,6 +1798,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InspectionPage"];
+                };
+            };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -1703,6 +1844,15 @@ export interface operations {
                     "application/json": components["schemas"]["InspectionOut"];
                 };
             };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description It does not exist. */
             404: {
                 headers: {
@@ -1737,7 +1887,7 @@ export interface operations {
             query?: {
                 /** @description Only this product line. */
                 product_line_id?: string | null;
-                /** @description Only live inspections or only demo data. */
+                /** @description Only boards that came from here. */
                 source?: components["schemas"]["Source"] | null;
                 /** @description Page size. */
                 limit?: number;
@@ -1757,6 +1907,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BatchPage"];
+                };
+            };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -1792,6 +1951,15 @@ export interface operations {
                     "application/json": components["schemas"]["BatchOut"];
                 };
             };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description It does not exist. */
             404: {
                 headers: {
@@ -1817,6 +1985,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Public demo only: no live inspections left today. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };
@@ -1866,7 +2043,7 @@ export interface operations {
             query?: {
                 /** @description Only this product line. */
                 product_line_id?: string | null;
-                /** @description Only live inspections or only demo data. */
+                /** @description Only boards that came from here. */
                 source?: components["schemas"]["Source"] | null;
                 /** @description From this moment, included. ISO 8601 with time zone. */
                 created_from?: string | null;
@@ -1888,6 +2065,15 @@ export interface operations {
                     "application/json": components["schemas"]["SummaryOut"];
                 };
             };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description Validation Error */
             422: {
                 headers: {
@@ -1904,7 +2090,7 @@ export interface operations {
             query?: {
                 /** @description Only this product line. */
                 product_line_id?: string | null;
-                /** @description Only live inspections or only demo data. */
+                /** @description Only boards that came from here. */
                 source?: components["schemas"]["Source"] | null;
                 /** @description From this moment, included. ISO 8601 with time zone. */
                 created_from?: string | null;
@@ -1924,6 +2110,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DefectTypeCount"][];
+                };
+            };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -1947,7 +2142,7 @@ export interface operations {
                 date_to?: string | null;
                 /** @description Only this product line. */
                 product_line_id?: string | null;
-                /** @description Only live inspections or only demo data. */
+                /** @description Only boards that came from here. */
                 source?: components["schemas"]["Source"] | null;
             };
             header?: never;
@@ -1963,6 +2158,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TrendOut"];
+                };
+            };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
             /** @description Validation Error */
@@ -2060,6 +2264,15 @@ export interface operations {
                     "application/json": components["schemas"]["ProductLineOut"];
                 };
             };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description It does not exist. */
             404: {
                 headers: {
@@ -2104,6 +2317,15 @@ export interface operations {
                     "application/json": components["schemas"]["ProductLineOut"];
                 };
             };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description It does not exist. */
             404: {
                 headers: {
@@ -2131,7 +2353,7 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorOut"];
                 };
             };
-            /** @description The file is not a readable JPEG or PNG image. */
+            /** @description The file is not a readable JPEG or PNG image, or it has more than 25 megapixels. */
             415: {
                 headers: {
                     [name: string]: unknown;
@@ -2212,6 +2434,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
             /** @description It does not exist. */
             404: {
                 headers: {
@@ -2228,6 +2459,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_access: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessOut"];
+                };
+            };
+            /** @description A public demo needs the administration token for this. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };

@@ -5,6 +5,7 @@ One request inspects one board, start to end: there is no background work (docs/
 
 import io
 import logging
+import threading
 import uuid
 from collections.abc import Callable
 from functools import lru_cache
@@ -22,6 +23,7 @@ from inspector.db.models import (
     InspectionStatus,
     ProductLine,
     ReviewDecision,
+    Source,
 )
 from inspector.db.models import now as utc_now
 from inspector.images import Photo, read_photo, render_heatmap
@@ -30,6 +32,7 @@ from inspector.pipeline import Detection, InspectionPipeline
 from inspector.schemas import InspectionReport, Mode, Verdict
 from inspector.services.errors import Conflict, NotFound
 from inspector.services.filters import is_processing
+from inspector.services.visitors import Visitor, count_inspection
 from inspector.storage import ImageStorage
 from inspector.vlm.base import VLMClient
 
@@ -60,8 +63,10 @@ class BoardInspector:
         product_line_id: str,
         batch_id: uuid.UUID | None = None,
         board_ref: str | None = None,
+        visitor: Visitor | None = None,
     ) -> tuple[Inspection, bool]:
-        """Returns the inspection and whether it is new.
+        """Returns the inspection and whether it is new. A visitor's board counts towards the limits
+        of the public demo each time it runs.
 
         Sending the same board of a batch again never pays twice: a finished one is returned as it
         is, and a failed one is tried again.
@@ -77,12 +82,17 @@ class BoardInspector:
                     )
                 if existing.status == InspectionStatus.COMPLETED or existing.decision:
                     return existing, False
-                return self._try_again(session, existing, line, photo.image), False
+                return self._try_again(session, existing, line, photo.image, visitor), False
 
         inspection = Inspection(
             id=uuid.uuid4(), product_line_id=line.id, batch_id=batch_id, board_ref=board_ref
         )
-        inspection.image_key = f"inspections/{inspection.id}/image{photo.extension}"
+        folder = "inspections"
+        if visitor is not None:
+            count_inspection(session, visitor, self.settings)
+            inspection.source = Source.VISITOR
+            folder = "visitors"  # the bucket deletes this folder's old files by itself
+        inspection.image_key = f"{folder}/{inspection.id}/image{photo.extension}"
         for name, value in _claim(line).items():
             setattr(inspection, name, value)
         self.storage.put(inspection.image_key, photo.data, photo.content_type)
@@ -96,7 +106,9 @@ class BoardInspector:
         self._process(session, inspection, line, photo.image)
         return inspection, True
 
-    def retry(self, session: Session, inspection_id: uuid.UUID) -> Inspection:
+    def retry(
+        self, session: Session, inspection_id: uuid.UUID, visitor: Visitor | None = None
+    ) -> Inspection:
         inspection = get_inspection(session, inspection_id)
         if inspection.status == InspectionStatus.COMPLETED:
             raise Conflict("This inspection already has a result.")
@@ -104,7 +116,7 @@ class BoardInspector:
             raise Conflict("An operator already decided on this board.")
         line = self._ready_line(session, inspection.product_line_id)
         image = read_photo(self.storage.get(inspection.image_key)).image
-        return self._try_again(session, inspection, line, image)
+        return self._try_again(session, inspection, line, image, visitor)
 
     # --- steps ----------------------------------------------------------------------------
 
@@ -140,7 +152,12 @@ class BoardInspector:
         return existing
 
     def _try_again(
-        self, session: Session, inspection: Inspection, line: ProductLine, image: Image.Image
+        self,
+        session: Session,
+        inspection: Inspection,
+        line: ProductLine,
+        image: Image.Image,
+        visitor: Visitor | None,
     ) -> Inspection:
         # One UPDATE decides who runs it, so two retries at once cannot both pay for the VLM.
         claimed = session.execute(
@@ -153,9 +170,12 @@ class BoardInspector:
             .values(**_claim(line))
             .execution_options(synchronize_session=False)
         )
-        session.commit()
         if claimed.rowcount == 0:
+            session.rollback()
             raise Conflict("This board is being inspected right now.")
+        if visitor is not None:
+            count_inspection(session, visitor, self.settings)
+        session.commit()
         session.refresh(inspection)
         self._process(session, inspection, line, image)
         return inspection
@@ -173,6 +193,8 @@ class BoardInspector:
                 self.detector, self.vlm_for(inspection.vlm_model), self.settings
             )
             mode = Mode(inspection.mode)
+            if mode == Mode.VLM_FEWSHOT:
+                self._preload(config.id)
             if mode == Mode.HYBRID:
                 detection = pipeline.detect(image, config.id, keep_map=True)
             report = pipeline.run(image, config.id, mode, detection, config)
@@ -187,6 +209,18 @@ class BoardInspector:
             self._add_heatmap(inspection, image, detection)
             session.commit()
 
+    def _preload(self, category: str) -> None:
+        """Loads PatchCore while the VLM answers, in case the board needs a heatmap. The API starts
+        without it: importing torch would make everybody wait for a cold start."""
+
+        def load() -> None:
+            try:
+                self.detector.preload(category)
+            except Exception:  # the heatmap will fail too, and that one is reported
+                logger.warning("Could not preload the anomaly model of %s", category)
+
+        threading.Thread(target=load, daemon=True).start()
+
     def _add_heatmap(
         self, inspection: Inspection, image: Image.Image, detection: Detection | None
     ) -> None:
@@ -195,7 +229,7 @@ class BoardInspector:
             if detection is None:
                 pipeline = InspectionPipeline(self.detector, None, self.settings)
                 detection = pipeline.detect(image, inspection.product_line_id, keep_map=True)
-            key = f"inspections/{inspection.id}/heatmap.png"
+            key = f"{inspection.image_key.rsplit('/', 1)[0]}/heatmap.png"
             self.storage.put(key, render_heatmap(detection.anomaly_map), "image/png")
         except Exception:
             logger.exception("No heatmap for inspection %s", inspection.id)

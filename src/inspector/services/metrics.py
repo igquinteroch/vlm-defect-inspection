@@ -57,6 +57,14 @@ class Stats:
         return _ratio(self.agreements, self.comparable)
 
     @property
+    def flags_reviewed(self) -> int:
+        return self.confirmed_defects + self.false_alarms
+
+    @property
+    def flags_confirmed_rate(self) -> float | None:
+        return _ratio(self.confirmed_defects, self.flags_reviewed)
+
+    @property
     def vlm_skipped(self) -> int:
         return self.boards - self.failed - self.vlm_calls
 

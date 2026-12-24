@@ -12,6 +12,7 @@ export type Summary = Schemas["SummaryOut"];
 export type DefectTypeCount = Schemas["DefectTypeCount"];
 export type Trend = Schemas["TrendOut"];
 export type Batch = Schemas["BatchOut"];
+export type Access = Schemas["AccessOut"];
 export type Health = Schemas["Health"];
 
 export type Metrics = { summary: Summary; defect_types: DefectTypeCount[]; trend: Trend };
@@ -20,7 +21,7 @@ export type Metrics = { summary: Summary; defect_types: DefectTypeCount[]; trend
 export interface DataSource {
   lines(): Promise<ProductLine[]>;
   metrics(line: string | null): Promise<Metrics>;
-  csvUrl(line: string | null): string;
+  csv(line: string | null): Promise<Blob>;
   pending(line: string | null): Promise<InspectionPage>;
   reviewed(line: string | null): Promise<InspectionPage>;
   inspection(id: string): Promise<Inspection>;

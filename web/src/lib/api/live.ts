@@ -1,7 +1,14 @@
 import createClient from "openapi-fetch";
 
 import type { paths } from "./schema";
-import type { DataSource, Health, Inspection, ProductLine, ProductLineUpdate } from "./types";
+import type {
+  Access,
+  DataSource,
+  Health,
+  Inspection,
+  ProductLine,
+  ProductLineUpdate,
+} from "./types";
 
 /** Empty when the site was built without a backend: then only the demo is available. */
 export const API_URL = (
@@ -12,6 +19,18 @@ export const API_URL = (
 const PAGE_LIMIT = 200;
 
 const client = createClient<paths>({ baseUrl: API_URL });
+
+/** In a public demo, visitors have no token and can do less. See GET /access. */
+let adminToken: string | null = null;
+export const setAdminToken = (token: string | null) => {
+  adminToken = token;
+};
+client.use({
+  onRequest({ request }) {
+    if (adminToken) request.headers.set("Authorization", `Bearer ${adminToken}`);
+    return request;
+  },
+});
 
 export class ApiError extends Error {
   constructor(
@@ -72,6 +91,8 @@ export async function checkHealth(timeoutMs: number): Promise<Health | null> {
   }
 }
 
+export const fetchAccess = (): Promise<Access> => send(client.GET("/api/v1/access"));
+
 export const liveSource: DataSource = {
   async lines() {
     return (await send(client.GET("/api/v1/product-lines"))).map(withReferences);
@@ -85,9 +106,10 @@ export const liveSource: DataSource = {
     ]);
     return { summary, defect_types, trend };
   },
-  csvUrl(line) {
-    const query = line ? `?product_line_id=${encodeURIComponent(line)}` : "";
-    return absolute(`/api/v1/inspections/export.csv${query}`);
+  async csv(line) {
+    const params = { query: only(line) };
+    const path = "/api/v1/inspections/export.csv";
+    return (await send(client.GET(path, { params, parseAs: "blob" }))) as Blob;
   },
   async pending(line) {
     const params = { query: { ...only(line), limit: PAGE_LIMIT } };

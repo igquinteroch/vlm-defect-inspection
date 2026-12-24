@@ -82,6 +82,9 @@ class PatchCoreDetector:
             self._inferencers[category] = TorchInferencer(path=path, device="auto")
         return self._inferencers[category]
 
+    def preload(self, category: str) -> None:
+        self._get_inferencer(category)
+
     def predict(self, image: Image.Image, category: str) -> AnomalyResult:
         inferencer = self._get_inferencer(category)
         rgb = image.convert("RGB")

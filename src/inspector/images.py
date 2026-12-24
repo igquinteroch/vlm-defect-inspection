@@ -8,6 +8,8 @@ from PIL import Image, ImageOps
 
 FORMATS = {"JPEG": (".jpg", "image/jpeg"), "PNG": (".png", "image/png")}
 HEATMAP_MAX_SIDE = 1024
+# A small file can hold a huge picture. In memory this many take 75 MB, before any processing.
+MAX_PIXELS = 25_000_000
 # Full red starts at anomalib's pixel threshold. Scaling every map to its own maximum painted good
 # boards red all over (docs/decisions.md #25).
 HEATMAP_MIN_SCALE = 0.5
@@ -30,8 +32,12 @@ def read_photo(data: bytes) -> Photo:
     try:
         image = Image.open(io.BytesIO(data), formats=list(FORMATS))
         extension, content_type = FORMATS[image.format]
+        if image.width * image.height > MAX_PIXELS:
+            raise UnreadableImage(f"The photo has more than {MAX_PIXELS // 10**6} megapixels.")
         # Browsers apply the EXIF rotation, so the analysis and the heatmap must too.
         upright = ImageOps.exif_transpose(image).convert("RGB")
+    except UnreadableImage:
+        raise
     except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as exc:
         raise UnreadableImage("The file is not a readable JPEG or PNG image.") from exc
     return Photo(data, upright, extension, content_type)

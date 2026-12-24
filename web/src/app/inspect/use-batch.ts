@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { createBatch, inspectBoard, retryInspection } from "@/lib/api/live";
+import { ApiError, createBatch, inspectBoard, retryInspection } from "@/lib/api/live";
 import type { Inspection } from "@/lib/api/types";
 
 export const MAX_BOARDS = 50;
@@ -38,7 +38,7 @@ export function toItems(files: File[]): Item[] {
  * Sends the photos one at a time. The API does no background work, so the batch advances while this
  * page is open. One at a time also lets the first board write the prompt cache the others read.
  */
-export function useBatch(line: string, onBusy: (busy: boolean) => void) {
+export function useBatch(line: string, onBusy: (busy: boolean) => void, onFinished: () => void) {
   const [items, setItems] = useState<Item[]>([]);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -90,6 +90,7 @@ export function useBatch(line: string, onBusy: (busy: boolean) => void) {
           update(item.ref, { state: "done", inspection });
         } catch (e) {
           update(item.ref, { state: "error", error: (e as Error).message });
+          if (e instanceof ApiError && e.status === 429) break; // the next ones would fail too
         }
       }
     } catch (e) {
@@ -97,6 +98,7 @@ export function useBatch(line: string, onBusy: (busy: boolean) => void) {
     } finally {
       setRunning(false);
       onBusy(false);
+      onFinished();
     }
   }
 

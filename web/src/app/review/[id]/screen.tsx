@@ -4,6 +4,7 @@ import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useState } from "react";
 
+import { AdminAccess } from "@/components/admin-access";
 import { BoardImage } from "@/components/board-image";
 import { QueryState } from "@/components/query-state";
 import { Field, FieldGrid, Report, RunDetails } from "@/components/report";
@@ -64,7 +65,7 @@ function Decision({
 }
 
 export function ReviewScreen({ id }: { id: string }) {
-  const { source } = useDataMode();
+  const { source, access } = useDataMode();
   const [saved, setSaved] = useState<Inspection | null>(null);
   const load = useCallback(async () => {
     const [inspection, lines, pending] = await Promise.all([
@@ -103,6 +104,11 @@ export function ReviewScreen({ id }: { id: string }) {
                   <Report inspection={board} />
                   {board.review ? (
                     <Decision inspection={board} next={next} fresh={saved !== null} />
+                  ) : access?.admin === false ? (
+                    <AdminAccess title="Only operators decide here">
+                      In live mode, decisions are stored for everybody, so they need a token. In
+                      demo mode you can try this step: your decision stays in your browser.
+                    </AdminAccess>
                   ) : (
                     <DecisionForm
                       inspection={board}

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VLM Defect Inspection",
-    "description": "\nVisual inspection of printed circuit boards. Send a photo of a board and get a verdict with the\ndefect's type, location and severity.\n\n**How a board flows**\n\n1. `POST /api/v1/inspections` returns `ok`, `defect` or `uncertain`, or `status: \"failed\"`.\n2. Everything except `ok` goes to the **review queue**, with a heatmap that shows where to look.\n3. An operator records what the board has. That decision becomes the board's final verdict.\n4. History and metrics use the final verdict.\n\n**Conventions**\n\n- Dates are ISO 8601 in UTC. Date filters need a time zone; a `+` in a URL is written `%2B`.\n- Rates and confidences go from 0 to 1. Costs are in US dollars, estimated at list prices.\n- Errors have the form `{\"detail\": \"...\"}`. Validation errors (422) can bring a list in `detail`.\n- `image_url`, `heatmap_url` and `url` are paths on this host.\n- There are no user accounts in v1.\n",
+    "description": "\nVisual inspection of printed circuit boards. Send a photo of a board and get a verdict with the\ndefect's type, location and severity.\n\n**How a board flows**\n\n1. `POST /api/v1/inspections` returns `ok`, `defect` or `uncertain`, or `status: \"failed\"`.\n2. Everything except `ok` goes to the **review queue**, with a heatmap that shows where to look.\n3. An operator records what the board has. That decision becomes the board's final verdict.\n4. History and metrics use the final verdict.\n\n**Conventions**\n\n- Dates are ISO 8601 in UTC. Date filters need a time zone; a `+` in a URL is written `%2B`.\n- Rates and confidences go from 0 to 1. Costs are in US dollars, estimated at list prices.\n- Errors have the form `{\"detail\": \"...\"}`. Validation errors (422) can bring a list in `detail`.\n- `image_url`, `heatmap_url` and `url` are paths on this host.\n- There are no user accounts in v1.\n- **A public demo** (`INSPECTOR_PUBLIC_DEMO`) lets anybody read the demo boards and inspect a few\n  boards a day. Everything else needs `Authorization: Bearer <administration token>`.\n",
     "license": {
       "name": "MIT",
       "identifier": "MIT"
@@ -38,8 +38,13 @@
           "Inspections"
         ],
         "summary": "Inspect a board",
-        "description": "Runs the inspection and answers with the result, usually in a few seconds.\n\nThe mode, threshold, catalog and references come from the product line.\n\n- **The system can fail and still answer 201**, with `status: \"failed\"` and no verdict. The\n  board goes to the review queue, so it is never passed silently.\n- **In a batch, sending the same board again is safe.** A finished board comes back as it is\n  with 200 and no new cost; a failed one is tried again. The same `board_ref` with a different\n  photo is a 409.\n- `defect`, `uncertain` and failed boards go to the review queue and get a heatmap.",
+        "description": "Runs the inspection and answers with the result, usually in a few seconds.\n\nThe mode, threshold, catalog and references come from the product line.\n\n- **The system can fail and still answer 201**, with `status: \"failed\"` and no verdict. The\n  board goes to the review queue, so it is never passed silently.\n- **In a batch, sending the same board again is safe.** A finished board comes back as it is\n  with 200 and no new cost; a failed one is tried again. The same `board_ref` with a different\n  photo is a 409.\n- `defect`, `uncertain` and failed boards go to the review queue and get a heatmap.\n- **In a public demo, without the token**, each board counts towards the daily limits (429). It\n  is not listed anywhere: keep the `id`, which is the only way to read it. The photo and the\n  result are deleted after `visitor_retention_days` (see `GET /access`).",
         "operationId": "create_inspection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -67,6 +72,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -102,7 +117,17 @@
             }
           },
           "415": {
-            "description": "The file is not a readable JPEG or PNG image.",
+            "description": "The file is not a readable JPEG or PNG image, or it has more than 25 megapixels.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Public demo only: no live inspections left today.",
             "content": {
               "application/json": {
                 "schema": {
@@ -128,8 +153,13 @@
           "Inspections"
         ],
         "summary": "Search the history",
-        "description": "Newest first. Filters combine with AND.",
+        "description": "Newest first. Filters combine with AND. A public demo lists only demo boards without the\ntoken, here and in the review queue, the metrics and the CSV.",
         "operationId": "list_inspections",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "limit",
@@ -300,10 +330,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Only live inspections or only demo data.",
+              "description": "Only boards that came from here.",
               "title": "Source"
             },
-            "description": "Only live inspections or only demo data."
+            "description": "Only boards that came from here."
           },
           {
             "name": "created_from",
@@ -355,6 +385,16 @@
               }
             }
           },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -376,6 +416,11 @@
         "summary": "Export the history as CSV",
         "description": "Same filters as the history, without pages. UTF-8 with BOM, so Excel shows accents.",
         "operationId": "export_inspections",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "batch_id",
@@ -519,10 +564,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Only live inspections or only demo data.",
+              "description": "Only boards that came from here.",
               "title": "Source"
             },
-            "description": "Only live inspections or only demo data."
+            "description": "Only boards that came from here."
           },
           {
             "name": "created_from",
@@ -568,6 +613,16 @@
             "description": "The file.",
             "content": {
               "text/csv": {}
+            }
+          },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
             }
           },
           "422": {
@@ -746,6 +801,11 @@
         "summary": "Retry a failed inspection",
         "description": "Uses the stored photo and the line's current configuration.\n\n409 if the inspection has a result, is running, or an operator already decided.",
         "operationId": "retry_inspection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "inspection_id",
@@ -769,6 +829,16 @@
               }
             }
           },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "404": {
             "description": "It does not exist.",
             "content": {
@@ -781,6 +851,16 @@
           },
           "409": {
             "description": "Not possible in the current state. `detail` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Public demo only: no live inspections left today.",
             "content": {
               "application/json": {
                 "schema": {
@@ -810,6 +890,11 @@
         "summary": "List boards waiting for review",
         "description": "Oldest first: `defect`, `uncertain` and failed boards without an operator decision.",
         "operationId": "list_pending_reviews",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "product_line_id",
@@ -871,6 +956,16 @@
               }
             }
           },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -892,6 +987,11 @@
         "summary": "Record the operator's decision",
         "description": "The operator says what the board has, not whether the system was right. That works the same\nfor `defect`, `uncertain` and failed boards, and leaves a label that can be reused.\n\nBoards the system passed also accept a decision, for when somebody finds a defect in one. Each\nboard has one decision; a second one is a 409.",
         "operationId": "review_inspection",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "inspection_id",
@@ -921,6 +1021,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -966,6 +1076,11 @@
         "summary": "Create a batch",
         "description": "Creates an empty batch. The client then sends the boards, one request each.\n\n1. Create the batch with the number of boards.\n2. Send each photo to `POST /inspections` with the `batch_id` and a `board_ref`. Two or three\n   at a time is a good pace.\n3. Follow the progress with `GET /batches/{batch_id}`.\n4. Send every id in `failed_inspection_ids` to `POST /inspections/{inspection_id}/retry`.\n\nThere is no background work: if the client stops, the batch waits. To continue, send the missing\nboards; the ones already done are not paid again.",
         "operationId": "create_batch",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -987,6 +1102,16 @@
               }
             }
           },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "404": {
             "description": "It does not exist.",
             "content": {
@@ -999,6 +1124,16 @@
           },
           "409": {
             "description": "Not possible in the current state. `detail` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Public demo only: no live inspections left today.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1026,6 +1161,11 @@
         "summary": "List batches",
         "description": "Newest first, with their progress.",
         "operationId": "list_batches",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "product_line_id",
@@ -1061,10 +1201,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Only live inspections or only demo data.",
+              "description": "Only boards that came from here.",
               "title": "Source"
             },
-            "description": "Only live inspections or only demo data."
+            "description": "Only boards that came from here."
           },
           {
             "name": "limit",
@@ -1101,6 +1241,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/BatchPage"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -1180,6 +1330,11 @@
         "summary": "Totals and totals per line",
         "description": "Defect rate, share of boards sent to review, cost and agreement with the operators.",
         "operationId": "get_summary",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "product_line_id",
@@ -1215,10 +1370,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Only live inspections or only demo data.",
+              "description": "Only boards that came from here.",
               "title": "Source"
             },
-            "description": "Only live inspections or only demo data."
+            "description": "Only boards that came from here."
           },
           {
             "name": "created_from",
@@ -1270,6 +1425,16 @@
               }
             }
           },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1291,6 +1456,11 @@
         "summary": "Defects by type and line",
         "description": "Boards whose final verdict is `defect`, by final type. The most frequent first.",
         "operationId": "get_defect_types",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "product_line_id",
@@ -1326,10 +1496,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Only live inspections or only demo data.",
+              "description": "Only boards that came from here.",
               "title": "Source"
             },
-            "description": "Only live inspections or only demo data."
+            "description": "Only boards that came from here."
           },
           {
             "name": "created_from",
@@ -1385,6 +1555,16 @@
               }
             }
           },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -1406,6 +1586,11 @@
         "summary": "Metrics over time",
         "description": "The same metrics per day or per week, in the plant's time zone. Weeks start on Monday and are\nalways whole, so the first one can start before `date_from`. 120 points at most.",
         "operationId": "get_trend",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "granularity",
@@ -1493,10 +1678,10 @@
                   "type": "null"
                 }
               ],
-              "description": "Only live inspections or only demo data.",
+              "description": "Only boards that came from here.",
               "title": "Source"
             },
-            "description": "Only live inspections or only demo data."
+            "description": "Only boards that came from here."
           }
         ],
         "responses": {
@@ -1506,6 +1691,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TrendOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -1608,6 +1803,11 @@
         "summary": "Change a product line",
         "description": "Applies to the next inspections. Past ones keep the configuration they ran with.\n\nThe published results were measured with the initial configuration. After a change in the mode,\nthe threshold, the model, the texts or the references, they no longer describe this line.",
         "operationId": "update_product_line",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "product_line_id",
@@ -1636,6 +1836,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProductLineOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -1671,6 +1881,11 @@
         "summary": "Add a reference image",
         "description": "The VLM sees the references with every board in `vlm_fewshot`, so each one adds cost.\n\nThe published results use two per line; the limit is five.",
         "operationId": "add_reference",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "product_line_id",
@@ -1699,6 +1914,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProductLineOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
                 }
               }
             }
@@ -1734,7 +1959,7 @@
             }
           },
           "415": {
-            "description": "The file is not a readable JPEG or PNG image.",
+            "description": "The file is not a readable JPEG or PNG image, or it has more than 25 megapixels.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1822,6 +2047,11 @@
         "summary": "Delete a reference image",
         "description": "A line without references cannot inspect in `vlm_fewshot` until it gets a new one.",
         "operationId": "delete_reference",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
         "parameters": [
           {
             "name": "product_line_id",
@@ -1847,6 +2077,16 @@
           "204": {
             "description": "Successful Response"
           },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
           "404": {
             "description": "It does not exist.",
             "content": {
@@ -1869,10 +2109,100 @@
           }
         }
       }
+    },
+    "/api/v1/access": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "What this request may do",
+        "description": "Checks the administration token (401 if it is wrong) and tells visitors of a public demo how\nmany boards they can still inspect today.",
+        "operationId": "get_access",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessOut"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "A public demo needs the administration token for this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "AccessOut": {
+        "properties": {
+          "admin": {
+            "type": "boolean",
+            "title": "Admin",
+            "description": "Whether this request can change things and read everything. Always true when the API does not run as a public demo."
+          },
+          "daily_limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Daily Limit",
+            "description": "Boards a visitor can inspect per day. Null without a limit."
+          },
+          "remaining_today": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Today",
+            "description": "Boards this visitor can still inspect today, given their own limit and the one shared by all visitors. Null without a limit."
+          },
+          "visitor_retention_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Visitor Retention Days",
+            "description": "Days until a visitor's photos and results are deleted. Null if they are kept."
+          }
+        },
+        "type": "object",
+        "required": [
+          "admin",
+          "daily_limit",
+          "remaining_today",
+          "visitor_retention_days"
+        ],
+        "title": "AccessOut"
+      },
       "BBox": {
         "properties": {
           "x0": {
@@ -2390,7 +2720,7 @@
           },
           "source": {
             "$ref": "#/components/schemas/Source",
-            "description": "`demo` boards come from the VisA evaluation: the results are real, while the dates and the operator decisions are simulated."
+            "description": "`demo` boards come from the VisA evaluation: the results are real, while the dates and the operator decisions are simulated. `visitor` boards were sent to a public demo without the administration token and are deleted after some days."
           },
           "created_at": {
             "type": "string",
@@ -2755,6 +3085,23 @@
             "title": "Confirmed Defect Rate",
             "description": "operator_defects ÷ boards. Boards still waiting for review count as not confirmed, so recent periods can rise as operators catch up."
           },
+          "flags_reviewed": {
+            "type": "integer",
+            "title": "Flags Reviewed",
+            "description": "Boards the system flagged as `defect` that an operator has decided: confirmed_defects + false_alarms."
+          },
+          "flags_confirmed_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flags Confirmed Rate",
+            "description": "confirmed_defects ÷ flags_reviewed. How often a flag was right, not the system's accuracy: it says nothing about the boards the system passed."
+          },
           "agreement_rate": {
             "anyOf": [
               {
@@ -2822,6 +3169,8 @@
           "missed_defects",
           "operator_defects",
           "confirmed_defect_rate",
+          "flags_reviewed",
+          "flags_confirmed_rate",
           "agreement_rate",
           "vlm_calls",
           "vlm_skipped",
@@ -3148,7 +3497,8 @@
         "type": "string",
         "enum": [
           "live",
-          "demo"
+          "demo",
+          "visitor"
         ],
         "title": "Source"
       },
@@ -3239,6 +3589,23 @@
             "title": "Confirmed Defect Rate",
             "description": "operator_defects ÷ boards. Boards still waiting for review count as not confirmed, so recent periods can rise as operators catch up."
           },
+          "flags_reviewed": {
+            "type": "integer",
+            "title": "Flags Reviewed",
+            "description": "Boards the system flagged as `defect` that an operator has decided: confirmed_defects + false_alarms."
+          },
+          "flags_confirmed_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flags Confirmed Rate",
+            "description": "confirmed_defects ÷ flags_reviewed. How often a flag was right, not the system's accuracy: it says nothing about the boards the system passed."
+          },
           "agreement_rate": {
             "anyOf": [
               {
@@ -3302,6 +3669,8 @@
           "missed_defects",
           "operator_defects",
           "confirmed_defect_rate",
+          "flags_reviewed",
+          "flags_confirmed_rate",
           "agreement_rate",
           "vlm_calls",
           "vlm_skipped",
@@ -3455,6 +3824,23 @@
             "title": "Confirmed Defect Rate",
             "description": "operator_defects ÷ boards. Boards still waiting for review count as not confirmed, so recent periods can rise as operators catch up."
           },
+          "flags_reviewed": {
+            "type": "integer",
+            "title": "Flags Reviewed",
+            "description": "Boards the system flagged as `defect` that an operator has decided: confirmed_defects + false_alarms."
+          },
+          "flags_confirmed_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flags Confirmed Rate",
+            "description": "confirmed_defects ÷ flags_reviewed. How often a flag was right, not the system's accuracy: it says nothing about the boards the system passed."
+          },
           "agreement_rate": {
             "anyOf": [
               {
@@ -3524,6 +3910,8 @@
           "missed_defects",
           "operator_defects",
           "confirmed_defect_rate",
+          "flags_reviewed",
+          "flags_confirmed_rate",
           "agreement_rate",
           "vlm_calls",
           "vlm_skipped",
@@ -3612,6 +4000,13 @@
           "uncertain"
         ],
         "title": "Verdict"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "type": "http",
+        "description": "The administration token. Only a public demo asks for it (INSPECTOR_PUBLIC_DEMO).",
+        "scheme": "bearer"
       }
     }
   },

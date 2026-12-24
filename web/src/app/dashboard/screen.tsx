@@ -8,7 +8,7 @@ import { DefectTypesChart } from "@/components/defect-types-chart";
 import { LineChart } from "@/components/line-chart";
 import { LinePicker } from "@/components/line-picker";
 import { QueryState } from "@/components/query-state";
-import { buttonClass, PageHeader, Sheet, tableClass, TableScroll } from "@/components/ui";
+import { Button, PageHeader, Sheet, tableClass, TableScroll } from "@/components/ui";
 import type { Stats } from "@/lib/api/types";
 import { useDataMode } from "@/lib/data-mode";
 import { formatCost, formatCount, formatDay, formatPercent, lineName } from "@/lib/format";
@@ -29,15 +29,6 @@ const TRENDS = {
   },
 } as const;
 type TrendKey = keyof typeof TRENDS;
-
-/**
- * How often the operator agreed with a "defect" flag. Not the API's agreement_rate, which also counts
- * reviewed boards the system had passed. In the demo there are none, so both are the same.
- */
-function flagsConfirmed(s: Stats): string {
-  const flags = s.confirmed_defects + s.false_alarms;
-  return formatPercent(flags ? s.confirmed_defects / flags : null);
-}
 
 function tiles(s: Stats, demo: boolean) {
   return [
@@ -65,14 +56,17 @@ function tiles(s: Stats, demo: boolean) {
     },
     {
       label: "Flags confirmed by operator",
-      value: flagsConfirmed(s),
-      note: `${s.confirmed_defects} confirmed, ${s.false_alarms} false alarms`,
+      value: formatPercent(s.flags_confirmed_rate),
+      note: `${s.confirmed_defects} of ${s.flags_reviewed} reviewed flags, ${s.false_alarms} false alarms`,
     },
   ];
 }
 
 export function DashboardScreen() {
-  const { mode, source } = useDataMode();
+  const { mode, source, access } = useDataMode();
+  // Visitors of the live demo read the demo boards too.
+  const onlyDemo = mode === "demo" || !access?.admin;
+  const [exporting, setExporting] = useState<{ busy?: boolean; error?: string }>({});
   const [line, setLine] = useState<string | null>(null);
   const [trendKey, setTrendKey] = useState<TrendKey>("review");
   const load = useCallback(async () => {
@@ -82,18 +76,41 @@ export function DashboardScreen() {
   const query = useQuery(load);
   const trend = TRENDS[trendKey];
 
+  /** A plain link cannot send the administration token, so the page downloads the file itself. */
+  async function exportCsv() {
+    setExporting({ busy: true });
+    try {
+      const url = URL.createObjectURL(await source.csv(line));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = line ? `inspections-${line}.csv` : "inspections.csv";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10_000);
+      setExporting({});
+    } catch (reason) {
+      setExporting({ error: (reason as Error).message });
+    }
+  }
+
   return (
     <>
       <PageHeader
         title="Dashboard"
         actions={
-          <a href={source.csvUrl(line)} download className={buttonClass("secondary")}>
-            <Download className="size-4" aria-hidden="true" />
-            Export CSV
-          </a>
+          <div>
+            <Button variant="secondary" disabled={exporting.busy} onClick={() => void exportCsv()}>
+              <Download className="size-4" aria-hidden="true" />
+              {exporting.busy ? "Preparing…" : "Export CSV"}
+            </Button>
+            {exporting.error && (
+              <p role="alert" className="mt-1 text-sm text-defect">
+                {exporting.error}
+              </p>
+            )}
+          </div>
         }
       >
-        {mode === "demo"
+        {onlyDemo
           ? "About 1 in 10 of these boards is defective, far more than on a real line, so the demo has something to show."
           : "Everything the backend has inspected, demo boards included."}
       </PageHeader>
@@ -103,7 +120,7 @@ export function DashboardScreen() {
             <LinePicker all lines={lines} value={line} onChange={setLine} />
 
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-rule md:grid-cols-6 xl:grid-cols-5">
-              {tiles(metrics.summary.total, mode === "demo").map(({ label, value, note }, i) => (
+              {tiles(metrics.summary.total, onlyDemo).map(({ label, value, note }, i) => (
                 <div
                   key={label}
                   className={`bg-sheet p-4 ${i < 3 ? "md:col-span-2" : "md:col-span-3"} ${i === 4 ? "col-span-2" : ""} xl:col-span-1`}
@@ -185,7 +202,7 @@ export function DashboardScreen() {
                         <td>{formatPercent(s.review_rate)}</td>
                         <td>{formatPercent(s.confirmed_defect_rate)}</td>
                         <td>{s.false_alarms}</td>
-                        <td>{flagsConfirmed(s)}</td>
+                        <td>{formatPercent(s.flags_confirmed_rate)}</td>
                         <td>{formatCost(s.cost_per_board_usd)}</td>
                       </tr>
                     ))}

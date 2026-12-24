@@ -5,7 +5,16 @@ from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query
 
-from inspector.api.deps import LineFilter, PeriodFilters, SessionDep, SettingsDep, SourceFilter
+from inspector.api.deps import (
+    LineFilter,
+    PeriodFilters,
+    SessionDep,
+    SettingsDep,
+    SourceFilter,
+    VisitorDep,
+    errors,
+    visible,
+)
 from inspector.api.schemas import (
     DefectTypeCount,
     LineStats,
@@ -20,7 +29,7 @@ from inspector.services.filters import InspectionFilters
 router = APIRouter(prefix="/metrics", tags=["Metrics"])
 
 
-@router.get("/summary", summary="Totals and totals per line")
+@router.get("/summary", summary="Totals and totals per line", responses=errors(401))
 def get_summary(session: SessionDep, filters: PeriodFilters) -> SummaryOut:
     """Defect rate, share of boards sent to review, cost and agreement with the operators."""
     total, lines = metrics.summary(session, filters)
@@ -33,7 +42,7 @@ def get_summary(session: SessionDep, filters: PeriodFilters) -> SummaryOut:
     )
 
 
-@router.get("/defect-types", summary="Defects by type and line")
+@router.get("/defect-types", summary="Defects by type and line", responses=errors(401))
 def get_defect_types(session: SessionDep, filters: PeriodFilters) -> list[DefectTypeCount]:
     """Boards whose final verdict is `defect`, by final type. The most frequent first."""
     rows = metrics.defect_types(session, filters)
@@ -46,10 +55,11 @@ def get_defect_types(session: SessionDep, filters: PeriodFilters) -> list[Defect
     ]
 
 
-@router.get("/trend", summary="Metrics over time")
+@router.get("/trend", summary="Metrics over time", responses=errors(401))
 def get_trend(
     session: SessionDep,
     settings: SettingsDep,
+    visitor: VisitorDep,
     granularity: Annotated[Literal["day", "week"], Query()] = "week",
     date_from: Annotated[
         date | None,
@@ -67,7 +77,7 @@ def get_trend(
     weekly = granularity == "week"
     last = date_to or datetime.now(tz).date()
     first = date_from or last - (timedelta(weeks=11) if weekly else timedelta(days=29))
-    filters = InspectionFilters(product_line_id=product_line_id, source=source)
+    filters = visible(InspectionFilters(product_line_id=product_line_id, source=source), visitor)
     try:
         points = metrics.trend(session, filters, first, last, weekly, tz)
     except ValueError as exc:

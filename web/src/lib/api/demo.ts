@@ -59,7 +59,11 @@ export const demoSource: DataSource = {
     if (!metrics) throw new Error("This product line is not in the demo data.");
     return metrics;
   },
-  csvUrl: (line) => `/demo/exports/${line ?? "all"}.csv`,
+  async csv(line) {
+    const response = await fetch(`/demo/exports/${line ?? "all"}.csv`);
+    if (!response.ok) throw new Error("The file could not be downloaded.");
+    return response.blob();
+  },
   async pending(line) {
     return page((await boards(line)).filter((i) => i.review_status === "pending").reverse());
   },

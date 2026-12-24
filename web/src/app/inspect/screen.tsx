@@ -22,7 +22,7 @@ export function InspectScreen() {
       <PageHeader title="Inspect boards">
         {mode === "demo"
           ? "Choose a product line and open a board to see what the system reported."
-          : "Choose a product line and send one photo, or up to 50 as a batch."}
+          : "Choose a product line and send one photo, or several as a batch."}
       </PageHeader>
       <QueryState query={lines}>
         {(all) => {

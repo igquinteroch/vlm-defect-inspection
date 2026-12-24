@@ -26,11 +26,11 @@ function LiveStatus() {
     );
   }
   return (
-    <Notice title="Live inspection is off">
+    <Notice title={backend === "offline" ? "Live inspection is off" : "Activating live mode…"}>
       <p role="status">
-        {backend === "checking"
-          ? "Looking for the backend…"
-          : `${offlineReason} The rest of the demo works without it.`}
+        {backend === "offline"
+          ? `${offlineReason} The rest of the demo works without it.`
+          : "The backend sleeps when nobody uses it and is starting now. This can take a minute. Meanwhile, the demo works without it."}
       </p>
       {backend === "offline" && (
         <Button variant="secondary" className="mt-3" onClick={checkAgain}>

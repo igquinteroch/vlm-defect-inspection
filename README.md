@@ -248,6 +248,12 @@ Metrics: recall (defects caught), precision, false-alarm rate (good parts flagge
 review workload (boards an operator has to look at),
 defect-type match, VLM calls, cost per board and latency. Every mode runs on the same seeded subset.
 
+## Deploy
+
+Vercel for the web app, Google Cloud Run for the API and PatchCore on CPU, Neon for Postgres and Cloud Storage for the
+photos, almost entirely in their free tiers. A push to `main` deploys after the tests, with no stored keys.
+[`docs/deploy.md`](docs/deploy.md) has every step, and [decisions 32 to 34](docs/decisions.md) the reasons.
+
 ## Project structure
 
 ```
@@ -264,12 +270,14 @@ src/inspector/
 evals/         metrics and the comparison runner
 scripts/       training, data prep, demo data and its snapshot
 web/           Next.js app
-docs/          decisions and trade-offs
+deploy/        production image and settings for Cloud Run
+docs/          decisions, client brief and deploy guide
 ```
 
 ## Limitations
 
-- No user accounts: anyone who can reach the API can inspect, review and change product lines.
+- No user accounts. As a public demo, visitors only read demo boards and inspect a few a day, and one shared token
+  opens the rest ([decision 33](docs/decisions.md)). Without `INSPECTOR_PUBLIC_DEMO`, the API is open.
 - Evaluated on VisA, a clean lab dataset. Real lines bring lighting changes, motion blur
   and part variation.
 - One anomaly model per product category; a new product needs a few dozen good images first.

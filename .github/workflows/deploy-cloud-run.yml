@@ -1,0 +1,99 @@
+# Builds an image, applies the migrations and deploys it to Cloud Run. Nothing here belongs to one
+# project: copy it, or call it from another repository. docs/deploy.md explains the setup.
+#
+# There are no keys: GitHub proves who it is with Workload Identity Federation, and the service
+# reads its secrets from Secret Manager. Neither one ever passes through GitHub.
+name: Deploy to Cloud Run
+
+on:
+  workflow_call:
+    inputs:
+      project_id: { type: string, required: true }
+      region: { type: string, required: true }
+      workload_identity_provider: { type: string, required: true }
+      deploy_account: { type: string, required: true, description: Service account of this workflow }
+      run_account: { type: string, required: true, description: Service account of the service }
+      service: { type: string, required: true, description: Also the image repository }
+      dockerfile: { type: string, default: Dockerfile }
+      env_file: { type: string, required: true, description: YAML with the public settings }
+      extra_env: { type: string, default: "", description: More YAML lines for the settings }
+      secrets: { type: string, default: "", description: "VARIABLE=secret-name:latest,..." }
+      migrate_secrets: { type: string, default: "", description: Secrets of the migration job }
+      migrate_module: { type: string, default: "", description: Python module; empty to skip }
+      flags: { type: string, default: "", description: More flags for gcloud run deploy }
+      smoke_script: { type: string, default: "", description: Script that receives the URL }
+
+concurrency:
+  group: deploy-${{ inputs.service }}
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      PROJECT: ${{ inputs.project_id }}
+      REGION: ${{ inputs.region }}
+      SERVICE: ${{ inputs.service }}
+      RUN_ACCOUNT: ${{ inputs.run_account }}
+      IMAGE: ${{ inputs.region }}-docker.pkg.dev/${{ inputs.project_id }}/${{ inputs.service }}/app:${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ inputs.workload_identity_provider }}
+          # Through a service account: a direct federated token lasts 10 minutes, and the first
+          # build of a large image takes longer.
+          service_account: ${{ inputs.deploy_account }}
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          project_id: ${{ inputs.project_id }}
+      - run: gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+      - uses: docker/setup-buildx-action@v4
+      - name: Build and push the image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: ${{ inputs.dockerfile }}
+          push: true
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: false # one version per deploy, so "keep the last 3" means 3 deploys
+
+      - name: Apply the migrations
+        if: inputs.migrate_module != ''
+        env:
+          MODULE: ${{ inputs.migrate_module }}
+          SECRETS: ${{ inputs.migrate_secrets }}
+        run: |
+          gcloud run jobs deploy "$SERVICE-migrate" --quiet \
+            --image "$IMAGE" --region "$REGION" --service-account "$RUN_ACCOUNT" \
+            --command python --args="-m,$MODULE" --set-secrets "$SECRETS" \
+            --cpu 1 --memory 1Gi --max-retries 1 --task-timeout 5m \
+            --execute-now --wait
+
+      - name: Deploy
+        env:
+          ENV_FILE: ${{ inputs.env_file }}
+          EXTRA_ENV: ${{ inputs.extra_env }}
+          SECRETS: ${{ inputs.secrets }}
+          FLAGS: ${{ inputs.flags }}
+        run: |
+          { cat "$ENV_FILE"; echo; echo "$EXTRA_ENV"; } > "$RUNNER_TEMP/env.yaml"
+          # shellcheck disable=SC2086 -- FLAGS is a list of flags
+          gcloud run deploy "$SERVICE" --quiet \
+            --image "$IMAGE" --region "$REGION" --service-account "$RUN_ACCOUNT" \
+            --env-vars-file "$RUNNER_TEMP/env.yaml" --set-secrets "$SECRETS" $FLAGS
+
+      - name: Check the service
+        if: inputs.smoke_script != ''
+        env:
+          SCRIPT: ${{ inputs.smoke_script }}
+        run: |
+          url=$(gcloud run services describe "$SERVICE" --region "$REGION" --format 'value(status.url)')
+          echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
+          bash "$SCRIPT" "$url"

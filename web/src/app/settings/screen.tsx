@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 
+import { AdminAccess } from "@/components/admin-access";
 import { LinePicker } from "@/components/line-picker";
 import { QueryState } from "@/components/query-state";
 import { Notice, PageHeader } from "@/components/ui";
@@ -13,11 +14,11 @@ import { LineForm } from "./line-form";
 import { References } from "./references";
 
 export function SettingsScreen() {
-  const { mode, source } = useDataMode();
+  const { mode, source, access } = useDataMode();
   const query = useQuery(useCallback(() => source.lines(), [source]));
   const [chosen, setChosen] = useState<string | null>(null);
   const [changed, setChanged] = useState<Record<string, ProductLine>>({});
-  const readOnly = mode === "demo";
+  const readOnly = mode === "demo" || !access?.admin;
 
   return (
     <>
@@ -34,7 +35,11 @@ export function SettingsScreen() {
           return (
             <div className="space-y-6">
               <LinePicker lines={lines.map((l) => l.id)} value={line.id} onChange={setChosen} />
-              {readOnly ? (
+              {mode === "live" && access?.admin === false ? (
+                <AdminAccess title="Read only for visitors">
+                  Changing a line affects everybody who uses this demo, so it needs a token.
+                </AdminAccess>
+              ) : mode === "demo" ? (
                 <Notice title="Read only in the demo">
                   This is the configuration used in the evaluation. Changing it needs the live
                   backend.

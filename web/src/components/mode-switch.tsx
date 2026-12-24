@@ -7,10 +7,11 @@ import { useDataMode } from "@/lib/data-mode";
 
 /** Demo or live data. Live can only be chosen while the backend answers. */
 export function ModeSwitch() {
-  const { mode, setMode, backend, checkAgain } = useDataMode();
+  const { mode, setMode, backend, checkAgain, access, signOut } = useDataMode();
   const label = useId();
   const status = {
-    checking: "Looking for the backend…",
+    checking: "Looking for the live backend…",
+    starting: "Activating live mode… This can take a minute. The demo works meanwhile.",
     online: "Backend connected",
     offline: "Live mode offline · showing demo data",
   }[backend];
@@ -44,6 +45,18 @@ export function ModeSwitch() {
         <button type="button" onClick={checkAgain} className="mt-1 underline underline-offset-2">
           Check again
         </button>
+      )}
+      {access?.admin && access.visitor_retention_days !== null && (
+        <p className="mt-2 text-silk-dim">
+          Signed in as administrator.{" "}
+          <button
+            type="button"
+            onClick={signOut}
+            className="text-silk underline underline-offset-2"
+          >
+            Sign out
+          </button>
+        </p>
       )}
     </div>
   );

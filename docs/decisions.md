@@ -557,3 +557,70 @@ Fill these in as the project evolves; they are the material for interview questi
   the next ones read. It is slower than sending several at once.
 - **Tests:** Playwright runs every screen on desktop and phone sizes with no backend, with an accessibility check
   (axe) and a check that nothing overflows. Live mode is tested against responses written in the test.
+
+## 31. How often a flag is right is its own metric
+
+- **Decision:** `flags_confirmed_rate` is the boards the system flagged as `defect` and an operator confirmed ÷ all the
+  flags an operator has decided (`flags_reviewed`). The dashboard reads it from the API.
+- **Why not `agreement_rate`:** that one also counts reviewed boards that the system had passed, so it answers another
+  question. In the demo both are 51.8% because no passed board was reviewed; in real use they would differ.
+- **Why in the backend:** the web app was dividing two counts by itself for a while. Metrics have one definition, in one
+  place.
+
+## 32. Cloud Run in us-central1, with the models inside the image
+
+- **Region:** `us-central1` for Cloud Run, Cloud Storage and Artifact Registry. The free storage exists only in
+  `us-central1`, `us-east1` and `us-west1`, and Cloud Run has its lowest price in all three. The database is a
+  Neon project in AWS `us-east-2` (Ohio), which cannot move, and Iowa is close to it. Having the three services in one
+  region also makes the traffic between them free.
+- **Trade-off:** API and database are in different clouds and states, so every query crosses the internet. A request
+  makes few queries and an inspection waits seconds for Claude, so we expect it not to be noticeable. Not measured yet.
+- **Size: 4 GiB and 2 vCPU.** The four models peaked at 1.76 GB on Linux (#12) and 1.5 GB on a Mac's CPU. Uploaded
+  photos need memory on top, so 2 GiB is too tight. With this size, the free CPU and the free memory run out together,
+  after 25 hours of active instance a month.
+- **Models inside the image,** at a fixed commit of the Hugging Face repository. Google documents that the size of the
+  image does not affect the start, because it is streamed. Downloading them would add 597 MB to every cold start, keep a
+  second copy in memory (the disk of a container is memory) and make the start depend on another service. The
+  commit also matters for safety: the files are pickles, which run code when they load.
+- **PatchCore loads after the start.** The API answers as soon as Python has imported it, without torch (89 MB on a
+  Mac). The model loads in a thread while Claude answers the first inspection, because only flagged boards need it. A
+  hybrid line needs it first and waits.
+- **Alternatives:** loading everything before answering makes every visitor wait, including those who only read; one
+  permanent instance costs about $39 a month even when idle; a GPU is not needed at 0.7 s per image on CPU.
+- **Pending:** cold start and memory on Cloud Run itself. The numbers above are from other machines.
+
+## 33. A public demo that cannot be used to spend money or publish images
+
+- **Decision:** with `INSPECTOR_PUBLIC_DEMO`, anybody can read the demo boards and inspect 5 boards a day, with 20 a day
+  for all visitors together. Changing a line, recording a decision and reading what others sent need an
+  administration token. Without the setting the API is open, as before, for local use.
+- **Why visitors' boards are not listed:** the history was going to be public. Then anybody could have put an
+  offensive or private photo on a site with my name on it. A visitor's result can be read only with its id, a random
+  UUID, so whoever has the link can open it. The upload screen says so.
+- **Deleted after 7 days:** photos by a rule of the bucket, whether or not anybody visits; the results when the next visitor sends
+  a board. The bucket's soft delete is off, because it would keep the photos for 7 more days.
+- **Limits live in the database,** because the instance stops when nobody uses it and would forget them. One SQL statement
+  checks and counts, so two requests at once cannot both take the last place, and it is committed together with the
+  inspection. Retries count, since they pay again.
+- **Addresses are not stored:** the key is an HMAC of the address and the day. An IPv6 `/64` counts as one address.
+  Only the last entry of `X-Forwarded-For` is used, because the caller can write the others.
+- **What it costs at most:** 20 boards a day at the $0.0078 average of the evaluation are $4.70 a month; at the price of its
+  most expensive board, $11.70. The spend limit in the Claude Console, $10 a month, is the one that cannot be exceeded.
+- **The administrator has no limit,** to be able to show the product after visitors have used up the day.
+- **Limitations:** people behind one office network share 5 boards; somebody with many addresses can use up the 20 and
+  leave the others in demo mode; one shared token says nothing about who used it. Real accounts are out of scope for v1.
+
+## 34. Deploys from GitHub Actions, without keys
+
+- **Decision:** a push to `main` that passes every check builds the image, applies the migrations and deploys. GitHub
+  identifies itself with Workload Identity Federation, limited to `main` in this repository.
+- **Migrations run in a Cloud Run job,** so the database's address stays in Secret Manager and never reaches GitHub. They run
+  before the new version, so each one must also work with the previous code.
+- **Through a service account,** although Google prefers the direct way: a direct token lasts 10 minutes, less than a
+  first build with torch may take.
+- **The last 3 images are kept,** enough to roll back. The layers with the dependencies and models are shared
+  between them, so each deploy adds little.
+- **The workflow is reusable:** everything specific to this project is an input.
+- **Trade-off:** the check after the deploy (`deploy/smoke.sh`) finds problems when the new version already has traffic.
+  Rolling back is one command in `docs/deploy.md`.
+- **Alternatives:** Cloud Build adds another place to configure; a JSON key is a permanent password that can leak.

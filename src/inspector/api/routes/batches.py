@@ -11,14 +11,17 @@ from inspector.api.deps import (
     SessionDep,
     SettingsDep,
     SourceFilter,
+    VisitorDep,
     errors,
+    visible,
 )
 from inspector.api.schemas import BatchDetail, BatchIn, BatchOut, BatchPage
-from inspector.db.models import Batch, Inspection, InspectionStatus, ReviewDecision
+from inspector.db.models import Batch, Inspection, InspectionStatus, ReviewDecision, Source
 from inspector.schemas import Verdict
 from inspector.services.errors import Conflict
-from inspector.services.filters import is_failed, is_pending, is_processing
+from inspector.services.filters import InspectionFilters, is_failed, is_pending, is_processing
 from inspector.services.inspections import get_batch, get_line
+from inspector.services.visitors import count_batch
 
 router = APIRouter(prefix="/batches", tags=["Batches"])
 
@@ -48,8 +51,10 @@ def _counts(session: Session, batch_ids: list[uuid.UUID]) -> dict[uuid.UUID, dic
     return {row[0]: dict(zip(columns, row[1:], strict=True)) for row in session.execute(query)}
 
 
-@router.post("", status_code=201, summary="Create a batch", responses=errors(404, 409))
-def create_batch(body: BatchIn, session: SessionDep, settings: SettingsDep) -> BatchOut:
+@router.post("", status_code=201, summary="Create a batch", responses=errors(401, 404, 409, 429))
+def create_batch(
+    body: BatchIn, session: SessionDep, settings: SettingsDep, visitor: VisitorDep
+) -> BatchOut:
     """Creates an empty batch. The client then sends the boards, one request each.
 
     1. Create the batch with the number of boards.
@@ -67,20 +72,25 @@ def create_batch(body: BatchIn, session: SessionDep, settings: SettingsDep) -> B
     if not line.active:
         raise Conflict(f"Product line '{line.id}' is not active.")
     batch = Batch(**body.model_dump())
+    if visitor is not None:
+        count_batch(session, visitor, body.expected_boards, settings)
+        batch.source = Source.VISITOR
     session.add(batch)
     session.commit()
     return BatchOut.of(batch, _counts(session, [batch.id])[batch.id])
 
 
-@router.get("", summary="List batches")
+@router.get("", summary="List batches", responses=errors(401))
 def list_batches(
     session: SessionDep,
+    visitor: VisitorDep,
     product_line_id: LineFilter = None,
     source: SourceFilter = None,
     limit: Limit = 50,
     offset: Offset = 0,
 ) -> BatchPage:
     """Newest first, with their progress."""
+    source = visible(InspectionFilters(source=source), visitor).source
     conditions = []
     if product_line_id is not None:
         conditions.append(Batch.product_line_id == product_line_id)

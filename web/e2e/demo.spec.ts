@@ -62,7 +62,13 @@ test("overview leads to the demo, the code and the models", async ({ page }) => 
 });
 
 test("inspect shows stored results and says why live is off", async ({ page }) => {
+  await page.clock.install();
   await page.goto("/inspect");
+  // At first it is only starting, which is what a backend that was asleep looks like.
+  const main = page.getByRole("main");
+  await expect(main.getByText("Activating live mode…")).toBeVisible();
+  await expect(page.getByText("Live inspection is off")).toHaveCount(0);
+  for (let i = 0; i < 40; i++) await page.clock.runFor(3_000);
   await expect(page.getByText("Live inspection is off")).toBeVisible();
   await expect(page.getByText(/backend is not responding/)).toBeVisible();
   await expect(page.locator("input[type=file]")).toHaveCount(0);
@@ -127,7 +133,7 @@ test("the dashboard filters by line and exports the same boards", async ({ page 
   await expect(page.getByRole("definition").filter({ hasText: /^80$/ })).toBeVisible();
 
   const download = page.waitForEvent("download");
-  await page.getByRole("link", { name: "Export CSV" }).click();
+  await page.getByRole("button", { name: "Export CSV" }).click();
   const lines = readFileSync(await (await download).path(), "utf-8")
     .trim()
     .split("\n");

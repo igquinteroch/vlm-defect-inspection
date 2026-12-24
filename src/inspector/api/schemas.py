@@ -27,6 +27,23 @@ class ErrorOut(BaseModel):
     detail: str = Field(description="What went wrong, in plain language.")
 
 
+class AccessOut(BaseModel):
+    admin: bool = Field(
+        description="Whether this request can change things and read everything. Always true when "
+        "the API does not run as a public demo."
+    )
+    daily_limit: int | None = Field(
+        description="Boards a visitor can inspect per day. Null without a limit."
+    )
+    remaining_today: int | None = Field(
+        description="Boards this visitor can still inspect today, given their own limit and the "
+        "one shared by all visitors. Null without a limit."
+    )
+    visitor_retention_days: int | None = Field(
+        description="Days until a visitor's photos and results are deleted. Null if they are kept."
+    )
+
+
 # --- product lines ------------------------------------------------------------------------
 
 
@@ -182,7 +199,8 @@ class InspectionOut(BaseModel):
     board_ref: str | None = Field(description="Serial number or file name given by the client.")
     source: Source = Field(
         description="`demo` boards come from the VisA evaluation: the results are real, while the "
-        "dates and the operator decisions are simulated."
+        "dates and the operator decisions are simulated. `visitor` boards were sent to a public "
+        "demo without the administration token and are deleted after some days."
     )
     created_at: datetime
     status: InspectionStatus = Field(
@@ -395,6 +413,14 @@ class StatsOut(BaseModel):
     confirmed_defect_rate: float | None = Field(
         description="operator_defects ÷ boards. Boards still waiting for review count as not "
         "confirmed, so recent periods can rise as operators catch up."
+    )
+    flags_reviewed: int = Field(
+        description="Boards the system flagged as `defect` that an operator has decided: "
+        "confirmed_defects + false_alarms."
+    )
+    flags_confirmed_rate: float | None = Field(
+        description="confirmed_defects ÷ flags_reviewed. How often a flag was right, not the "
+        "system's accuracy: it says nothing about the boards the system passed."
     )
     agreement_rate: float | None = Field(
         description="Share of reviewed boards where the operator agreed with the system's `ok` or "

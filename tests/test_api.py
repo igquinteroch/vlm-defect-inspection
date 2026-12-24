@@ -323,6 +323,8 @@ def test_summary(client, history):
     assert (total["vlm_calls"], total["vlm_skipped"]) == (6, 0)
     pcb1 = lines["pcb1"]
     assert (pcb1["confirmed_defects"], pcb1["false_alarms"], pcb1["missed_defects"]) == (1, 1, 1)
+    assert (pcb1["flags_reviewed"], pcb1["flags_confirmed_rate"]) == (2, 0.5)
+    assert lines["pcb2"]["flags_confirmed_rate"] is None  # its flag has no decision yet
     assert pcb1["agreement_rate"] == pytest.approx(1 / 3)
     assert lines["pcb2"]["agreement_rate"] is None  # uncertain does not count
     empty = client.get(f"{API}/metrics/summary?product_line_id=pcb3").json()

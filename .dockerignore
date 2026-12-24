@@ -1,0 +1,8 @@
+# The images need only the code: keep datasets, models, results and secrets out of the build
+*
+!pyproject.toml
+!README.md
+!src
+!deploy/requirements.txt
+**/__pycache__
+**/*.pyc

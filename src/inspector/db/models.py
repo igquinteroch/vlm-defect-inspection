@@ -1,7 +1,7 @@
 """Tables. After a change here, run `alembic revision --autogenerate -m "<what changed>"`."""
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from enum import StrEnum
 
 from sqlalchemy import (
@@ -28,6 +28,7 @@ class InspectionStatus(StrEnum):
 class Source(StrEnum):
     LIVE = "live"
     DEMO = "demo"  # imported from the evaluation, with simulated dates and decisions
+    VISITOR = "visitor"  # sent to the public demo without the token; deleted after some days
 
 
 class UTCDateTime(TypeDecorator):
@@ -169,6 +170,16 @@ class Inspection(Base):
     decision: Mapped["ReviewDecision | None"] = relationship(
         back_populates="inspection", cascade="all, delete-orphan"
     )
+
+
+class DailyUsage(Base):
+    """Counters behind the public demo's limits. A restart must not reset them."""
+
+    __tablename__ = "daily_usage"
+
+    day: Mapped[date] = mapped_column(primary_key=True)
+    key: Mapped[str] = mapped_column(String(80), primary_key=True)  # never a readable IP address
+    count: Mapped[int]
 
 
 class ReviewDecision(Base):

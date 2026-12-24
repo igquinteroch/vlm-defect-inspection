@@ -25,7 +25,9 @@ jobs:
           python-version: "3.12"
           cache: pip
       - name: Install
-        run: pip install -e ".[dev]"
+        # With the versions of the production image: the tests check what is deployed, and a new
+        # release of a library cannot break CI by itself.
+        run: pip install -e ".[dev]" -c deploy/requirements.txt
       - name: Lint
         run: ruff check . && ruff format --check .
       - name: web/openapi.json is up to date
@@ -74,3 +76,33 @@ jobs:
           docker run -d -p 8000:8000 --name api vlm-defect-inspection
           for i in $(seq 1 20); do curl -fs localhost:8000/health && exit 0; sleep 1; done
           docker logs api; exit 1
+
+  # Runs only after every check passed, and only once docs/deploy.md has been followed: without the
+  # repository variable GCP_PROJECT_ID it is skipped.
+  deploy:
+    needs: [test, web, docker]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.GCP_PROJECT_ID != ''
+    permissions:
+      contents: read
+      id-token: write
+    uses: ./.github/workflows/deploy-cloud-run.yml
+    with:
+      project_id: ${{ vars.GCP_PROJECT_ID }}
+      region: us-central1
+      workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+      deploy_account: github-deploy@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+      run_account: inspector-run@${{ vars.GCP_PROJECT_ID }}.iam.gserviceaccount.com
+      service: inspector
+      dockerfile: deploy/Dockerfile
+      env_file: deploy/env.yaml
+      extra_env: |
+        INSPECTOR_GCS_BUCKET: ${{ vars.GCP_PROJECT_ID }}-images
+        INSPECTOR_CORS_ORIGINS: '["${{ vars.WEB_ORIGIN || 'http://localhost:3000' }}"]'
+      secrets: ANTHROPIC_API_KEY=anthropic-api-key:latest,INSPECTOR_DATABASE_URL=database-url:latest,INSPECTOR_ADMIN_TOKEN=admin-token:latest
+      migrate_module: inspector.db.migrate
+      migrate_secrets: INSPECTOR_DATABASE_URL=database-url:latest
+      # Request-based billing (--cpu-throttling): nothing is charged between requests.
+      flags: >-
+        --allow-unauthenticated --cpu 2 --memory 4Gi --min-instances 0 --max-instances 1
+        --concurrency 16 --timeout 300 --cpu-throttling --cpu-boost
+      smoke_script: deploy/smoke.sh
