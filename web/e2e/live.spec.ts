@@ -1,0 +1,147 @@
+import { expect, type Page, type Route, test } from "@playwright/test";
+
+import { API } from "../playwright.config";
+import lines from "../src/demo/product-lines.json" with { type: "json" };
+import inspections from "../src/demo/inspections.json" with { type: "json" };
+
+/** The live mode against a backend played by the test. No model is called. */
+
+const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
+const json = (route: Route, body: unknown, status = 200) =>
+  route.fulfill({ status, headers: cors, json: body });
+const example = inspections.find((i) => i.review_status === "pending")!;
+const board = (change: object) => ({
+  ...example,
+  source: "live",
+  image_url: "/photo",
+  heatmap_url: null,
+  ...change,
+});
+
+async function startLive(
+  page: Page,
+  isMobile: boolean,
+  api: (route: Route, path: string) => unknown,
+) {
+  await page.route(`${API}/**`, (route) => {
+    const path = new URL(route.request().url()).pathname;
+    if (route.request().method() === "OPTIONS") {
+      return route.fulfill({
+        status: 204,
+        headers: { ...cors, "access-control-allow-methods": "*" },
+      });
+    }
+    if (path === "/health") {
+      return json(route, {
+        status: "ok",
+        version: "t",
+        anomaly_backend: "mock",
+        vlm_backend: "mock",
+      });
+    }
+    if (path === "/api/v1/product-lines") return json(route, lines);
+    if (path === "/photo") return route.fulfill({ path: `public${example.image_url}` });
+    return api(route, path);
+  });
+  await page.goto("/inspect");
+  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("radio", { name: "Live" }).click();
+  if (isMobile) await page.keyboard.press("Escape");
+  await expect(page.getByText("Live backend, fictional client.")).toBeVisible();
+}
+
+const photos = (...names: string[]) =>
+  names.map((name) => ({ name, mimeType: "image/png", buffer: Buffer.from(name) }));
+
+test("a batch goes one board at a time and failed boards can be sent again", async ({
+  page,
+  isMobile,
+}) => {
+  const sent: string[] = [];
+  let open = 0;
+  await startLive(page, isMobile, async (route, path) => {
+    if (path === "/api/v1/batches") {
+      expect(route.request().postDataJSON()).toMatchObject({
+        product_line_id: "pcb1",
+        expected_boards: 3,
+      });
+      return json(route, { id: "batch-1" }, 201);
+    }
+    if (path.endsWith("/retry")) {
+      sent.push("retry");
+      return json(
+        route,
+        board({ id: "2", board_ref: "b.png", verdict: "ok", review_status: "not_required" }),
+      );
+    }
+    const body = route.request().postDataBuffer()!.toString();
+    const ref = /name="board_ref"\s+(.+?)\r/.exec(body)![1]!;
+    expect(body).toContain("batch-1");
+    expect(++open, "only one request at a time").toBe(1);
+    sent.push(ref);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    open--;
+    const failed = ref === "b.png";
+    return json(
+      route,
+      board({
+        id: String(sent.length),
+        board_ref: ref,
+        ...(failed && { status: "failed", verdict: null, error: "Timeout" }),
+      }),
+      201,
+    );
+  });
+
+  await page
+    .locator("input[type=file]")
+    .setInputFiles([
+      ...photos("a.png", "b.png", "a.png"),
+      { name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") },
+    ]);
+  await expect(page.getByText("notes.txt: not a JPEG or PNG photo")).toBeVisible();
+  await page.getByRole("button", { name: "Inspect 3 boards" }).click();
+  await expect(page.getByText("3 of 3 inspected")).toBeVisible();
+  expect(sent).toEqual(["a.png", "b.png", "a.png (2)"]);
+
+  await page.getByRole("button", { name: "Send 1 board again" }).click();
+  await expect(page.getByRole("button", { name: /^b\.png\s*OK$/ })).toBeVisible();
+  expect(sent.at(-1)).toBe("retry");
+  await expect(page.getByRole("button", { name: /^Send/ })).toHaveCount(0);
+});
+
+test("if the backend stops, the app says so and goes back to the demo", async ({
+  page,
+  isMobile,
+}) => {
+  await startLive(page, isMobile, (route) => route.abort());
+  await page.locator("input[type=file]").setInputFiles(photos("a.png"));
+  await page.getByRole("button", { name: "Inspect 1 board" }).click();
+  await expect(page.getByText("The backend did not respond.")).toBeVisible();
+
+  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Review queue" }).click();
+  await expect(page.getByText("This could not be loaded")).toBeVisible();
+  await page.getByRole("button", { name: "Go back to demo data" }).click();
+  await expect(page.getByRole("tab", { name: "Waiting (9)" })).toBeVisible();
+});
+
+test("settings send only valid changes", async ({ page, isMobile }) => {
+  let body: unknown;
+  await startLive(page, isMobile, (route) => {
+    body = route.request().postDataJSON();
+    return json(route, { ...lines[0], mode: "hybrid", updated_at: "2026-12-24T20:00:00Z" });
+  });
+  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
+  await page.getByRole("radio", { name: /hybrid/ }).check();
+  await page.getByLabel("PatchCore threshold").fill("0.45");
+  await page.getByRole("button", { name: "Remove missing" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await expect.poll(() => body).toMatchObject({ mode: "hybrid", anomaly_threshold: 0.45 });
+  expect((body as { defect_types: { id: string }[] }).defect_types.map((t) => t.id)).toEqual([
+    "bent",
+    "melt",
+    "scratch",
+  ]);
+});

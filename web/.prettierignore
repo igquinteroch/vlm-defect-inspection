@@ -1,0 +1,5 @@
+.next/
+openapi.json
+src/demo/
+src/lib/api/schema.d.ts
+public/

@@ -1,0 +1,129 @@
+"use client";
+
+import { Switch } from "radix-ui";
+import { useId, useState } from "react";
+
+import type { Inspection } from "@/lib/api/types";
+import { boardName, lineName } from "@/lib/format";
+
+const ZOOMS = [1, 2, 3];
+
+/**
+ * The photo with PatchCore's heatmap as a layer that can be switched off. The heatmap is only an aid:
+ * the caption says so on screen, because it can disagree with the verdict.
+ */
+export function BoardImage({ inspection: i }: { inspection: Inspection }) {
+  const [heatmap, setHeatmap] = useState(true);
+  const [zoom, setZoom] = useState(1);
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+  const [broken, setBroken] = useState(false);
+  const switchId = useId();
+  const noteId = useId();
+  const layer = i.heatmap_url && heatmap ? i.heatmap_url : null;
+  // Only in `hybrid` was this region sent to the VLM. In `vlm_fewshot` it would mean nothing.
+  const region = i.mode === "hybrid" && layer && size ? i.bbox : null;
+
+  return (
+    <figure className="overflow-hidden rounded-md border bg-sheet">
+      <div
+        className="max-h-[70vh] overflow-auto bg-[#1c2421]"
+        tabIndex={0}
+        role="region"
+        aria-label="Board photo. Scroll to move around when it is enlarged."
+      >
+        {broken ? (
+          <p className="p-10 text-center text-white">The photo could not be loaded.</p>
+        ) : (
+          <div className="relative mx-auto" style={{ width: `${zoom * 100}%` }}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- size unknown, and it can come from the API */}
+            <img
+              src={i.image_url}
+              alt={`Board ${boardName(i)}, line ${lineName(i.product_line_id)}`}
+              className="block w-full"
+              onLoad={(e) =>
+                setSize({
+                  width: e.currentTarget.naturalWidth,
+                  height: e.currentTarget.naturalHeight,
+                })
+              }
+              onError={() => setBroken(true)}
+            />
+            {layer && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={layer}
+                alt="Heatmap over the photo: red is a strong anomaly, yellow a weak one"
+                className="absolute inset-0 size-full"
+              />
+            )}
+            {region && size && (
+              <svg
+                viewBox={`0 0 ${size.width} ${size.height}`}
+                className="absolute inset-0 size-full"
+                role="img"
+                aria-label="Region sent to the VLM"
+              >
+                <rect
+                  x={region.x0}
+                  y={region.y0}
+                  width={region.x1 - region.x0}
+                  height={region.y1 - region.y0}
+                  fill="none"
+                  stroke="#fff"
+                  strokeWidth="2"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </svg>
+            )}
+          </div>
+        )}
+      </div>
+      <figcaption className="border-t px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+          {i.heatmap_url ? (
+            <div className="flex items-center gap-3">
+              <Switch.Root
+                id={switchId}
+                checked={heatmap}
+                onCheckedChange={setHeatmap}
+                aria-describedby={noteId}
+                className="relative h-6 w-11 shrink-0 rounded-full bg-rule-strong data-[state=checked]:bg-action"
+              >
+                <Switch.Thumb className="block size-5 translate-x-0.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-[1.375rem]" />
+              </Switch.Root>
+              <label htmlFor={switchId} className="font-medium">
+                PatchCore heatmap
+              </label>
+            </div>
+          ) : (
+            <p className="text-ink-2">
+              {i.review_status === "not_required"
+                ? "No heatmap: only boards sent to review get one."
+                : "No heatmap was produced for this board."}
+            </p>
+          )}
+          <div role="group" aria-label="Zoom" className="flex overflow-hidden rounded-md border">
+            {ZOOMS.map((level) => (
+              <button
+                key={level}
+                type="button"
+                aria-pressed={zoom === level}
+                onClick={() => setZoom(level)}
+                className="min-h-9 min-w-11 border-r px-2 last:border-r-0 aria-pressed:bg-ink aria-pressed:text-white"
+              >
+                {level}×
+              </button>
+            ))}
+          </div>
+        </div>
+        {i.heatmap_url && (
+          <p id={noteId} className="mt-2.5 text-ink-2">
+            <strong className="font-medium text-ink">Visual aid only.</strong> It does not change
+            the verdict and can point to the wrong place. An almost empty heatmap does not mean the
+            board is good.
+          </p>
+        )}
+      </figcaption>
+    </figure>
+  );
+}

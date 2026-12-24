@@ -1,0 +1,166 @@
+[
+ {
+  "id": "pcb1",
+  "name": "PCB1",
+  "mode": "vlm_fewshot",
+  "anomaly_threshold": 0.499,
+  "vlm_model": "claude-sonnet-5-6",
+  "good_board": "two round ultrasonic transducers with mesh covers, a silver crystal between them and four straight, parallel header pins with separate solder joints",
+  "active": true,
+  "defect_types": [
+   {
+    "id": "bent",
+    "description": "a header pin still in place but bent, crossed or out of line"
+   },
+   {
+    "id": "melt",
+    "description": "excess or spilled solder: blobs, splashes or bridges between pins or components"
+   },
+   {
+    "id": "scratch",
+    "description": "scratch marks on the board surface, usually light blue or white lines"
+   },
+   {
+    "id": "missing",
+    "description": "a part absent from its place: a transducer, its mesh cover, the crystal or a pin"
+   }
+  ],
+  "references": [
+   {
+    "id": "49e3afb2-982d-40b8-9c94-8dca65fcba39",
+    "url": "/demo/references/pcb1-1.webp"
+   },
+   {
+    "id": "360a0e64-de7c-448c-aabe-85d5f2e53979",
+    "url": "/demo/references/pcb1-2.webp"
+   }
+  ],
+  "updated_at": "2026-12-24T16:35:23.579375Z"
+ },
+ {
+  "id": "pcb2",
+  "name": "PCB2",
+  "mode": "vlm_fewshot",
+  "anomaly_threshold": 0.421,
+  "vlm_model": "claude-sonnet-5-6",
+  "good_board": "three black chips (U1, U2, U3), two columns of six small components each, every outline filled, and a black header with four straight, parallel pins of equal length",
+  "active": true,
+  "defect_types": [
+   {
+    "id": "bent",
+    "description": "a header pin still in place but bent, crossed or out of line"
+   },
+   {
+    "id": "melt",
+    "description": "excess or spilled solder: blobs, splashes or bridges between pins or components"
+   },
+   {
+    "id": "scratch",
+    "description": "scratch marks on the board surface, usually light blue or white lines"
+   },
+   {
+    "id": "missing",
+    "description": "a component absent, leaving bare pads, or header pins cut or broken off"
+   }
+  ],
+  "references": [
+   {
+    "id": "5507fa3e-031c-43cd-a90d-f6ad7dbe378f",
+    "url": "/demo/references/pcb2-1.webp"
+   },
+   {
+    "id": "972b3e51-3f9c-4d55-86eb-03986823405d",
+    "url": "/demo/references/pcb2-2.webp"
+   }
+  ],
+  "updated_at": "2026-12-24T16:34:44.631930Z"
+ },
+ {
+  "id": "pcb3",
+  "name": "PCB3",
+  "mode": "vlm_fewshot",
+  "anomaly_threshold": 0.354,
+  "vlm_model": "claude-sonnet-5-6",
+  "good_board": "a clear LED and a black LED side by side, both pointing straight out over the board edge, three straight header pins on the opposite edge, one 8-pin chip, a blue potentiometer and a small component soldered in every outline",
+  "active": true,
+  "defect_types": [
+   {
+    "id": "bent",
+    "description": "an LED or header pin bent away from its normal position"
+   },
+   {
+    "id": "melt",
+    "description": "excess or spilled solder: blobs, splashes or bridges between pins or components"
+   },
+   {
+    "id": "scratch",
+    "description": "scratch marks on the board surface, usually light blue or white lines"
+   },
+   {
+    "id": "missing",
+    "description": "an LED, header pin or small component absent, leaving bare pads"
+   }
+  ],
+  "references": [
+   {
+    "id": "9ff2bc38-58f8-48d8-982f-663f6044c871",
+    "url": "/demo/references/pcb3-1.webp"
+   },
+   {
+    "id": "4e1b89ed-9c17-4899-bce0-2ca31aaaed70",
+    "url": "/demo/references/pcb3-2.webp"
+   }
+  ],
+  "updated_at": "2026-12-24T16:34:44.637234Z"
+ },
+ {
+  "id": "pcb4",
+  "name": "PCB4",
+  "mode": "vlm_fewshot",
+  "anomaly_threshold": 0.336,
+  "vlm_model": "claude-sonnet-5-6",
+  "good_board": "a clean, undeformed metal USB connector on the left edge, one 8-pin chip and a component soldered in every white outline. The square corner pads (IN+, IN-, BAT+, BAT-) and the loose pads around the USB connector are bare by design",
+  "active": true,
+  "defect_types": [
+   {
+    "id": "burnt",
+    "description": "a charred or blackened component or board area"
+   },
+   {
+    "id": "scratch",
+    "description": "scratch marks on the board surface, usually light blue or white lines"
+   },
+   {
+    "id": "missing",
+    "description": "a component absent from its place, leaving bare pads"
+   },
+   {
+    "id": "damage",
+    "description": "a deformed, dented, torn or broken part, often the metal USB connector"
+   },
+   {
+    "id": "extra",
+    "description": "a foreign object, or a part or material that does not belong on the board"
+   },
+   {
+    "id": "wrong place",
+    "description": "a component mounted in the wrong position or shifted off its pads"
+   },
+   {
+    "id": "dirt",
+    "description": "stains, rust-like spots or residue, often on the metal USB connector"
+   }
+  ],
+  "references": [
+   {
+    "id": "5b92e308-6775-4602-8858-07da4cbd0c55",
+    "url": "/demo/references/pcb4-1.webp"
+   },
+   {
+    "id": "e0aad646-a147-48cb-bafe-b97da896bc92",
+    "url": "/demo/references/pcb4-2.webp"
+   }
+  ],
+  "updated_at": "2026-12-24T16:34:44.641538Z"
+ }
+]

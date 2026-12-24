@@ -122,8 +122,10 @@ defective *(assumed, as in the [client brief](docs/client-brief.md))*.
 </details>
 
 Half of these boards are defective; on a real line almost none are, so cost per board and VLM calls would be
-lower for `hybrid`. `vlm_fewshot` relies on prompt caching: without it, it would cost about
-$0.016 per board.
+lower for `hybrid`. `vlm_fewshot` relies on prompt caching of the reference images, so its cost per
+board depends on the pace: about $0.018 for the first board of a run, which writes the cache, and about $0.007
+for the next ones. The cache lasts five minutes without use. Without caching, every board would cost about
+$0.016.
 
 ## How it works
 
@@ -145,6 +147,29 @@ image ──► PatchCore ──► score < threshold? ──yes──► OK (VL
 See [`docs/decisions.md`](docs/decisions.md) for the trade-offs behind each choice and
 [`docs/client-brief.md`](docs/client-brief.md) for the (fictional) client scenario.
 
+## Web app
+
+Overview, inspection (one board or a batch), review queue, dashboard, evaluation results and line settings. It
+opens with demo data and needs no backend:
+
+```bash
+cd web && npm install
+npm run dev                     # localhost:3000
+```
+
+If the API is running at `localhost:8000`, the "Live" option turns on. Any other address goes in
+`NEXT_PUBLIC_API_URL`, and the API must allow the site in `INSPECTOR_CORS_ORIGINS`.
+
+| Command in `web/` | What it does |
+|---|---|
+| `npm run lint`, `npm run format`, `npm run typecheck` | Static checks, also in CI |
+| `npm run test:e2e` | Playwright on desktop and phone sizes (first `npx playwright install chromium`) |
+| `npm run screenshots` | Every screen in both sizes, in `web/screenshots/` |
+| `npm run generate` | Typed client from `openapi.json` |
+
+After changing the API, run `python -m scripts.export_openapi` and `npm run generate`. To refresh the demo, run the
+API with the demo data loaded and `python -m scripts.export_demo_snapshot`.
+
 ## Quickstart
 
 Runs with mock backends: no GPU and no API key needed.
@@ -164,7 +189,7 @@ cp .env.example .env            # set INSPECTOR_VLM_BACKEND=anthropic and your A
 
 # 1. Get the PatchCore models for VisA pcb1-pcb4 (0.6 GB), either published...
 pip install -e ".[anomaly]"
-python scripts/download_models.py --repo-id <hf-user>/patchcore-visa-pcb
+python scripts/download_models.py --repo-id igquinteroch/patchcore-visa-pcb
 #    ...or trained by you. Downloads the dataset (1.9 GB) to data/visa if missing.
 #    GPU recommended: see notebooks/train_patchcore_colab.ipynb
 python scripts/train_patchcore.py --coreset-ratio 0.01
@@ -237,7 +262,8 @@ src/inspector/
   services/    inspections, review and metrics
   api/         FastAPI service
 evals/         metrics and the comparison runner
-scripts/       training, data prep and demo data
+scripts/       training, data prep, demo data and its snapshot
+web/           Next.js app
 docs/          decisions and trade-offs
 ```
 
@@ -255,4 +281,5 @@ docs/          decisions and trade-offs
 Code: MIT. Data: [VisA](https://github.com/amazon-science/spot-diff) by Amazon, licensed under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Zou, Y., Jeong, J., Pemula, L., Zhang, D.,
 & Dabeer, O. (2022). *SPot-the-Difference Self-supervised Pre-training for Anomaly Detection and
-Segmentation*. ECCV 2022.
+Segmentation*. ECCV 2022. The photos in `web/public/demo/` are reduced copies:
+see [ATTRIBUTION.md](web/public/demo/ATTRIBUTION.md).

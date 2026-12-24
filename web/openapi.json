@@ -1,0 +1,3644 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "VLM Defect Inspection",
+    "description": "\nVisual inspection of printed circuit boards. Send a photo of a board and get a verdict with the\ndefect's type, location and severity.\n\n**How a board flows**\n\n1. `POST /api/v1/inspections` returns `ok`, `defect` or `uncertain`, or `status: \"failed\"`.\n2. Everything except `ok` goes to the **review queue**, with a heatmap that shows where to look.\n3. An operator records what the board has. That decision becomes the board's final verdict.\n4. History and metrics use the final verdict.\n\n**Conventions**\n\n- Dates are ISO 8601 in UTC. Date filters need a time zone; a `+` in a URL is written `%2B`.\n- Rates and confidences go from 0 to 1. Costs are in US dollars, estimated at list prices.\n- Errors have the form `{\"detail\": \"...\"}`. Validation errors (422) can bring a list in `detail`.\n- `image_url`, `heatmap_url` and `url` are paths on this host.\n- There are no user accounts in v1.\n",
+    "license": {
+      "name": "MIT",
+      "identifier": "MIT"
+    },
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Service status",
+        "description": "Answers without touching the database or the models.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inspections": {
+      "post": {
+        "tags": [
+          "Inspections"
+        ],
+        "summary": "Inspect a board",
+        "description": "Runs the inspection and answers with the result, usually in a few seconds.\n\nThe mode, threshold, catalog and references come from the product line.\n\n- **The system can fail and still answer 201**, with `status: \"failed\"` and no verdict. The\n  board goes to the review queue, so it is never passed silently.\n- **In a batch, sending the same board again is safe.** A finished board comes back as it is\n  with 200 and no new cost; a failed one is tried again. The same `board_ref` with a different\n  photo is a 409.\n- `defect`, `uncertain` and failed boards go to the review queue and get a heatmap.",
+        "operationId": "create_inspection",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_create_inspection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "This board was already in the batch.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible in the current state. `detail` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The image is larger than 10 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The file is not a readable JPEG or PNG image.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Inspections"
+        ],
+        "summary": "Search the history",
+        "description": "Newest first. Filters combine with AND.",
+        "operationId": "list_inspections",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Page size.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Page size."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Items to skip."
+          },
+          {
+            "name": "batch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this batch.",
+              "title": "Batch Id"
+            },
+            "description": "Only this batch."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/InspectionStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Verdict"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The system's verdict.",
+              "title": "Verdict"
+            },
+            "description": "The system's verdict."
+          },
+          {
+            "name": "final_verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Verdict"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The operator's verdict, or the system's without one.",
+              "title": "Final Verdict"
+            },
+            "description": "The operator's verdict, or the system's without one."
+          },
+          {
+            "name": "defect_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Final defect type.",
+              "examples": [
+                "melt"
+              ],
+              "title": "Defect Type"
+            },
+            "description": "Final defect type."
+          },
+          {
+            "name": "review_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReviewStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Review Status"
+            }
+          },
+          {
+            "name": "product_line_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this product line.",
+              "examples": [
+                "pcb1"
+              ],
+              "title": "Product Line Id"
+            },
+            "description": "Only this product line."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Source"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only live inspections or only demo data.",
+              "title": "Source"
+            },
+            "description": "Only live inspections or only demo data."
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From this moment, included. ISO 8601 with time zone.",
+              "title": "Created From"
+            },
+            "description": "From this moment, included. ISO 8601 with time zone."
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Up to this moment, not included.",
+              "title": "Created To"
+            },
+            "description": "Up to this moment, not included."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inspections/export.csv": {
+      "get": {
+        "tags": [
+          "Inspections"
+        ],
+        "summary": "Export the history as CSV",
+        "description": "Same filters as the history, without pages. UTF-8 with BOM, so Excel shows accents.",
+        "operationId": "export_inspections",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this batch.",
+              "title": "Batch Id"
+            },
+            "description": "Only this batch."
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/InspectionStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "name": "verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Verdict"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The system's verdict.",
+              "title": "Verdict"
+            },
+            "description": "The system's verdict."
+          },
+          {
+            "name": "final_verdict",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Verdict"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The operator's verdict, or the system's without one.",
+              "title": "Final Verdict"
+            },
+            "description": "The operator's verdict, or the system's without one."
+          },
+          {
+            "name": "defect_type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Final defect type.",
+              "examples": [
+                "melt"
+              ],
+              "title": "Defect Type"
+            },
+            "description": "Final defect type."
+          },
+          {
+            "name": "review_status",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/ReviewStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Review Status"
+            }
+          },
+          {
+            "name": "product_line_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this product line.",
+              "examples": [
+                "pcb1"
+              ],
+              "title": "Product Line Id"
+            },
+            "description": "Only this product line."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Source"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only live inspections or only demo data.",
+              "title": "Source"
+            },
+            "description": "Only live inspections or only demo data."
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From this moment, included. ISO 8601 with time zone.",
+              "title": "Created From"
+            },
+            "description": "From this moment, included. ISO 8601 with time zone."
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Up to this moment, not included.",
+              "title": "Created To"
+            },
+            "description": "Up to this moment, not included."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "text/csv": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inspections/{inspection_id}": {
+      "get": {
+        "tags": [
+          "Inspections"
+        ],
+        "summary": "Get an inspection",
+        "description": "The full report, with the operator's decision if there is one.",
+        "operationId": "get_inspection_detail",
+        "parameters": [
+          {
+            "name": "inspection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Inspection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inspections/{inspection_id}/image": {
+      "get": {
+        "tags": [
+          "Inspections"
+        ],
+        "summary": "Download the photo",
+        "description": "The photo as it was uploaded.",
+        "operationId": "get_inspection_image",
+        "parameters": [
+          {
+            "name": "inspection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Inspection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "image/jpeg": {},
+              "image/png": {}
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inspections/{inspection_id}/heatmap": {
+      "get": {
+        "tags": [
+          "Inspections"
+        ],
+        "summary": "Download the heatmap",
+        "description": "Transparent PNG with the photo's proportions. Scale it to the photo and lay it on top.\n\nA visual aid for the operator: red is a strong anomaly and yellow a weak one. An almost empty\nheatmap means PatchCore found nothing unusual, even if the VLM did. 404 for boards that did\nnot go to review.",
+        "operationId": "get_inspection_heatmap",
+        "parameters": [
+          {
+            "name": "inspection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Inspection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "image/png": {}
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inspections/{inspection_id}/retry": {
+      "post": {
+        "tags": [
+          "Inspections"
+        ],
+        "summary": "Retry a failed inspection",
+        "description": "Uses the stored photo and the line's current configuration.\n\n409 if the inspection has a result, is running, or an operator already decided.",
+        "operationId": "retry_inspection",
+        "parameters": [
+          {
+            "name": "inspection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Inspection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible in the current state. `detail` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/reviews/pending": {
+      "get": {
+        "tags": [
+          "Review"
+        ],
+        "summary": "List boards waiting for review",
+        "description": "Oldest first: `defect`, `uncertain` and failed boards without an operator decision.",
+        "operationId": "list_pending_reviews",
+        "parameters": [
+          {
+            "name": "product_line_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this product line.",
+              "examples": [
+                "pcb1"
+              ],
+              "title": "Product Line Id"
+            },
+            "description": "Only this product line."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Page size.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Page size."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/inspections/{inspection_id}/review": {
+      "post": {
+        "tags": [
+          "Review"
+        ],
+        "summary": "Record the operator's decision",
+        "description": "The operator says what the board has, not whether the system was right. That works the same\nfor `defect`, `uncertain` and failed boards, and leaves a label that can be reused.\n\nBoards the system passed also accept a decision, for when somebody finds a defect in one. Each\nboard has one decision; a second one is a 409.",
+        "operationId": "review_inspection",
+        "parameters": [
+          {
+            "name": "inspection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Inspection Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible in the current state. `detail` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches": {
+      "post": {
+        "tags": [
+          "Batches"
+        ],
+        "summary": "Create a batch",
+        "description": "Creates an empty batch. The client then sends the boards, one request each.\n\n1. Create the batch with the number of boards.\n2. Send each photo to `POST /inspections` with the `batch_id` and a `board_ref`. Two or three\n   at a time is a good pace.\n3. Follow the progress with `GET /batches/{batch_id}`.\n4. Send every id in `failed_inspection_ids` to `POST /inspections/{inspection_id}/retry`.\n\nThere is no background work: if the client stops, the batch waits. To continue, send the missing\nboards; the ones already done are not paid again.",
+        "operationId": "create_batch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BatchIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible in the current state. `detail` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Batches"
+        ],
+        "summary": "List batches",
+        "description": "Newest first, with their progress.",
+        "operationId": "list_batches",
+        "parameters": [
+          {
+            "name": "product_line_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this product line.",
+              "examples": [
+                "pcb1"
+              ],
+              "title": "Product Line Id"
+            },
+            "description": "Only this product line."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Source"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only live inspections or only demo data.",
+              "title": "Source"
+            },
+            "description": "Only live inspections or only demo data."
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "description": "Page size.",
+              "default": 50,
+              "title": "Limit"
+            },
+            "description": "Page size."
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Items to skip.",
+              "default": 0,
+              "title": "Offset"
+            },
+            "description": "Items to skip."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchPage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/batches/{batch_id}": {
+      "get": {
+        "tags": [
+          "Batches"
+        ],
+        "summary": "Get a batch and its progress",
+        "description": "For the boards themselves, use `GET /inspections?batch_id=`.",
+        "operationId": "get_batch_detail",
+        "parameters": [
+          {
+            "name": "batch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Batch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchDetail"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/metrics/summary": {
+      "get": {
+        "tags": [
+          "Metrics"
+        ],
+        "summary": "Totals and totals per line",
+        "description": "Defect rate, share of boards sent to review, cost and agreement with the operators.",
+        "operationId": "get_summary",
+        "parameters": [
+          {
+            "name": "product_line_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this product line.",
+              "examples": [
+                "pcb1"
+              ],
+              "title": "Product Line Id"
+            },
+            "description": "Only this product line."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Source"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only live inspections or only demo data.",
+              "title": "Source"
+            },
+            "description": "Only live inspections or only demo data."
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From this moment, included. ISO 8601 with time zone.",
+              "title": "Created From"
+            },
+            "description": "From this moment, included. ISO 8601 with time zone."
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Up to this moment, not included.",
+              "title": "Created To"
+            },
+            "description": "Up to this moment, not included."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SummaryOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/metrics/defect-types": {
+      "get": {
+        "tags": [
+          "Metrics"
+        ],
+        "summary": "Defects by type and line",
+        "description": "Boards whose final verdict is `defect`, by final type. The most frequent first.",
+        "operationId": "get_defect_types",
+        "parameters": [
+          {
+            "name": "product_line_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this product line.",
+              "examples": [
+                "pcb1"
+              ],
+              "title": "Product Line Id"
+            },
+            "description": "Only this product line."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Source"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only live inspections or only demo data.",
+              "title": "Source"
+            },
+            "description": "Only live inspections or only demo data."
+          },
+          {
+            "name": "created_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "From this moment, included. ISO 8601 with time zone.",
+              "title": "Created From"
+            },
+            "description": "From this moment, included. ISO 8601 with time zone."
+          },
+          {
+            "name": "created_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Up to this moment, not included.",
+              "title": "Created To"
+            },
+            "description": "Up to this moment, not included."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DefectTypeCount"
+                  },
+                  "title": "Response Get Defect Types"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/metrics/trend": {
+      "get": {
+        "tags": [
+          "Metrics"
+        ],
+        "summary": "Metrics over time",
+        "description": "The same metrics per day or per week, in the plant's time zone. Weeks start on Monday and are\nalways whole, so the first one can start before `date_from`. 120 points at most.",
+        "operationId": "get_trend",
+        "parameters": [
+          {
+            "name": "granularity",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "enum": [
+                "day",
+                "week"
+              ],
+              "type": "string",
+              "default": "week",
+              "title": "Granularity"
+            }
+          },
+          {
+            "name": "date_from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day. By default, 12 weeks or 30 days before the last.",
+              "title": "Date From"
+            },
+            "description": "First day. By default, 12 weeks or 30 days before the last."
+          },
+          {
+            "name": "date_to",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last day, included. By default, today.",
+              "title": "Date To"
+            },
+            "description": "Last day, included. By default, today."
+          },
+          {
+            "name": "product_line_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only this product line.",
+              "examples": [
+                "pcb1"
+              ],
+              "title": "Product Line Id"
+            },
+            "description": "Only this product line."
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Source"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only live inspections or only demo data.",
+              "title": "Source"
+            },
+            "description": "Only live inspections or only demo data."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrendOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/product-lines": {
+      "get": {
+        "tags": [
+          "Product lines"
+        ],
+        "summary": "List product lines",
+        "description": "All lines with their configuration, inactive ones included.",
+        "operationId": "list_product_lines",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProductLineOut"
+                  },
+                  "type": "array",
+                  "title": "Response List Product Lines"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/product-lines/{product_line_id}": {
+      "get": {
+        "tags": [
+          "Product lines"
+        ],
+        "summary": "Get a product line",
+        "description": "One line with its mode, threshold, defect catalog and reference images.",
+        "operationId": "get_product_line",
+        "parameters": [
+          {
+            "name": "product_line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Line Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductLineOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Product lines"
+        ],
+        "summary": "Change a product line",
+        "description": "Applies to the next inspections. Past ones keep the configuration they ran with.\n\nThe published results were measured with the initial configuration. After a change in the mode,\nthe threshold, the model, the texts or the references, they no longer describe this line.",
+        "operationId": "update_product_line",
+        "parameters": [
+          {
+            "name": "product_line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Line Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProductLineUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductLineOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/product-lines/{product_line_id}/references": {
+      "post": {
+        "tags": [
+          "Product lines"
+        ],
+        "summary": "Add a reference image",
+        "description": "The VLM sees the references with every board in `vlm_fewshot`, so each one adds cost.\n\nThe published results use two per line; the limit is five.",
+        "operationId": "add_reference",
+        "parameters": [
+          {
+            "name": "product_line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Line Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_add_reference"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductLineOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible in the current state. `detail` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The image is larger than 10 MB.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The file is not a readable JPEG or PNG image.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/product-lines/{product_line_id}/references/{reference_id}": {
+      "get": {
+        "tags": [
+          "Product lines"
+        ],
+        "summary": "Download a reference image",
+        "description": "The photo as it was uploaded.",
+        "operationId": "get_reference_image",
+        "parameters": [
+          {
+            "name": "product_line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Line Id"
+            }
+          },
+          {
+            "name": "reference_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reference Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "image/jpeg": {},
+              "image/png": {}
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Product lines"
+        ],
+        "summary": "Delete a reference image",
+        "description": "A line without references cannot inspect in `vlm_fewshot` until it gets a new one.",
+        "operationId": "delete_reference",
+        "parameters": [
+          {
+            "name": "product_line_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Product Line Id"
+            }
+          },
+          {
+            "name": "reference_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Reference Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "BBox": {
+        "properties": {
+          "x0": {
+            "type": "integer",
+            "title": "X0"
+          },
+          "y0": {
+            "type": "integer",
+            "title": "Y0"
+          },
+          "x1": {
+            "type": "integer",
+            "title": "X1"
+          },
+          "y1": {
+            "type": "integer",
+            "title": "Y1"
+          }
+        },
+        "type": "object",
+        "required": [
+          "x0",
+          "y0",
+          "x1",
+          "y1"
+        ],
+        "title": "BBox"
+      },
+      "BatchDetail": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_line_id": {
+            "type": "string",
+            "title": "Product Line Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "completed",
+              "completed_with_failures"
+            ],
+            "title": "Status",
+            "description": "`in_progress` until every expected board has finished."
+          },
+          "expected_boards": {
+            "type": "integer",
+            "title": "Expected Boards"
+          },
+          "received": {
+            "type": "integer",
+            "title": "Received",
+            "description": "Boards sent so far. The next three add up to it."
+          },
+          "processing": {
+            "type": "integer",
+            "title": "Processing"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "ok": {
+            "type": "integer",
+            "title": "Ok",
+            "description": "System verdicts among the completed boards."
+          },
+          "defect": {
+            "type": "integer",
+            "title": "Defect"
+          },
+          "uncertain": {
+            "type": "integer",
+            "title": "Uncertain"
+          },
+          "pending_review": {
+            "type": "integer",
+            "title": "Pending Review"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "failed_inspection_ids": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "title": "Failed Inspection Ids",
+            "description": "Send each one to `POST /inspections/{inspection_id}/retry`."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_line_id",
+          "name",
+          "source",
+          "created_at",
+          "status",
+          "expected_boards",
+          "received",
+          "processing",
+          "completed",
+          "failed",
+          "ok",
+          "defect",
+          "uncertain",
+          "pending_review",
+          "cost_usd",
+          "failed_inspection_ids"
+        ],
+        "title": "BatchDetail"
+      },
+      "BatchIn": {
+        "properties": {
+          "product_line_id": {
+            "type": "string",
+            "title": "Product Line Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "expected_boards": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Expected Boards",
+            "description": "How many boards will be sent. 50 at most."
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_line_id",
+          "name",
+          "expected_boards"
+        ],
+        "title": "BatchIn",
+        "examples": [
+          {
+            "expected_boards": 20,
+            "name": "Shift A, Monday",
+            "product_line_id": "pcb1"
+          }
+        ]
+      },
+      "BatchOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_line_id": {
+            "type": "string",
+            "title": "Product Line Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "completed",
+              "completed_with_failures"
+            ],
+            "title": "Status",
+            "description": "`in_progress` until every expected board has finished."
+          },
+          "expected_boards": {
+            "type": "integer",
+            "title": "Expected Boards"
+          },
+          "received": {
+            "type": "integer",
+            "title": "Received",
+            "description": "Boards sent so far. The next three add up to it."
+          },
+          "processing": {
+            "type": "integer",
+            "title": "Processing"
+          },
+          "completed": {
+            "type": "integer",
+            "title": "Completed"
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed"
+          },
+          "ok": {
+            "type": "integer",
+            "title": "Ok",
+            "description": "System verdicts among the completed boards."
+          },
+          "defect": {
+            "type": "integer",
+            "title": "Defect"
+          },
+          "uncertain": {
+            "type": "integer",
+            "title": "Uncertain"
+          },
+          "pending_review": {
+            "type": "integer",
+            "title": "Pending Review"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_line_id",
+          "name",
+          "source",
+          "created_at",
+          "status",
+          "expected_boards",
+          "received",
+          "processing",
+          "completed",
+          "failed",
+          "ok",
+          "defect",
+          "uncertain",
+          "pending_review",
+          "cost_usd"
+        ],
+        "title": "BatchOut"
+      },
+      "BatchPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BatchOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "BatchPage"
+      },
+      "Body_add_reference": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Image",
+            "description": "JPEG or PNG photo of a good board."
+          }
+        },
+        "type": "object",
+        "required": [
+          "image"
+        ],
+        "title": "Body_add_reference"
+      },
+      "Body_create_inspection": {
+        "properties": {
+          "image": {
+            "type": "string",
+            "contentMediaType": "application/octet-stream",
+            "title": "Image",
+            "description": "JPEG or PNG photo of one board, up to 10 MB."
+          },
+          "product_line_id": {
+            "type": "string",
+            "title": "Product Line Id",
+            "examples": [
+              "pcb1"
+            ]
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id",
+            "description": "Batch the board belongs to."
+          },
+          "board_ref": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board Ref",
+            "description": "Serial number or file name. Required in a batch, and unique within it."
+          }
+        },
+        "type": "object",
+        "required": [
+          "image",
+          "product_line_id"
+        ],
+        "title": "Body_create_inspection"
+      },
+      "DefectTypeCount": {
+        "properties": {
+          "product_line_id": {
+            "type": "string",
+            "title": "Product Line Id"
+          },
+          "defect_type": {
+            "type": "string",
+            "title": "Defect Type"
+          },
+          "boards": {
+            "type": "integer",
+            "title": "Boards"
+          },
+          "share": {
+            "type": "number",
+            "title": "Share",
+            "description": "Share of the line's defects, from 0 to 1."
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_line_id",
+          "defect_type",
+          "boards",
+          "share"
+        ],
+        "title": "DefectTypeCount"
+      },
+      "DefectTypeSchema": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9 _-]*$",
+            "title": "Id",
+            "description": "Stable id used in reports and metrics.",
+            "examples": [
+              "melt"
+            ]
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Description",
+            "description": "What the defect looks like. The VLM reads this text.",
+            "examples": [
+              "excess or spilled solder: blobs, splashes or bridges"
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "description"
+        ],
+        "title": "DefectTypeSchema"
+      },
+      "ErrorOut": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail",
+            "description": "What went wrong, in plain language."
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorOut"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          },
+          "anomaly_backend": {
+            "type": "string",
+            "title": "Anomaly Backend"
+          },
+          "vlm_backend": {
+            "type": "string",
+            "title": "Vlm Backend"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version",
+          "anomaly_backend",
+          "vlm_backend"
+        ],
+        "title": "Health"
+      },
+      "InspectionOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "product_line_id": {
+            "type": "string",
+            "title": "Product Line Id",
+            "examples": [
+              "pcb1"
+            ]
+          },
+          "batch_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batch Id"
+          },
+          "board_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Board Ref",
+            "description": "Serial number or file name given by the client."
+          },
+          "source": {
+            "$ref": "#/components/schemas/Source",
+            "description": "`demo` boards come from the VisA evaluation: the results are real, while the dates and the operator decisions are simulated."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/InspectionStatus",
+            "description": "`failed` means the system gave no result, so a person has to see the board."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error",
+            "description": "Why it failed."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "vlm_fewshot",
+              "hybrid"
+            ],
+            "title": "Mode",
+            "description": "Mode used for this board. The line may have changed since."
+          },
+          "vlm_model": {
+            "type": "string",
+            "title": "Vlm Model"
+          },
+          "anomaly_threshold": {
+            "type": "number",
+            "title": "Anomaly Threshold"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The system's verdict. Null if it failed."
+          },
+          "defect_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defect Type",
+            "description": "The system's defect type."
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location",
+            "description": "Where the defect is, in words, according to the VLM."
+          },
+          "severity": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Severity"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "vlm_confidence": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vlm Confidence",
+            "description": "What the VLM says, from 0 to 1. Not calibrated."
+          },
+          "review_status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The operator's decision."
+          },
+          "final_verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The operator's verdict if there is one, otherwise the system's."
+          },
+          "final_defect_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Defect Type"
+          },
+          "image_url": {
+            "type": "string",
+            "title": "Image Url",
+            "description": "Path of the photo, relative to the API host."
+          },
+          "heatmap_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heatmap Url",
+            "description": "Transparent PNG to lay over the photo, scaled to the same size. Only for boards sent to review. A visual aid from PatchCore: it can disagree with the VLM and never changes the verdict."
+          },
+          "anomaly_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anomaly Score",
+            "description": "PatchCore's score. In `vlm_fewshot`, only for boards sent to review."
+          },
+          "bbox": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BBox"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Most anomalous region according to PatchCore, in pixels of the photo."
+          },
+          "vlm_called": {
+            "type": "boolean",
+            "title": "Vlm Called",
+            "description": "False when `hybrid` passed the board without the VLM."
+          },
+          "usage": {
+            "$ref": "#/components/schemas/UsageOut"
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd",
+            "description": "Estimated VLM cost at list prices."
+          },
+          "latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latency Ms",
+            "description": "Time to the verdict, without the heatmap."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "product_line_id",
+          "batch_id",
+          "board_ref",
+          "source",
+          "created_at",
+          "status",
+          "error",
+          "mode",
+          "vlm_model",
+          "anomaly_threshold",
+          "verdict",
+          "defect_type",
+          "location",
+          "severity",
+          "description",
+          "vlm_confidence",
+          "review_status",
+          "review",
+          "final_verdict",
+          "final_defect_type",
+          "image_url",
+          "heatmap_url",
+          "anomaly_score",
+          "bbox",
+          "vlm_called",
+          "usage",
+          "cost_usd",
+          "latency_ms"
+        ],
+        "title": "InspectionOut"
+      },
+      "InspectionPage": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InspectionOut"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "description": "Inspections that match the filters, in all pages."
+          },
+          "limit": {
+            "type": "integer",
+            "title": "Limit"
+          },
+          "offset": {
+            "type": "integer",
+            "title": "Offset"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "total",
+          "limit",
+          "offset"
+        ],
+        "title": "InspectionPage"
+      },
+      "InspectionStatus": {
+        "type": "string",
+        "enum": [
+          "processing",
+          "completed",
+          "failed"
+        ],
+        "title": "InspectionStatus"
+      },
+      "LineStats": {
+        "properties": {
+          "boards": {
+            "type": "integer",
+            "title": "Boards",
+            "description": "Boards inspected, failed ones included."
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "description": "Boards without a result from the system."
+          },
+          "defects": {
+            "type": "integer",
+            "title": "Defects",
+            "description": "Boards whose final verdict is `defect`: the operator's if there is one, otherwise the system's."
+          },
+          "defect_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defect Rate",
+            "description": "defects ÷ boards"
+          },
+          "sent_to_review": {
+            "type": "integer",
+            "title": "Sent To Review",
+            "description": "`defect`, `uncertain` and failed boards."
+          },
+          "review_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Rate",
+            "description": "sent_to_review ÷ boards. The operators' workload: a false alarm costs a second look, not a scrapped board."
+          },
+          "pending_review": {
+            "type": "integer",
+            "title": "Pending Review"
+          },
+          "reviewed": {
+            "type": "integer",
+            "title": "Reviewed",
+            "description": "Boards with an operator decision."
+          },
+          "confirmed_defects": {
+            "type": "integer",
+            "title": "Confirmed Defects",
+            "description": "The system and the operator said `defect`."
+          },
+          "false_alarms": {
+            "type": "integer",
+            "title": "False Alarms",
+            "description": "The system said `defect` and the operator `ok`."
+          },
+          "missed_defects": {
+            "type": "integer",
+            "title": "Missed Defects",
+            "description": "The system said `ok` and an operator found a defect. Only counts boards somebody labeled, so it is not the escape rate."
+          },
+          "operator_defects": {
+            "type": "integer",
+            "title": "Operator Defects",
+            "description": "Boards an operator marked as `defect`, whatever the system said."
+          },
+          "confirmed_defect_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Defect Rate",
+            "description": "operator_defects ÷ boards. Boards still waiting for review count as not confirmed, so recent periods can rise as operators catch up."
+          },
+          "agreement_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement Rate",
+            "description": "Share of reviewed boards where the operator agreed with the system's `ok` or `defect`. `uncertain` and failed boards are left out. Mostly flagged boards are reviewed, so this is not the system's accuracy."
+          },
+          "vlm_calls": {
+            "type": "integer",
+            "title": "Vlm Calls"
+          },
+          "vlm_skipped": {
+            "type": "integer",
+            "title": "Vlm Skipped",
+            "description": "Boards `hybrid` passed without paying for the VLM."
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "cost_per_board_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Board Usd"
+          },
+          "avg_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Latency Ms"
+          },
+          "product_line_id": {
+            "type": "string",
+            "title": "Product Line Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "boards",
+          "failed",
+          "defects",
+          "defect_rate",
+          "sent_to_review",
+          "review_rate",
+          "pending_review",
+          "reviewed",
+          "confirmed_defects",
+          "false_alarms",
+          "missed_defects",
+          "operator_defects",
+          "confirmed_defect_rate",
+          "agreement_rate",
+          "vlm_calls",
+          "vlm_skipped",
+          "cost_usd",
+          "cost_per_board_usd",
+          "avg_latency_ms",
+          "product_line_id"
+        ],
+        "title": "LineStats"
+      },
+      "ProductLineOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id",
+            "examples": [
+              "pcb1"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "examples": [
+              "PCB1"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "vlm_fewshot",
+              "hybrid"
+            ],
+            "title": "Mode",
+            "description": "`vlm_fewshot`: the VLM compares every board with the reference images. `hybrid`: PatchCore filters first and the VLM only sees the boards it flags; cheaper and with fewer false alarms, but it misses more defects."
+          },
+          "anomaly_threshold": {
+            "type": "number",
+            "title": "Anomaly Threshold",
+            "description": "PatchCore score from which `hybrid` sends a board to the VLM. It does not affect the verdict in `vlm_fewshot`."
+          },
+          "vlm_model": {
+            "type": "string",
+            "title": "Vlm Model",
+            "examples": [
+              "claude-sonnet-5-6"
+            ]
+          },
+          "good_board": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Good Board",
+            "description": "How a good board looks. The VLM reads this text."
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active",
+            "description": "Inactive lines keep their history and accept no new boards."
+          },
+          "defect_types": {
+            "items": {
+              "$ref": "#/components/schemas/DefectTypeSchema"
+            },
+            "type": "array",
+            "title": "Defect Types",
+            "description": "The line's defect catalog. \"other\" is always accepted and is not listed."
+          },
+          "references": {
+            "items": {
+              "$ref": "#/components/schemas/ReferenceImageOut"
+            },
+            "type": "array",
+            "title": "References",
+            "description": "Photos of good boards."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "mode",
+          "anomaly_threshold",
+          "vlm_model",
+          "good_board",
+          "active",
+          "defect_types",
+          "references",
+          "updated_at"
+        ],
+        "title": "ProductLineOut"
+      },
+      "ProductLineUpdate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "vlm_fewshot",
+              "hybrid"
+            ],
+            "title": "Mode"
+          },
+          "anomaly_threshold": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Anomaly Threshold"
+          },
+          "vlm_model": {
+            "type": "string",
+            "title": "Vlm Model",
+            "description": "A Claude model with a known price."
+          },
+          "good_board": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Good Board"
+          },
+          "active": {
+            "type": "boolean",
+            "title": "Active"
+          },
+          "defect_types": {
+            "items": {
+              "$ref": "#/components/schemas/DefectTypeSchema"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Defect Types",
+            "description": "Replaces the whole catalog, in this order. \"other\" is added by the system."
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ProductLineUpdate",
+        "description": "Only the fields that are sent change.",
+        "examples": [
+          {
+            "anomaly_threshold": 0.45,
+            "mode": "hybrid"
+          }
+        ]
+      },
+      "ReferenceImageOut": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "description": "Path of the photo, relative to the API host."
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "url"
+        ],
+        "title": "ReferenceImageOut"
+      },
+      "ReviewIn": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "defect"
+            ],
+            "title": "Verdict",
+            "description": "`defect` or `ok`: an operator has to decide."
+          },
+          "defect_type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defect Type",
+            "description": "Required with `defect`: an id from the line's catalog, or \"other\". Not allowed with `ok`."
+          },
+          "operator": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Operator",
+            "description": "Who decides. There are no user accounts in v1."
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict",
+          "operator"
+        ],
+        "title": "ReviewIn",
+        "description": "What the operator saw on the board, whatever the system said.",
+        "examples": [
+          {
+            "comment": "Solder bridge between pins 2 and 3",
+            "defect_type": "melt",
+            "operator": "Operator 12",
+            "verdict": "defect"
+          },
+          {
+            "comment": "Just dust",
+            "operator": "Operator 12",
+            "verdict": "ok"
+          }
+        ]
+      },
+      "ReviewOut": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "enum": [
+              "ok",
+              "defect"
+            ],
+            "title": "Verdict"
+          },
+          "defect_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defect Type"
+          },
+          "operator": {
+            "type": "string",
+            "title": "Operator"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict",
+          "defect_type",
+          "operator",
+          "comment",
+          "created_at"
+        ],
+        "title": "ReviewOut"
+      },
+      "ReviewStatus": {
+        "type": "string",
+        "enum": [
+          "not_required",
+          "pending",
+          "reviewed"
+        ],
+        "title": "ReviewStatus"
+      },
+      "Severity": {
+        "type": "string",
+        "enum": [
+          "none",
+          "low",
+          "medium",
+          "high"
+        ],
+        "title": "Severity"
+      },
+      "Source": {
+        "type": "string",
+        "enum": [
+          "live",
+          "demo"
+        ],
+        "title": "Source"
+      },
+      "StatsOut": {
+        "properties": {
+          "boards": {
+            "type": "integer",
+            "title": "Boards",
+            "description": "Boards inspected, failed ones included."
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "description": "Boards without a result from the system."
+          },
+          "defects": {
+            "type": "integer",
+            "title": "Defects",
+            "description": "Boards whose final verdict is `defect`: the operator's if there is one, otherwise the system's."
+          },
+          "defect_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defect Rate",
+            "description": "defects ÷ boards"
+          },
+          "sent_to_review": {
+            "type": "integer",
+            "title": "Sent To Review",
+            "description": "`defect`, `uncertain` and failed boards."
+          },
+          "review_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Rate",
+            "description": "sent_to_review ÷ boards. The operators' workload: a false alarm costs a second look, not a scrapped board."
+          },
+          "pending_review": {
+            "type": "integer",
+            "title": "Pending Review"
+          },
+          "reviewed": {
+            "type": "integer",
+            "title": "Reviewed",
+            "description": "Boards with an operator decision."
+          },
+          "confirmed_defects": {
+            "type": "integer",
+            "title": "Confirmed Defects",
+            "description": "The system and the operator said `defect`."
+          },
+          "false_alarms": {
+            "type": "integer",
+            "title": "False Alarms",
+            "description": "The system said `defect` and the operator `ok`."
+          },
+          "missed_defects": {
+            "type": "integer",
+            "title": "Missed Defects",
+            "description": "The system said `ok` and an operator found a defect. Only counts boards somebody labeled, so it is not the escape rate."
+          },
+          "operator_defects": {
+            "type": "integer",
+            "title": "Operator Defects",
+            "description": "Boards an operator marked as `defect`, whatever the system said."
+          },
+          "confirmed_defect_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Defect Rate",
+            "description": "operator_defects ÷ boards. Boards still waiting for review count as not confirmed, so recent periods can rise as operators catch up."
+          },
+          "agreement_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement Rate",
+            "description": "Share of reviewed boards where the operator agreed with the system's `ok` or `defect`. `uncertain` and failed boards are left out. Mostly flagged boards are reviewed, so this is not the system's accuracy."
+          },
+          "vlm_calls": {
+            "type": "integer",
+            "title": "Vlm Calls"
+          },
+          "vlm_skipped": {
+            "type": "integer",
+            "title": "Vlm Skipped",
+            "description": "Boards `hybrid` passed without paying for the VLM."
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "cost_per_board_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Board Usd"
+          },
+          "avg_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Latency Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "boards",
+          "failed",
+          "defects",
+          "defect_rate",
+          "sent_to_review",
+          "review_rate",
+          "pending_review",
+          "reviewed",
+          "confirmed_defects",
+          "false_alarms",
+          "missed_defects",
+          "operator_defects",
+          "confirmed_defect_rate",
+          "agreement_rate",
+          "vlm_calls",
+          "vlm_skipped",
+          "cost_usd",
+          "cost_per_board_usd",
+          "avg_latency_ms"
+        ],
+        "title": "StatsOut",
+        "description": "Rates go from 0 to 1 and are null when there is nothing to divide by."
+      },
+      "SummaryOut": {
+        "properties": {
+          "total": {
+            "$ref": "#/components/schemas/StatsOut"
+          },
+          "by_line": {
+            "items": {
+              "$ref": "#/components/schemas/LineStats"
+            },
+            "type": "array",
+            "title": "By Line",
+            "description": "Only lines with boards that match the filters."
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "by_line"
+        ],
+        "title": "SummaryOut"
+      },
+      "TrendOut": {
+        "properties": {
+          "granularity": {
+            "type": "string",
+            "enum": [
+              "day",
+              "week"
+            ],
+            "title": "Granularity"
+          },
+          "timezone": {
+            "type": "string",
+            "title": "Timezone",
+            "description": "Days start at midnight here.",
+            "examples": [
+              "America/Mexico_City"
+            ]
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/TrendPoint"
+            },
+            "type": "array",
+            "title": "Points",
+            "description": "In order, with empty periods included."
+          }
+        },
+        "type": "object",
+        "required": [
+          "granularity",
+          "timezone",
+          "points"
+        ],
+        "title": "TrendOut"
+      },
+      "TrendPoint": {
+        "properties": {
+          "boards": {
+            "type": "integer",
+            "title": "Boards",
+            "description": "Boards inspected, failed ones included."
+          },
+          "failed": {
+            "type": "integer",
+            "title": "Failed",
+            "description": "Boards without a result from the system."
+          },
+          "defects": {
+            "type": "integer",
+            "title": "Defects",
+            "description": "Boards whose final verdict is `defect`: the operator's if there is one, otherwise the system's."
+          },
+          "defect_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Defect Rate",
+            "description": "defects ÷ boards"
+          },
+          "sent_to_review": {
+            "type": "integer",
+            "title": "Sent To Review",
+            "description": "`defect`, `uncertain` and failed boards."
+          },
+          "review_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Rate",
+            "description": "sent_to_review ÷ boards. The operators' workload: a false alarm costs a second look, not a scrapped board."
+          },
+          "pending_review": {
+            "type": "integer",
+            "title": "Pending Review"
+          },
+          "reviewed": {
+            "type": "integer",
+            "title": "Reviewed",
+            "description": "Boards with an operator decision."
+          },
+          "confirmed_defects": {
+            "type": "integer",
+            "title": "Confirmed Defects",
+            "description": "The system and the operator said `defect`."
+          },
+          "false_alarms": {
+            "type": "integer",
+            "title": "False Alarms",
+            "description": "The system said `defect` and the operator `ok`."
+          },
+          "missed_defects": {
+            "type": "integer",
+            "title": "Missed Defects",
+            "description": "The system said `ok` and an operator found a defect. Only counts boards somebody labeled, so it is not the escape rate."
+          },
+          "operator_defects": {
+            "type": "integer",
+            "title": "Operator Defects",
+            "description": "Boards an operator marked as `defect`, whatever the system said."
+          },
+          "confirmed_defect_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Defect Rate",
+            "description": "operator_defects ÷ boards. Boards still waiting for review count as not confirmed, so recent periods can rise as operators catch up."
+          },
+          "agreement_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Agreement Rate",
+            "description": "Share of reviewed boards where the operator agreed with the system's `ok` or `defect`. `uncertain` and failed boards are left out. Mostly flagged boards are reviewed, so this is not the system's accuracy."
+          },
+          "vlm_calls": {
+            "type": "integer",
+            "title": "Vlm Calls"
+          },
+          "vlm_skipped": {
+            "type": "integer",
+            "title": "Vlm Skipped",
+            "description": "Boards `hybrid` passed without paying for the VLM."
+          },
+          "cost_usd": {
+            "type": "number",
+            "title": "Cost Usd"
+          },
+          "cost_per_board_usd": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Board Usd"
+          },
+          "avg_latency_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avg Latency Ms"
+          },
+          "start": {
+            "type": "string",
+            "format": "date",
+            "title": "Start",
+            "description": "The day, or the Monday of the week."
+          }
+        },
+        "type": "object",
+        "required": [
+          "boards",
+          "failed",
+          "defects",
+          "defect_rate",
+          "sent_to_review",
+          "review_rate",
+          "pending_review",
+          "reviewed",
+          "confirmed_defects",
+          "false_alarms",
+          "missed_defects",
+          "operator_defects",
+          "confirmed_defect_rate",
+          "agreement_rate",
+          "vlm_calls",
+          "vlm_skipped",
+          "cost_usd",
+          "cost_per_board_usd",
+          "avg_latency_ms",
+          "start"
+        ],
+        "title": "TrendPoint"
+      },
+      "UsageOut": {
+        "properties": {
+          "input_tokens": {
+            "type": "integer",
+            "title": "Input Tokens",
+            "description": "Not cached."
+          },
+          "output_tokens": {
+            "type": "integer",
+            "title": "Output Tokens",
+            "description": "Includes the model's thinking."
+          },
+          "cache_read_tokens": {
+            "type": "integer",
+            "title": "Cache Read Tokens"
+          },
+          "cache_write_tokens": {
+            "type": "integer",
+            "title": "Cache Write Tokens"
+          }
+        },
+        "type": "object",
+        "required": [
+          "input_tokens",
+          "output_tokens",
+          "cache_read_tokens",
+          "cache_write_tokens"
+        ],
+        "title": "UsageOut"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "Verdict": {
+        "type": "string",
+        "enum": [
+          "ok",
+          "defect",
+          "uncertain"
+        ],
+        "title": "Verdict"
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Inspections",
+      "description": "Inspect boards, search the history and export it."
+    },
+    {
+      "name": "Review",
+      "description": "The operators' queue and their decisions."
+    },
+    {
+      "name": "Batches",
+      "description": "Group boards and follow their progress."
+    },
+    {
+      "name": "Metrics",
+      "description": "Numbers for the dashboard."
+    },
+    {
+      "name": "Product lines",
+      "description": "Mode, threshold, defect catalog and references."
+    },
+    {
+      "name": "System",
+      "description": "Service status."
+    }
+  ]
+}

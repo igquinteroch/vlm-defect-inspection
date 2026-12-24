@@ -389,6 +389,13 @@ class StatsOut(BaseModel):
         description="The system said `ok` and an operator found a defect. Only counts boards "
         "somebody labeled, so it is not the escape rate."
     )
+    operator_defects: int = Field(
+        description="Boards an operator marked as `defect`, whatever the system said."
+    )
+    confirmed_defect_rate: float | None = Field(
+        description="operator_defects ÷ boards. Boards still waiting for review count as not "
+        "confirmed, so recent periods can rise as operators catch up."
+    )
     agreement_rate: float | None = Field(
         description="Share of reviewed boards where the operator agreed with the system's `ok` or "
         "`defect`. `uncertain` and failed boards are left out. Mostly flagged boards are reviewed, "

@@ -9,10 +9,11 @@ __pycache__/
 dist/
 
 # Datasets, models and eval outputs stay out of git
-data/
-models/
-results/
-logs/
+# Anchored to the root: web/ has folders with some of these names
+/data/
+/models/
+/results/
+/logs/
 /storage/
 
 # macOS

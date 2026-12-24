@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+/* Solder-mask green and gold pads for the frame; neutral sheets for the work. */
+@theme {
+  --font-sans: "IBM Plex Sans", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  --color-mask: #0e3b2c;
+  --color-mask-deep: #0a2c21;
+  --color-mask-line: #2b5b49;
+  --color-silk: #e9f0ec;
+  --color-silk-dim: #a9c4b8;
+  --color-pad: #e3b85c;
+
+  --color-plane: #eef1f0;
+  --color-sheet: #ffffff;
+  --color-well: #f5f7f6;
+  --color-ink: #16211d;
+  --color-ink-2: #4d5b55;
+  --color-rule: #d3dbd7;
+  --color-rule-strong: #8b9a93;
+  --color-action: #0f5a41;
+  --color-action-hover: #0b4632;
+
+  --color-ok: #17692f;
+  --color-ok-bg: #e4f3e7;
+  --color-defect: #ad1f24;
+  --color-defect-bg: #fbe9e8;
+  --color-uncertain: #7a4f00;
+  --color-uncertain-bg: #fdf1d6;
+  --color-failed: #4a4f63;
+  --color-failed-bg: #e9ebf2;
+
+  /* Chart series: the validated order of the default data palette, one per product line. */
+  --color-series-1: #257de0;
+  --color-series-2: #f47230;
+  --color-series-3: #00b894;
+  --color-series-4: #f2a600;
+  --color-grid: #e4e9e6;
+
+  --radius-sm: 2px;
+  --radius-md: 3px;
+}
+
+@layer base {
+  html {
+    color-scheme: light;
+    scroll-padding-top: 5rem;
+  }
+  body {
+    background: var(--color-plane);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+  }
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+  :focus-visible {
+    outline: 2px solid #1b64be;
+    outline-offset: 2px;
+  }
+  button:not(:disabled),
+  summary,
+  label:has(input:not(:disabled)) {
+    cursor: pointer;
+  }
+  /* The global border colour of Tailwind 4 is currentColor. */
+  *,
+  ::before,
+  ::after {
+    border-color: var(--color-rule);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

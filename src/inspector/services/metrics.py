@@ -33,6 +33,7 @@ class Stats:
     confirmed_defects: int = 0
     false_alarms: int = 0
     missed_defects: int = 0
+    operator_defects: int = 0
     comparable: int = 0  # reviewed, and the system had said "ok" or "defect"
     agreements: int = 0
     vlm_calls: int = 0
@@ -42,6 +43,10 @@ class Stats:
     @property
     def defect_rate(self) -> float | None:
         return _ratio(self.defects, self.boards)
+
+    @property
+    def confirmed_defect_rate(self) -> float | None:
+        return _ratio(self.operator_defects, self.boards)
 
     @property
     def review_rate(self) -> float | None:
@@ -83,6 +88,7 @@ def _stats_columns() -> list:
         ),
         _count((system == Verdict.DEFECT) & (operator == Verdict.OK)).label("false_alarms"),
         _count((system == Verdict.OK) & (operator == Verdict.DEFECT)).label("missed_defects"),
+        _count(operator == Verdict.DEFECT).label("operator_defects"),
         _count(operator.is_not(None) & (system != Verdict.UNCERTAIN)).label("comparable"),
         _count(system == operator).label("agreements"),
         _count(completed & Inspection.vlm_called.is_(True)).label("vlm_calls"),

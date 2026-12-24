@@ -316,6 +316,9 @@ def test_summary(client, history):
     assert (total["boards"], total["failed"], total["defects"]) == (7, 1, 3)
     assert (total["sent_to_review"], total["pending_review"], total["reviewed"]) == (5, 2, 4)
     assert total["review_rate"] == pytest.approx(5 / 7)
+    # Confirmed by a person: the flag they agreed with and the defect the system had passed.
+    assert total["operator_defects"] == 2
+    assert total["confirmed_defect_rate"] == pytest.approx(2 / 7)
     assert total["cost_usd"] == pytest.approx(0.06)
     assert (total["vlm_calls"], total["vlm_skipped"]) == (6, 0)
     pcb1 = lines["pcb1"]
@@ -324,6 +327,7 @@ def test_summary(client, history):
     assert lines["pcb2"]["agreement_rate"] is None  # uncertain does not count
     empty = client.get(f"{API}/metrics/summary?product_line_id=pcb3").json()
     assert empty["total"]["boards"] == 0 and empty["total"]["defect_rate"] is None
+    assert empty["total"]["confirmed_defect_rate"] is None
     assert empty["by_line"] == []
 
 

@@ -504,3 +504,56 @@ Fill these in as the project evolves; they are the material for interview questi
   The demo shows no escapes; the evaluation (#19) does. We did not add it by hand.
 - **Not a real defect rate:** about 10% of these boards are defective, much more than on a real line, and the
   simulated operator is never wrong. Agreement on demo data is agreement with VisA's labels.
+
+## 27. The web app starts in demo mode, from a static snapshot
+
+- **Decision:** the frontend ships with a frozen copy of the demo data and always starts there. If the backend
+  answers `/health`, the visitor can switch to live. If it does not, live inspection is off and the screen says why.
+- **Why:** Cloud Run scales to zero, and loading torch and the models takes a while. A recruiter who opens the link
+  should not wait for that, and the demo must survive an exhausted budget or a paused database.
+- **How:** `scripts/export_demo_snapshot.py` reads the running API, only `source=demo`. The metrics are the backend's
+  own answers, per line and in total, so no formula is written twice. The evaluation's numbers are exported from
+  `results/`, never typed by hand. Screens read from one interface with two implementations, live and snapshot.
+- **What the demo does not pretend:** Inspect shows stored results and says that nothing runs. A visitor's review
+  decisions stay in their browser and do not change the dashboard. Settings are read only.
+- **Demo boards hide their file name.** VisA's folders are called `good` and `bad`, which would give the reviewer
+  the answer, so the screens show a short code. The CSV keeps the original name.
+- **Trade-off:** the snapshot has to be exported again when the demo data or the API's responses change. The
+  JSON files are not checked against the schema when the site is built.
+- **Alternatives:** calling the API with a loading screen; a mock server. Both need something running.
+
+## 28. Reduced VisA photos in the repository, as an exception
+
+- **Decision:** `web/public/demo/` contains 87 VisA photos: the 67 boards that went to review, 12 that passed and 8
+  reference photos, plus 67 heatmaps made by this project. 9.7 MB in total with the CSV files. The rule "never commit
+  datasets" stays for everything else.
+- **Why:** Vercel publishes what is in the repository, and the demo needs the photos without a backend.
+- **License:** VisA is CC BY 4.0, which allows it with attribution. `web/public/demo/ATTRIBUTION.md` cites the paper
+  and the dataset and lists the changes (960 px, WebP). The footer of every screen has the attribution too.
+- **Limits:** only what the demo shows, about 2% of the 4,400 images of the four boards. The other 233 boards of the
+  demo count in the metrics and the CSV, without a photo.
+- **Alternative:** a separate bucket. It keeps the repository smaller but adds a service to pay for and maintain.
+
+## 29. Confirmed defect rate
+
+- **Decision:** `confirmed_defect_rate` is the boards an operator marked as `defect` ÷ all boards inspected, whatever
+  the system had said. The dashboard shows it instead of `defect_rate`, which also counts flags nobody has
+  reviewed.
+- **Why:** with 12% false alarms, unreviewed flags inflate the rate. In the demo it is 9.3% against 11.9%.
+- **Trade-off:** it lags. Boards still waiting count as not confirmed, so the latest weeks look lower than they will
+  end up. The chart says so.
+- **Not `confirmed_defects`:** that count needs the system and the operator to agree, so it would leave out a
+  defect that the system passed and a person found.
+
+## 30. Web stack: Next.js, a client generated from OpenAPI, and our own components
+
+- **Decision:** Next.js with TypeScript, Tailwind CSS with our own tokens, Radix for switches, tabs, menus and radio
+  groups, and charts written as SVG. Types come from `web/openapi.json` with `openapi-typescript`.
+- **Why generated types:** a change in the API that breaks a screen fails the typecheck. CI checks that the document
+  matches the backend and that the types match the document.
+- **Why no component template or chart library:** six screens and two kinds of chart do not justify one, and an
+  inspection tool should not look like a generic admin panel. Every chart has a table with the same values.
+- **Batches are sent one board at a time**, as #23 describes. It also lets the first board write the prompt cache that
+  the next ones read. It is slower than sending several at once.
+- **Tests:** Playwright runs every screen on desktop and phone sizes with no backend, with an accessibility check
+  (axe) and a check that nothing overflows. Live mode is tested against responses written in the test.
