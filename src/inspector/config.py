@@ -16,13 +16,16 @@ class Settings(BaseSettings):
 
     # Anomaly detection
     models_dir: Path = Path("models")
-    anomaly_threshold: float = 0.5  # image-level score above which an image is flagged
-    heatmap_threshold: float = 0.5  # pixel-level threshold used to build the defect region
+    # Lines in inspector/thresholds.json use their own calibrated value instead of this one.
+    anomaly_threshold: float = 0.5  # image-level score from which an image is flagged
+    # The region sent to the VLM: pixels above this share of the heatmap's own maximum.
+    heatmap_peak_fraction: float = 0.7
     crop_padding: int = 24
 
     # VLM
-    vlm_model: str = "claude-sonnet-5-5"
-    vlm_max_tokens: int = 600
+    vlm_model: str = "claude-sonnet-5-6"
+    vlm_max_tokens: int = 4000  # includes thinking
+    vlm_effort: Literal["low", "medium", "high"] = "low"
     reference_images_dir: Path = Path("data/references")  # few-shot "good" examples
 
 

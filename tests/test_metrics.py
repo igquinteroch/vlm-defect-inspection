@@ -1,4 +1,6 @@
-from evals.metrics import Sample, matches_any_type, summarize, type_matches
+import pytest
+
+from evals.metrics import Sample, summarize, type_matches, wilson_interval
 
 
 def s(is_defect, predicted, true_types=(), predicted_type=None):
@@ -7,7 +9,7 @@ def s(is_defect, predicted, true_types=(), predicted_type=None):
 
 def test_summary_counts():
     samples = [
-        s(True, "defect", ("scratch_head",), "scratch"),  # TP, type match
+        s(True, "defect", ("scratch", "dirt"), "scratch"),  # TP, type match
         s(True, "uncertain", ("thread_side",)),  # FN
         s(False, "defect", (), "crack"),  # FP (false alarm)
         s(False, "ok"),  # TN
@@ -20,19 +22,34 @@ def test_summary_counts():
     assert summary.type_match_rate == 1.0
 
 
-def test_type_matching_is_loose():
-    assert type_matches("scratch_head", "scratch")
-    assert type_matches("color", "Color variation")
-    assert not type_matches("crack", "contamination")
-    assert not type_matches(None, "scratch")
+def test_types_match_by_catalog_id():
+    assert type_matches(("missing", "dirt"), "dirt")
+    assert not type_matches(("missing",), "missing component")
+    assert not type_matches(("missing",), "other")
+    assert not type_matches(("missing",), None)
+    assert not type_matches((), None)
 
 
-def test_any_real_type_counts_on_multi_defect_boards():
-    assert matches_any_type(("missing", "dirt"), "missing component")
-    assert matches_any_type(("missing", "dirt"), "Dirt")
-    assert not matches_any_type(("missing", "dirt"), "scratch")
-    assert not matches_any_type((), "scratch")
-    assert not matches_any_type(("missing",), None)
+def test_cost_calls_and_review():
+    samples = [
+        Sample(True, ("melt",), "defect", "melt", 10.0, cost_usd=0.02, vlm_called=True),
+        Sample(True, ("melt",), "uncertain", None, 10.0, cost_usd=0.01, vlm_called=True),
+        Sample(False, (), "ok", None, 10.0),
+        Sample(False, (), "ok", None, 10.0),
+    ]
+    summary = summarize(samples)
+    assert summary.cost_per_board_usd == pytest.approx(0.0075)
+    assert summary.vlm_call_rate == 0.5
+    assert (summary.recall, summary.recall_with_review) == (0.5, 1.0)
+
+
+def test_no_type_match_without_types():
+    assert summarize([s(True, "defect", ("melt",))]).type_match_rate is None
+
+
+def test_wilson_interval():
+    low, high = wilson_interval(70, 70)
+    assert low == pytest.approx(0.948, abs=0.001) and high == pytest.approx(1.0)
 
 
 def test_empty_is_safe():

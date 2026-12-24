@@ -1,5 +1,7 @@
 """PatchCoreDetector against a fake `anomalib.deploy` (no torch, no anomalib, no weights)."""
 
+import pathlib
+import pickle
 import sys
 import types
 from types import SimpleNamespace
@@ -123,3 +125,9 @@ def test_inferencer_cached_per_category(fake_anomalib, models_dir, image):
     assert len(fake_anomalib.instances) == 2
     paths = sorted(str(i.path) for i in fake_anomalib.instances)
     assert paths == sorted(str(models_dir / c / "model.pt") for c in ("carpet", "screw"))
+
+
+def test_models_trained_on_python_313_can_be_unpickled(fake_anomalib, models_dir, image):
+    PatchCoreDetector(models_dir).predict(image, "screw")
+    pickled = b"cpathlib._local\nPurePosixPath\n(S'models'\ntR."
+    assert pickle.loads(pickled) == pathlib.PurePosixPath("models")

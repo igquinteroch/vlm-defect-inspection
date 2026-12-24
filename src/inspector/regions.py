@@ -6,11 +6,16 @@ from PIL import Image, ImageDraw
 from inspector.schemas import BBox
 
 
-def heatmap_to_bbox(anomaly_map: np.ndarray, threshold: float) -> BBox | None:
-    """Bounding box around all pixels above threshold. None if nothing passes it."""
-    ys, xs = np.where(anomaly_map >= threshold)
-    if len(xs) == 0:
+def heatmap_to_bbox(anomaly_map: np.ndarray, peak_fraction: float) -> BBox | None:
+    """Bounding box around all pixels above a share of the map's maximum. None if the map is flat 0.
+
+    Relative, not absolute: with a sensitive image threshold most flagged boards have no pixel above
+    the pixel threshold, and they still need a region (docs/decisions.md #14).
+    """
+    peak = float(anomaly_map.max())
+    if peak <= 0:
         return None
+    ys, xs = np.where(anomaly_map >= peak_fraction * peak)
     return BBox(x0=int(xs.min()), y0=int(ys.min()), x1=int(xs.max()) + 1, y1=int(ys.max()) + 1)
 
 

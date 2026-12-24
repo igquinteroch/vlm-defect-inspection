@@ -11,6 +11,8 @@ it on the user's behalf: only load model files you trained yourself.
 """
 
 import os
+import pathlib
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -24,6 +26,15 @@ TRUST_REMOTE_CODE_ENV = "TRUST_REMOTE_CODE"
 def _trust_remote_code_enabled() -> bool:
     # Same accepted values as anomalib's own check.
     return os.environ.get(TRUST_REMOTE_CODE_ENV, "0").strip().lower() in {"1", "true"}
+
+
+def _support_paths_pickled_on_python_313() -> None:
+    """Colab trains on Python 3.13, which pickles Path objects as `pathlib._local.PosixPath`.
+
+    That module only exists there; elsewhere the same classes live in `pathlib`.
+    """
+    if sys.version_info[:2] != (3, 13):
+        sys.modules.setdefault("pathlib._local", pathlib)
 
 
 def _to_numpy(value) -> np.ndarray:
@@ -59,6 +70,7 @@ class PatchCoreDetector:
                     "shell, use `uvicorn --env-file .env`, or docker compose's env_file "
                     "(Settings reads .env but does not export it)."
                 )
+            _support_paths_pickled_on_python_313()
             from anomalib.deploy import TorchInferencer  # lazy: heavy import
 
             self._inferencers[category] = TorchInferencer(path=path, device="auto")

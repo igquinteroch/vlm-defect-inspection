@@ -1,69 +1,133 @@
 import time
+from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image
 
 from inspector import regions
 from inspector.anomaly.base import AnomalyDetector
+from inspector.catalog import catalog_for
 from inspector.config import Settings
 from inspector.datasets import IMAGE_EXTENSIONS
-from inspector.schemas import InspectionReport, Mode, Severity, Verdict, VLMFinding
+from inspector.schemas import BBox, InspectionReport, Mode, Severity, Verdict, VLMResult
 from inspector.vlm import prompts
 from inspector.vlm.base import VLMClient
 
 
+@dataclass(frozen=True)
+class Detection:
+    score: float
+    bbox: BBox | None  # padded region to show the VLM
+    latency_ms: float
+
+
 class InspectionPipeline:
-    def __init__(self, detector: AnomalyDetector, vlm: VLMClient, settings: Settings):
+    def __init__(
+        self,
+        detector: AnomalyDetector,
+        vlm: VLMClient,
+        settings: Settings,
+        thresholds: dict[str, float] | None = None,
+    ):
         self.detector = detector
         self.vlm = vlm
         self.settings = settings
+        self.thresholds = thresholds or {}
 
-    def run(self, image: Image.Image, category: str, mode: Mode) -> InspectionReport:
+    def threshold(self, category: str) -> float:
+        return self.thresholds.get(category, self.settings.anomaly_threshold)
+
+    def detect(self, image: Image.Image, category: str) -> Detection:
         start = time.perf_counter()
+        result = self.detector.predict(image, category)
+        bbox = regions.heatmap_to_bbox(result.anomaly_map, self.settings.heatmap_peak_fraction)
+        if bbox is not None:
+            bbox = regions.pad_bbox(bbox, self.settings.crop_padding, image.width, image.height)
+        return Detection(result.score, bbox, _ms_since(start))
+
+    def run(
+        self, image: Image.Image, category: str, mode: Mode, detection: Detection | None = None
+    ) -> InspectionReport:
+        """`detection` reuses an earlier detect() on the same image; its time still counts."""
+        start = time.perf_counter()
+        reused_ms = 0.0
+        if mode in (Mode.PATCHCORE_ONLY, Mode.HYBRID):
+            if detection is None:
+                detection = self.detect(image, category)
+            else:
+                reused_ms = detection.latency_ms
         match mode:
+            case Mode.PATCHCORE_ONLY:
+                report = self._patchcore_only(detection, category)
             case Mode.VLM_ONLY:
                 report = self._vlm_only(image, category)
             case Mode.VLM_FEWSHOT:
                 report = self._fewshot(image, category)
             case Mode.HYBRID:
-                report = self._hybrid(image, category)
-        report.latency_ms = round((time.perf_counter() - start) * 1000, 1)
+                report = self._hybrid(image, category, detection)
+        report.latency_ms = round(reused_ms + _ms_since(start), 1)
         return report
 
     # --- strategies -------------------------------------------------------------------
 
+    def _patchcore_only(self, detection: Detection, category: str) -> InspectionReport:
+        flagged = detection.score >= self.threshold(category)
+        return InspectionReport(
+            mode=Mode.PATCHCORE_ONLY,
+            category=category,
+            verdict=Verdict.DEFECT if flagged else Verdict.OK,
+            anomaly_score=detection.score,
+            anomaly_threshold=self.threshold(category),
+            bbox=detection.bbox if flagged else None,
+            description="Anomaly above threshold." if flagged else "No anomaly above threshold.",
+        )
+
     def _vlm_only(self, image: Image.Image, category: str) -> InspectionReport:
-        finding = self.vlm.inspect([image], prompts.vlm_only_prompt(category))
-        return _from_finding(finding, Mode.VLM_ONLY, category)
+        result = self.vlm.inspect(
+            [("Board to inspect", image)], prompts.vlm_only_prompt(category), _types(category)
+        )
+        return _from_vlm(result, Mode.VLM_ONLY, category)
 
     def _fewshot(self, image: Image.Image, category: str) -> InspectionReport:
         refs = self._load_references(category)
-        finding = self.vlm.inspect([*refs, image], prompts.fewshot_prompt(category, len(refs)))
-        return _from_finding(finding, Mode.VLM_FEWSHOT, category)
+        images = [(f"Reference {i} (good board)", ref) for i, ref in enumerate(refs, start=1)]
+        result = self.vlm.inspect(
+            [*images, ("Board to inspect", image)],
+            prompts.fewshot_prompt(category),
+            _types(category),
+            shared_images=len(refs),
+        )
+        return _from_vlm(result, Mode.VLM_FEWSHOT, category)
 
-    def _hybrid(self, image: Image.Image, category: str) -> InspectionReport:
-        s = self.settings
-        result = self.detector.predict(image, category)
-
+    def _hybrid(self, image: Image.Image, category: str, detection: Detection) -> InspectionReport:
+        threshold = self.threshold(category)
         # Below threshold: the anomaly model says OK and we skip the (slow, paid) VLM call.
-        if result.score < s.anomaly_threshold:
+        if detection.score < threshold:
             return InspectionReport(
                 mode=Mode.HYBRID,
                 category=category,
                 verdict=Verdict.OK,
-                anomaly_score=result.score,
+                anomaly_score=detection.score,
+                anomaly_threshold=threshold,
                 description="No anomaly above threshold.",
             )
 
-        bbox = regions.heatmap_to_bbox(result.anomaly_map, s.heatmap_threshold)
-        if bbox is None:  # high image score but no localized region: let the VLM see it all
-            finding = self.vlm.inspect([image], prompts.hybrid_prompt(category, result.score))
-            return _from_finding(finding, Mode.HYBRID, category, score=result.score)
-
-        bbox = regions.pad_bbox(bbox, s.crop_padding, image.width, image.height)
-        images = [regions.outline(image, bbox), regions.crop(image, bbox)]
-        finding = self.vlm.inspect(images, prompts.hybrid_prompt(category, result.score))
-        return _from_finding(finding, Mode.HYBRID, category, score=result.score, bbox=bbox)
+        # The VLM input must not depend on the threshold: the evals reuse these replies to report
+        # the hybrid at higher thresholds.
+        bbox = detection.bbox or BBox(x0=0, y0=0, x1=image.width, y1=image.height)
+        result = self.vlm.inspect(
+            [
+                ("Full board, flagged region outlined in red", regions.outline(image, bbox)),
+                ("Zoomed crop of the flagged region", regions.crop(image, bbox)),
+            ],
+            prompts.hybrid_prompt(category, detection.score),
+            _types(category),
+        )
+        report = _from_vlm(result, Mode.HYBRID, category)
+        report.anomaly_score = detection.score
+        report.anomaly_threshold = threshold
+        report.bbox = bbox
+        return report
 
     def _load_references(self, category: str, k: int = 2) -> list[Image.Image]:
         folder = Path(self.settings.reference_images_dir) / category
@@ -73,19 +137,27 @@ class InspectionPipeline:
         return [Image.open(p).convert("RGB") for p in paths[:k]]
 
 
-def _from_finding(
-    finding: VLMFinding, mode: Mode, category: str, score=None, bbox=None
-) -> InspectionReport:
+def _ms_since(start: float) -> float:
+    return (time.perf_counter() - start) * 1000
+
+
+def _types(category: str) -> list[str]:
+    return list(catalog_for(category))
+
+
+def _from_vlm(result: VLMResult, mode: Mode, category: str) -> InspectionReport:
+    finding = result.finding
     is_defect = finding.verdict == Verdict.DEFECT
     return InspectionReport(
         mode=mode,
         category=category,
         verdict=finding.verdict,
-        anomaly_score=score,
-        bbox=bbox,
         defect_type=finding.defect_type if is_defect else None,
         location=finding.location if is_defect else None,
         severity=finding.severity if is_defect else Severity.NONE,
         description=finding.description,
         vlm_confidence=finding.confidence,
+        vlm_called=True,
+        vlm_usage=result.usage,
+        cost_usd=result.usage.cost_usd,
     )

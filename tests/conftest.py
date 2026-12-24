@@ -11,11 +11,12 @@ from inspector.vlm.mock import MockVLM
 @pytest.fixture
 def settings(tmp_path) -> Settings:
     return Settings(
+        _env_file=None,
         anomaly_backend="mock",
         vlm_backend="mock",
         reference_images_dir=tmp_path / "refs",
         anomaly_threshold=0.5,
-        heatmap_threshold=0.9,
+        heatmap_peak_fraction=0.9,
     )
 
 

@@ -1,0 +1,61 @@
+{
+  "rule": "highest with calibration recall >= 0.98",
+  "categories": {
+    "pcb1": {
+      "coreset_ratio": 0.01,
+      "seed": 42,
+      "threshold": 0.499,
+      "calibration_recall": 1.0,
+      "calibration_false_alarm_rate": 0.2667,
+      "calibration_defects": 30,
+      "sensitivity": {
+        "recall_95%": 0.501,
+        "recall_90%": 0.518,
+        "recall_80%": 0.548,
+        "anomalib": 0.5
+      }
+    },
+    "pcb2": {
+      "coreset_ratio": 0.01,
+      "seed": 42,
+      "threshold": 0.421,
+      "calibration_recall": 1.0,
+      "calibration_false_alarm_rate": 0.3667,
+      "calibration_defects": 30,
+      "sensitivity": {
+        "recall_95%": 0.431,
+        "recall_90%": 0.503,
+        "recall_80%": 0.533,
+        "anomalib": 0.5
+      }
+    },
+    "pcb3": {
+      "coreset_ratio": 0.01,
+      "seed": 42,
+      "threshold": 0.354,
+      "calibration_recall": 1.0,
+      "calibration_false_alarm_rate": 0.9667,
+      "calibration_defects": 30,
+      "sensitivity": {
+        "recall_95%": 0.413,
+        "recall_90%": 0.427,
+        "recall_80%": 0.485,
+        "anomalib": 0.5
+      }
+    },
+    "pcb4": {
+      "coreset_ratio": 0.01,
+      "seed": 42,
+      "threshold": 0.336,
+      "calibration_recall": 1.0,
+      "calibration_false_alarm_rate": 0.3333,
+      "calibration_defects": 30,
+      "sensitivity": {
+        "recall_95%": 0.389,
+        "recall_90%": 0.5,
+        "recall_80%": 0.569,
+        "anomalib": 0.5
+      }
+    }
+  }
+}

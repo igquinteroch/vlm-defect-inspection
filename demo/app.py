@@ -11,7 +11,7 @@ import httpx
 from PIL import Image, ImageDraw
 
 API_URL = os.getenv("INSPECTOR_API_URL", "http://localhost:8000")
-MODES = ["hybrid", "vlm_fewshot", "vlm_only"]
+MODES = ["hybrid", "vlm_fewshot", "vlm_only", "patchcore_only"]
 
 
 def run(image: Image.Image, category: str, mode: str):

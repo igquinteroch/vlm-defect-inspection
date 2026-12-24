@@ -10,6 +10,7 @@ from inspector.anomaly import build_detector
 from inspector.config import get_settings
 from inspector.pipeline import InspectionPipeline
 from inspector.schemas import InspectionReport, Mode
+from inspector.thresholds import load_thresholds
 from inspector.vlm import build_vlm
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -24,7 +25,9 @@ app = FastAPI(
 @lru_cache
 def get_pipeline() -> InspectionPipeline:
     settings = get_settings()
-    return InspectionPipeline(build_detector(settings), build_vlm(settings), settings)
+    return InspectionPipeline(
+        build_detector(settings), build_vlm(settings), settings, load_thresholds(settings)
+    )
 
 
 @app.get("/health")

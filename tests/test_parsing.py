@@ -22,3 +22,14 @@ def test_garbage_becomes_uncertain():
 def test_invalid_enum_becomes_uncertain():
     finding = parse_finding('{"verdict": "probably bad", "description": ""}')
     assert finding.verdict == Verdict.UNCERTAIN
+
+
+def test_types_outside_the_catalog_become_other():
+    def parsed(verdict, defect_type):
+        text = f'{{"verdict": "{verdict}", "defect_type": {defect_type}}}'
+        return parse_finding(text, ["melt", "other"]).defect_type
+
+    assert parsed("defect", '"melt"') == "melt"
+    assert parsed("defect", '"corrosion"') == "other"
+    assert parsed("defect", "null") == "other"
+    assert parsed("ok", '"melt"') is None

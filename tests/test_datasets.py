@@ -195,7 +195,7 @@ def test_run_eval_uses_only_the_requested_split(visa, tmp_path, monkeypatch, spl
     for r in rows:
         key = r["file"].split("visa_pytorch/pcb4/")[1]
         by_mode.setdefault(r["mode"], set()).add(key)
-    assert set(by_mode) == {"vlm_only", "vlm_fewshot", "hybrid"}
+    assert set(by_mode) == {"patchcore_only", "vlm_only", "vlm_fewshot", "hybrid"}
     for keys in by_mode.values():
         if split == "calibration":
             assert keys == set(held_out)

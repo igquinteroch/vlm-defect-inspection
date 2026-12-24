@@ -11,7 +11,13 @@ def test_bbox_from_heatmap():
     assert regions.heatmap_to_bbox(amap, 0.5) == BBox(x0=40, y0=20, x1=60, y1=30)
 
 
-def test_bbox_none_when_nothing_passes():
+def test_bbox_is_relative_to_the_peak():
+    amap = np.full((100, 100), 0.05, dtype=np.float32)
+    amap[20:30, 40:60] = 0.3  # far below any absolute threshold of 0.5
+    assert regions.heatmap_to_bbox(amap, 0.7) == BBox(x0=40, y0=20, x1=60, y1=30)
+
+
+def test_bbox_none_when_the_map_is_empty():
     assert regions.heatmap_to_bbox(np.zeros((10, 10)), 0.5) is None
 
 
