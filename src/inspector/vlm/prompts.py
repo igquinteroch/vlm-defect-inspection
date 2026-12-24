@@ -4,16 +4,16 @@ The reply format is enforced by the API (see anthropic_client.finding_schema), s
 explain what the fields mean.
 """
 
-from inspector.catalog import GOOD_BOARD, catalog_for
+from inspector.lines import LineConfig
 
 
-def _reply_rules(category: str) -> str:
-    types = "\n".join(f"- {name}: {text}" for name, text in catalog_for(category).items())
-    good = GOOD_BOARD.get(category)
+def _reply_rules(line: LineConfig) -> str:
+    types = "\n".join(f"- {name}: {text}" for name, text in line.defect_types.items())
     looks = (
-        f"A good board of this line has {good}. Good boards are always fully assembled: a part "
-        "from this description that is not there is a defect, not a design variant.\n\n"
-        if good
+        f"A good board of this line has {line.good_board}. Good boards are always fully "
+        "assembled: a part from this description that is not there is a defect, not a design "
+        "variant.\n\n"
+        if line.good_board
         else ""
     )
     return (
@@ -32,29 +32,29 @@ def _reply_rules(category: str) -> str:
     )
 
 
-def vlm_only_prompt(category: str) -> str:
+def vlm_only_prompt(line: LineConfig) -> str:
     return (
         "You are a quality inspector for printed circuit boards. The image shows one board of "
-        f"product line '{category}'. Decide whether it has a visible defect.\n\n"
-        + _reply_rules(category)
+        f"product line '{line.id}'. Decide whether it has a visible defect.\n\n"
+        + _reply_rules(line)
     )
 
 
-def fewshot_prompt(category: str) -> str:
+def fewshot_prompt(line: LineConfig) -> str:
     return (
         "You are a quality inspector for printed circuit boards of product line "
-        f"'{category}'. The reference images show GOOD boards. Compare the board to inspect with "
+        f"'{line.id}'. The reference images show GOOD boards. Compare the board to inspect with "
         "them and decide whether it has a visible defect. Boards may be rotated or lit "
-        "differently; that is not a defect.\n\n" + _reply_rules(category)
+        "differently; that is not a defect.\n\n" + _reply_rules(line)
     )
 
 
-def hybrid_prompt(category: str, anomaly_score: float) -> str:
+def hybrid_prompt(line: LineConfig, anomaly_score: float) -> str:
     return (
         "You are a quality inspector for printed circuit boards of product line "
-        f"'{category}'. An anomaly detection model flagged this board (anomaly score "
+        f"'{line.id}'. An anomaly detection model flagged this board (anomaly score "
         f"{anomaly_score:.2f} on a 0-1 scale). The first image is the full board with the most "
         "anomalous region outlined in red; the second is a zoomed crop of that region. The model "
         "is set to be very sensitive, so many flagged boards are normal: decide whether there is "
-        "a real defect, in the region or elsewhere on the board.\n\n" + _reply_rules(category)
+        "a real defect, in the region or elsewhere on the board.\n\n" + _reply_rules(line)
     )

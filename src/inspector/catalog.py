@@ -8,6 +8,7 @@ evaluation images (docs/decisions.md #10, #13).
 """
 
 OTHER = "other"
+OTHER_DESCRIPTION = "a visible defect that fits no other type"
 
 _MODULE = {
     "melt": "excess or spilled solder: blobs, splashes or bridges between pins or components",
@@ -46,7 +47,7 @@ DEFECT_CATALOG: dict[str, dict[str, str]] = {
 
 def catalog_for(category: str) -> dict[str, str]:
     """Allowed defect types for a product line. Lines without a catalog only have "other"."""
-    return {**DEFECT_CATALOG.get(category, {}), OTHER: "a visible defect that fits no other type"}
+    return {**DEFECT_CATALOG.get(category, {}), OTHER: OTHER_DESCRIPTION}
 
 
 GOOD_BOARD: dict[str, str] = {

@@ -13,6 +13,7 @@ it on the user's behalf: only load model files you trained yourself.
 import os
 import pathlib
 import sys
+import threading
 from pathlib import Path
 
 import numpy as np
@@ -52,8 +53,13 @@ class PatchCoreDetector:
     def __init__(self, models_dir: Path):
         self.models_dir = Path(models_dir)
         self._inferencers: dict[str, object] = {}
+        self._loading = threading.Lock()  # the API serves requests in threads
 
     def _get_inferencer(self, category: str):
+        with self._loading:
+            return self._load_once(category)
+
+    def _load_once(self, category: str):
         if category not in self._inferencers:
             path = self.models_dir / category / "model.pt"
             if not path.exists():

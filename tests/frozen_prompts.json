@@ -1,0 +1,22 @@
+{
+  "pcb1": {
+    "vlm_only": "b4e35229147ab52a5af7c2f657686878cee96b13e35cf8eac3461ec972c0d7ea",
+    "vlm_fewshot": "c2b66ab7a5e864dd12b3d27741aa3a9f2b3e6de8e893c7499cb3c9cafbe74f3a",
+    "hybrid": "f3d5b790ab3398d88cc52fddfb33285cd81899696ac8fde29d74051541d55573"
+  },
+  "pcb2": {
+    "vlm_only": "315f490ab705cbbffea1a956e27ad5e599d6b73a93df2470bee52a280282d8b0",
+    "vlm_fewshot": "c92887fcc807b668081e2e56c45e0d8a5f4c7fbd9071b239e0f3ca607341987f",
+    "hybrid": "78029964f437e88a3368e6bb43e2ffb2e42e44684011053aa6fc97123266d6b3"
+  },
+  "pcb3": {
+    "vlm_only": "8b3923a9e032d503ca0232a75b728b7268722dca6d9f62c864791ed4d788e7cf",
+    "vlm_fewshot": "1afb2b2897b2706efcc8a182b56abf941986ad9db2a1d357d86654a99f6dc120",
+    "hybrid": "f6e14478c237d7eb5a78481aac7912b2a4c023548188893fa7aa502ec9956b24"
+  },
+  "pcb4": {
+    "vlm_only": "3680af8292c44f5f700bd60dd298a396b00c994b4175485274b09970c02839dc",
+    "vlm_fewshot": "d373ac67b49da87045186ac5e6b6b3887a9b6eeab56eef7afe19a415906adab6",
+    "hybrid": "253eb12fff5c0ecebd37a76d0102964e12cc44463401940b2fc54341b2abbe61"
+  }
+}

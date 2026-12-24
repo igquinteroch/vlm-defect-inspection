@@ -22,6 +22,17 @@ class Settings(BaseSettings):
     heatmap_peak_fraction: float = 0.7
     crop_padding: int = 24
 
+    # Persistence. Same user, password and database as docker-compose.yml.
+    database_url: str = "postgresql+psycopg://inspector:inspector@localhost:5439/inspector"
+    storage_backend: Literal["local", "gcs"] = "local"
+    storage_dir: Path = Path("storage")  # local backend
+    gcs_bucket: str = ""  # gcs backend
+
+    # API
+    cors_origins: list[str] = ["http://localhost:3000"]  # JSON list in the environment
+    timezone: str = "America/Mexico_City"  # the plant's days, for trends
+    batch_max_boards: int = 50
+
     # VLM
     vlm_model: str = "claude-sonnet-5-6"
     vlm_max_tokens: int = 4000  # includes thinking

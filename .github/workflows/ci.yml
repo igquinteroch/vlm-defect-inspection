@@ -8,6 +8,16 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: inspector
+          POSTGRES_PASSWORD: inspector
+          POSTGRES_DB: inspector_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U inspector" --health-interval 2s --health-retries 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -20,6 +30,8 @@ jobs:
         run: ruff check . && ruff format --check .
       - name: Test
         run: pytest --cov=inspector --cov-report=term-missing
+        env: # also runs the database tests on Postgres, not only on SQLite
+          TEST_DATABASE_URL: postgresql+psycopg://inspector:inspector@localhost:5432/inspector_test
 
   docker:
     runs-on: ubuntu-latest

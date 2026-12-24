@@ -20,19 +20,24 @@ This project tests a simple question: **does combining the two beat either one a
 configurations were [declared before the run](docs/decisions.md). The client's targets are recall of at
 least 98% with at most 5% false alarms.
 
-| Mode | Model | Recall (95% CI) | False alarms | Type match | Boards sent to the VLM | Cost per board | Recall if "uncertain" is reviewed |
-|---|---|---|---|---|---|---|---|
-| `patchcore_only` | – | 95.7% (93%–98%) | 34.4% | – | 0% | $0.0000 | 95.7% |
-| `vlm_only` | Sonnet 5.6 | 97.5% (95%–99%) | 4.3% | 93.0% | 100% | $0.0081 | 97.9% |
-| `vlm_fewshot` | Sonnet 5.6 | 99.6% (98%–100%) | 12.1% | 95.7% | 100% | $0.0078 | 99.6% |
-| `hybrid` | Sonnet 5.6 | 93.2% (90%–96%) | 1.1% | 94.6% | 65% | $0.0062 | 93.2% |
-| `hybrid` (secondary) | Opus 5.6 | 94.6% (91%–97%) | 2.5% | 95.1% | 65% | $0.0118 | 94.6% |
+**A false alarm is work, not scrap.** Every `defect` or `uncertain` board goes to an operator who confirms or
+rejects it, so a good board that is flagged costs a second look and is not thrown away. The last two columns
+measure that workload: the share of good boards sent to review, and the share of all boards if 1% arrive
+defective *(assumed, as in the [client brief](docs/client-brief.md))*.
+
+| Mode | Model | Recall (95% CI) | False alarms | Type match | Boards sent to the VLM | Cost per board | Recall if "uncertain" is reviewed | Good boards sent to review | All boards sent to review, at 1% defective |
+|---|---|---|---|---|---|---|---|---|---|
+| `patchcore_only` | – | 95.7% (93%–98%) | 34.4% | – | 0% | $0.0000 | 95.7% | 34.4% | 35.0% |
+| `vlm_only` | Sonnet 5.6 | 97.5% (95%–99%) | 4.3% | 93.0% | 100% | $0.0081 | 97.9% | 4.3% | 5.2% |
+| `vlm_fewshot` | Sonnet 5.6 | 99.6% (98%–100%) | 12.1% | 95.7% | 100% | $0.0078 | 99.6% | 13.1% | 14.0% |
+| `hybrid` | Sonnet 5.6 | 93.2% (90%–96%) | 1.1% | 94.6% | 65% | $0.0062 | 93.2% | 1.4% | 2.3% |
+| `hybrid` (secondary) | Opus 5.6 | 94.6% (91%–97%) | 2.5% | 95.1% | 65% | $0.0118 | 94.6% | 2.8% | 3.8% |
 
 **Key findings**
 
 - **No mode meets both targets over the four boards.** `vlm_fewshot` misses 1 defect in 280 but flags 12.1% of good boards.
-  `vlm_only` stays under 5% false alarms and falls 2 defects short of 98% recall. Single boards do pass: `vlm_fewshot` on `pcb1`, `vlm_only` and `hybrid` on
-  `pcb3`, with only 70 defects each.
+  `vlm_only` stays under 5% false alarms and falls 2 defects short of 98% recall. Single boards do pass:
+  `vlm_fewshot` on `pcb1`, `vlm_only` and `hybrid` on `pcb3`, with only 70 defects each.
 - **Combining the two did not beat the VLM alone on recall.** `hybrid` has the fewest false alarms (1.1%)
   and the lowest cost of the VLM modes, but it misses 19 defects: PatchCore discards 12 before the VLM sees
   them, and the VLM rejects 7 that PatchCore had flagged.
@@ -40,8 +45,10 @@ least 98% with at most 5% false alarms.
   95.7% here; on `pcb2`, 88.6%.
 - **PatchCore alone is not enough:** 34.4% false alarms at the high-recall threshold, 5.7% at anomalib's
   default, where recall drops to 86.4%.
-- **For this client, `vlm_fewshot` with human review of flagged boards fits best,** since an escaped defect
-  costs more than a second look. `hybrid` fits a line where false alarms are the main cost.
+- **The app uses `vlm_fewshot` by default, with human review of flagged boards.** Operators would look at
+  about 14 of every 100 boards instead of all of them, and an escaped defect costs more than a second look.
+  `hybrid` stays available per product line: it sends about 2 of every 100 to review, but misses more
+  defects ([decision 20](docs/decisions.md)).
 
 <details>
 <summary>Results per board</summary>
@@ -143,8 +150,8 @@ See [`docs/decisions.md`](docs/decisions.md) for the trade-offs behind each choi
 Runs with mock backends: no GPU and no API key needed.
 
 ```bash
-docker compose up --build
-curl -F image=@part.png -F category=pcb1 -F mode=hybrid localhost:8000/inspect
+docker compose up --build       # Postgres + API; creates the tables and the four product lines
+curl -F image=@board.jpg -F product_line_id=pcb1 localhost:8000/api/v1/inspections
 ```
 
 Interactive API docs at `localhost:8000/docs`.
@@ -152,7 +159,7 @@ Interactive API docs at `localhost:8000/docs`.
 ### Full setup
 
 ```bash
-pip install -e ".[dev,vlm,demo]"
+pip install -e ".[dev,vlm]"
 cp .env.example .env            # set INSPECTOR_VLM_BACKEND=anthropic and your API key
 
 # 1. Get the PatchCore models for VisA pcb1-pcb4 (0.6 GB), either published...
@@ -164,10 +171,38 @@ python scripts/train_patchcore.py --coreset-ratio 0.01
 python scripts/select_model.py --coreset-ratio 0.01   # the version the app and evals will use
 # 2. Reference images for few-shot mode (from train/good only; needs data/visa)
 python scripts/make_references.py
-# 3. Run the API with INSPECTOR_ANOMALY_BACKEND=patchcore and TRUST_REMOTE_CODE=1, then the demo
+# 3. Database, with the configuration evaluated above
+docker compose up -d db
+python -m inspector.db.migrate
+python -m inspector.db.seed
+# 4. Optional: past inspections from the evaluation, for the dashboard and the review queue
+#    (needs results/ and data/visa)
+python -m scripts.import_demo
+# 5. Run the API with INSPECTOR_ANOMALY_BACKEND=patchcore and TRUST_REMOTE_CODE=1 in .env
 uvicorn inspector.api.main:app --reload --env-file .env
-python demo/app.py
 ```
+
+To run the real models in Docker, build with `EXTRAS=vlm,anomaly docker compose build api`.
+
+## API
+
+| Group | Endpoints under `/api/v1` |
+|---|---|
+| Inspect | `POST /inspections`, `POST /inspections/{id}/retry` |
+| History | `GET /inspections` (filters and pages), `/inspections/export.csv`, `/inspections/{id}`, its `/image` and `/heatmap` |
+| Review | `GET /reviews/pending`, `POST /inspections/{id}/review` |
+| Batches | `POST /batches`, `GET /batches`, `GET /batches/{id}` |
+| Metrics | `GET /metrics/summary`, `/metrics/defect-types`, `/metrics/trend` |
+| Product lines | `GET /product-lines`, `GET` and `PATCH /product-lines/{id}`, and its `/references` |
+
+- Each product line has its own mode, threshold, defect catalog and reference images.
+- `defect`, `uncertain` and failed boards go to the review queue with a PatchCore heatmap. The operator's
+  decision is final and is stored as a label.
+- Batches have no background work: the client sends one board per request
+  ([why](docs/decisions.md)).
+
+The demo data keeps the evaluation's real results, false alarms included. Its dates and operator decisions
+are simulated, and it is marked `source=demo`.
 
 ### Run the evals
 
@@ -185,6 +220,7 @@ mode ([why](docs/decisions.md)). For folders in MVTec AD layout, add `--dataset 
 --categories <names>` to the training, reference and eval commands.
 
 Metrics: recall (defects caught), precision, false-alarm rate (good parts flagged),
+review workload (boards an operator has to look at),
 defect-type match, VLM calls, cost per board and latency. Every mode runs on the same seeded subset.
 
 ## Project structure
@@ -196,15 +232,18 @@ src/inspector/
   regions.py   heatmap → bbox → outline/crop
   catalog.py   defect types and good-board description per product line
   pipeline.py  the four inspection modes
+  db/          tables, migrations and seed
+  storage/     photos and heatmaps: local folder or Google Cloud Storage
+  services/    inspections, review and metrics
   api/         FastAPI service
 evals/         metrics and the comparison runner
-scripts/       training and data prep
-demo/          Gradio UI
+scripts/       training, data prep and demo data
 docs/          decisions and trade-offs
 ```
 
 ## Limitations
 
+- No user accounts: anyone who can reach the API can inspect, review and change product lines.
 - Evaluated on VisA, a clean lab dataset. Real lines bring lighting changes, motion blur
   and part variation.
 - One anomaly model per product category; a new product needs a few dozen good images first.

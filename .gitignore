@@ -13,6 +13,7 @@ data/
 models/
 results/
 logs/
+/storage/
 
 # macOS
 .DS_Store

@@ -1,63 +1,103 @@
-import io
-from functools import lru_cache
-from typing import Annotated
+from typing import Literal
 
-from fastapi import Depends, FastAPI, File, Form, HTTPException, UploadFile
-from PIL import Image, UnidentifiedImageError
+from fastapi import APIRouter, FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
 
 from inspector import __version__
-from inspector.anomaly import build_detector
+from inspector.api.routes import batches, inspections, metrics, product_lines
+from inspector.api.schemas import PREFIX
 from inspector.config import get_settings
-from inspector.pipeline import InspectionPipeline
-from inspector.schemas import InspectionReport, Mode
-from inspector.thresholds import load_thresholds
-from inspector.vlm import build_vlm
+from inspector.services.errors import Conflict, NotFound
 
-MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+DESCRIPTION = """
+Visual inspection of printed circuit boards. Send a photo of a board and get a verdict with the
+defect's type, location and severity.
+
+**How a board flows**
+
+1. `POST /api/v1/inspections` returns `ok`, `defect` or `uncertain`, or `status: "failed"`.
+2. Everything except `ok` goes to the **review queue**, with a heatmap that shows where to look.
+3. An operator records what the board has. That decision becomes the board's final verdict.
+4. History and metrics use the final verdict.
+
+**Conventions**
+
+- Dates are ISO 8601 in UTC. Date filters need a time zone; a `+` in a URL is written `%2B`.
+- Rates and confidences go from 0 to 1. Costs are in US dollars, estimated at list prices.
+- Errors have the form `{"detail": "..."}`. Validation errors (422) can bring a list in `detail`.
+- `image_url`, `heatmap_url` and `url` are paths on this host.
+- There are no user accounts in v1.
+"""
+
+TAGS = [
+    {"name": "Inspections", "description": "Inspect boards, search the history and export it."},
+    {"name": "Review", "description": "The operators' queue and their decisions."},
+    {"name": "Batches", "description": "Group boards and follow their progress."},
+    {"name": "Metrics", "description": "Numbers for the dashboard."},
+    {"name": "Product lines", "description": "Mode, threshold, defect catalog and references."},
+    {"name": "System", "description": "Service status."},
+]
 
 app = FastAPI(
     title="VLM Defect Inspection",
     version=__version__,
-    description="Upload a part image; get a structured defect report.",
+    description=DESCRIPTION,
+    openapi_tags=TAGS,
+    license_info={"name": "MIT", "identifier": "MIT"},
+    # Function names as operation ids: they become the method names of a generated client.
+    generate_unique_id_function=lambda route: route.name,
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=get_settings().cors_origins,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 
 
-@lru_cache
-def get_pipeline() -> InspectionPipeline:
-    settings = get_settings()
-    return InspectionPipeline(
-        build_detector(settings), build_vlm(settings), settings, load_thresholds(settings)
+@app.exception_handler(NotFound)
+def _not_found(request: Request, exc: NotFound) -> JSONResponse:
+    return JSONResponse({"detail": str(exc)}, 404)
+
+
+@app.exception_handler(FileNotFoundError)
+def _file_not_found(request: Request, exc: FileNotFoundError) -> JSONResponse:
+    return JSONResponse({"detail": "The file is no longer in the image storage."}, 404)
+
+
+@app.exception_handler(Conflict)
+def _conflict(request: Request, exc: Conflict) -> JSONResponse:
+    return JSONResponse({"detail": str(exc)}, 409)
+
+
+class Health(BaseModel):
+    status: Literal["ok"]
+    version: str
+    anomaly_backend: str
+    vlm_backend: str
+
+
+@app.get("/health", tags=["System"], summary="Service status")
+def health() -> Health:
+    """Answers without touching the database or the models."""
+    s = get_settings()
+    return Health(
+        status="ok",
+        version=__version__,
+        anomaly_backend=s.anomaly_backend,
+        vlm_backend=s.vlm_backend,
     )
 
 
-@app.get("/health")
-def health() -> dict:
-    s = get_settings()
-    return {
-        "status": "ok",
-        "version": __version__,
-        "anomaly_backend": s.anomaly_backend,
-        "vlm_backend": s.vlm_backend,
-    }
-
-
-@app.post("/inspect", response_model=InspectionReport)
-async def inspect(
-    image: Annotated[UploadFile, File()],
-    category: Annotated[str, Form(examples=["pcb1"])],
-    pipeline: Annotated[InspectionPipeline, Depends(get_pipeline)],
-    mode: Annotated[Mode, Form()] = Mode.HYBRID,
-) -> InspectionReport:
-    data = await image.read()
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise HTTPException(413, "Image larger than 10 MB.")
-    try:
-        img = Image.open(io.BytesIO(data))
-        img.load()
-    except UnidentifiedImageError as exc:
-        raise HTTPException(415, "File is not a readable image.") from exc
-
-    try:
-        return pipeline.run(img.convert("RGB"), category, mode)
-    except FileNotFoundError as exc:  # e.g. no trained model for this category
-        raise HTTPException(404, str(exc)) from exc
+api = APIRouter(prefix=PREFIX)
+for router in (
+    inspections.router,
+    inspections.reviews,
+    batches.router,
+    metrics.router,
+    product_lines.router,
+):
+    api.include_router(router)
+app.include_router(api)

@@ -60,7 +60,7 @@ class VLMResult(BaseModel):
 
 
 class InspectionReport(BaseModel):
-    """What the API returns."""
+    """What the pipeline returns for one image."""
 
     mode: Mode
     category: str

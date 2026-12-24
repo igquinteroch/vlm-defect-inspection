@@ -410,3 +410,97 @@ Fill these in as the project evolves; they are the material for interview questi
 - **What we do not do:** pick a new threshold, prompt or combination with these results. Any improvement needs
   boards that have not been used here. Candidates: more calibration defects per line, or `vlm_fewshot` with a
   second check only on the boards it flags.
+
+## 20. The app defaults to `vlm_fewshot`; `hybrid` is an option per product line
+
+- **Decision:** `vlm_fewshot` with Sonnet 5.6 is the default mode, and `hybrid` can be chosen per product line.
+  Every `defect` and `uncertain` result goes to an operator. The review screen also shows **PatchCore's heatmap
+  as a visual aid**. The VLM decides the verdict; the heatmap never changes it.
+- **Why:** `vlm_fewshot` missed 1 of 280 defects and `hybrid` 19 (#19). For this client an escaped defect is much
+  worse than a second look. `hybrid` suits lines where review capacity is the bottleneck.
+- **False alarms are measured as workload.** With a person reviewing, a false alarm is not a scrapped board. We
+  report the share of boards sent to review (`defect` or `uncertain`): 13.1% of good boards with `vlm_fewshot`,
+  4.3% with `vlm_only` and 1.4% with `hybrid`. If 1% of boards arrive defective *(assumed)*, that is about 14%, 5%
+  and 2% of all boards. In the evaluation set it is 56%, 51% and 47%, because half of its boards are defective.
+- **Not a change of target:** the 5% false-alarm limit was set before the evaluation and `vlm_fewshot` still
+  misses it. What changes is how we explain its cost to the client, who has to set the acceptable workload.
+- **Why keep PatchCore in the default mode:** `vlm_fewshot` returns a location in words but no region. The heatmap
+  shows the operator where to look.
+- **Cost of the heatmap:** no VLM cost, but the backend still needs PatchCore: about 0.7 s of CPU per board and
+  1.8 GB of RAM with the four models (#12). Computing it only for boards that go to review would avoid most
+  of the CPU time.
+- **Risk:** the heatmap can point at the wrong place or disagree with the VLM, and steer the operator. PatchCore
+  scored 12 of the 280 defective boards below its threshold. The screen must label it as an aid and show the
+  VLM's own description next to it.
+- **Alternatives:** `vlm_only`, with less review work but 7 missed defects; flagging a board when either PatchCore or
+  the VLM does, which would send at least the 34% of good boards PatchCore flags to review.
+
+## 21. Postgres with SQLAlchemy and Alembic, tested on both SQLite and Postgres
+
+- **Decision:** SQLAlchemy 2 models and Alembic migrations. Postgres runs locally with docker compose and on Neon
+  in production. Tests use in-memory SQLite, and CI runs the same tests on Postgres as well.
+- **Why both:** SQLite needs no setup, so anyone can run the tests. It also accepts things Postgres rejects, and
+  drops time zones. A test also checks that the migrations build exactly the current models.
+- **Traceability:** each inspection stores the mode, model and threshold it ran with. Changing a line does not
+  rewrite its history.
+- **The published results belong to the initial configuration.** A test compares the prompts built from the seeded
+  lines with those of the evaluation (#17). An edited catalog, threshold or reference is no longer covered by them.
+- **Images** stay outside the database, behind a protocol: a local folder in development, Google Cloud Storage in
+  production. The GCS version has only run against a fake client until the deploy.
+
+## 22. One endpoint per board, and no Gradio demo
+
+- **Decision:** `POST /api/v1/inspections` replaces `/inspect`. The product line sets the mode, so the client no
+  longer sends it. The Gradio demo is gone: `/docs` covers manual tests until the web app exists.
+- **Why:** an operator should not choose the inspection strategy board by board, and a second UI would have to be
+  maintained for a few weeks and then thrown away. The four modes are still available to the evals.
+- **Trade-off:** `vlm_only` and `patchcore_only` cannot be tried from the API.
+
+## 23. Batches without background work
+
+- **Decision:** a batch is created empty. The client sends each photo to `POST /inspections` with the `batch_id`, and
+  `GET /batches/{id}` reports the progress. Failed boards are retried one by one, with the stored photo.
+- **Why:** Cloud Run only gives CPU to a container while it answers a request, unless you pay for always-on CPU.
+  Work left for after the response could stall or be lost. With one short request per board, the service can
+  scale to zero and stay in the free tier, with no queue or worker to run.
+- **Trade-offs:** the batch advances only while the client is open, and the client controls the pace. If it closes,
+  the batch waits with what it has. A plant that uploads thousands of boards would need a queue and a worker.
+- **Resending is safe:** a board is identified by `board_ref` within its batch. A finished one is returned without
+  paying the VLM again, and the same reference with a different photo is rejected.
+- **Safe failure:** a board needs review from the moment it is received until the system passes it. If the server
+  stops halfway, the board counts as failed after 10 minutes and enters the review queue.
+
+## 24. Operators record what they see, not whether the system was right
+
+- **Decision:** a review stores a verdict (`defect` or `ok`) and a defect type, instead of confirmed/rejected.
+  Agreement with the VLM is computed in the metrics.
+- **Why:** it works the same for `defect`, `uncertain` and failed boards, where there may be nothing to confirm. Each
+  decision is also a label that can be reused to recalibrate thresholds or evaluate a new model.
+- **One decision per board**, enforced by the database. Boards the system passed accept one too, for when
+  somebody finds an escaped defect.
+- **Reading the agreement rate:** almost only flagged boards are reviewed, so it says how often a flag is right. It
+  is not the system's accuracy, and it says little about escapes.
+
+## 25. Heatmap colors use an absolute scale
+
+- **Decision:** full red starts at 0.5, anomalib's pixel threshold, or at the board's own maximum if that is higher.
+  The heatmap is computed only for boards in review.
+- **Why:** the first version scaled each map to its own maximum. On good boards that painted noise red over the whole
+  photo, which would push the operator to see defects that are not there. On calibration images, the median peak
+  is 0.16-0.29 on good boards and 0.32-0.56 on defective ones.
+- **Trade-off:** a subtle defect shows up in yellow or not at all. An almost empty heatmap means that PatchCore found
+  nothing, which is not proof that the board is good.
+- The region sent to the VLM in `hybrid` still uses the relative rule from #14.
+
+## 26. Demo data: real results, simulated history
+
+- **Decision:** `scripts/import_demo.py` loads `vlm_fewshot` predictions from the evaluation: the 282 good boards and
+  30 of the 280 defective ones, picked at random with seed 42. `--all` loads the 562.
+- **Real:** photos, verdicts, reports, tokens, cost and latency, exactly as they came out, with all 37 good boards
+  that were sent to review. The heatmaps come from the deployed models.
+- **Simulated:** dates, batches and the operators' decisions, which copy VisA's labels. The last 7 days stay
+  undecided. All of it is marked `source=demo` and the operator is called "Demo operator (simulated)".
+- **What the sample does not show:** `vlm_fewshot` missed 1 of the 280 defects and the random 30 do not include it.
+  The demo shows no escapes; the evaluation (#19) does. We did not add it by hand.
+- **Not a real defect rate:** about 10% of these boards are defective, much more than on a real line, and the
+  simulated operator is never wrong. Agreement on demo data is agreement with VisA's labels.

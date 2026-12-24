@@ -52,7 +52,7 @@ class AnthropicVLM:
         import anthropic  # lazy: optional dependency
 
         cost_usd(model, 0, 0)  # fail now, not after a paid call, if the price is unknown
-        self.client = anthropic.Anthropic(max_retries=5)
+        self.client = anthropic.Anthropic(max_retries=5, timeout=60)
         self.model = model
         self.max_tokens = max_tokens  # includes thinking, which cannot be turned off
         self.effort = effort

@@ -19,7 +19,7 @@ structured data about what fails and where. The client wants to **cut inspection
 more defects escape**.
 
 An earlier idea, "send every photo to an AI model", raised two concerns: whether it misses subtle
-defects, and what it costs per board. This project answers both with evidence, by comparing three
+defects, and what it costs per board. This project answers both with evidence, by comparing four
 strategies on the same images.
 
 ## Users
@@ -56,9 +56,27 @@ Targets are proposals to agree with the client before a pilot.
 |---|---|---|
 | Recall | Defective boards flagged ÷ all defective boards | ≥ 98%, and no worse than manual inspection |
 | Escapes (PPM) | Incoming defect rate × (1 − recall) × 1,000,000 | No higher than today's baseline |
-| False-alarm rate | Good boards flagged ÷ all good boards | ≤ 5%, so review time stays low |
+| Review workload | Boards sent to an operator (`defect` or `uncertain`) ÷ all boards inspected | To agree with the plant from operator capacity |
+| False-alarm rate | Good boards flagged ÷ all good boards. Drives the review workload | ≤ 5% as a first proposal *(assumed)* |
 | Inspection time | Operator seconds per board, including reviews | −50% vs. manual *(baseline to be measured)* |
 | Cost per board | AI model cost ÷ boards inspected | ≤ USD 0.01 on average |
+
+**What a false alarm costs.** A flagged board is not scrapped: an operator looks at it and confirms or rejects
+the result. A false alarm is therefore workload, while a missed defect can reach the customer. The two errors
+are not equal, and the right limit for the first one depends on how many boards operators can review per
+shift. Today they look at 100% of them.
+
+In the evaluation, and assuming 1% of boards arrive defective *(assumed)*:
+
+| Mode | Recall | Good boards sent to review | All boards sent to review |
+|---|---|---|---|
+| `vlm_fewshot` (default) | 99.6% | 13.1% | about 14% |
+| `vlm_only` | 97.5% | 4.3% | about 5% |
+| `hybrid` (option per line) | 93.2% | 1.4% | about 2% |
+
+The 5% limit was set before the evaluation and `vlm_fewshot` does not meet it. We keep that result as it is; the
+question for the client is whether reviewing about 14% of boards is acceptable in exchange for fewer escapes.
+A pilot must also measure how long a review takes and how often operators wrongly reject a real defect.
 
 **How far the evidence goes.** Escapes depend on the plant's defect rate, which a dataset cannot
 provide. If 1% of boards arrive defective *(assumed)*, 98% recall means about 200 PPM escaping this

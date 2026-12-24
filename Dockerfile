@@ -13,7 +13,7 @@ COPY pyproject.toml README.md ./
 COPY src ./src
 RUN pip install ".[${EXTRAS}]"
 
-RUN useradd --create-home appuser
+RUN useradd --create-home appuser && mkdir storage && chown appuser storage
 USER appuser
 
 EXPOSE 8000
