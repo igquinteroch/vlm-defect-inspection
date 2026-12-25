@@ -4,7 +4,7 @@ import { API } from "../playwright.config";
 import lines from "../src/demo/product-lines.json" with { type: "json" };
 import inspections from "../src/demo/inspections.json" with { type: "json" };
 
-/** The live mode against a backend played by the test. No model is called. */
+/** Real inspections against a backend played by the test. No model is called. */
 
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
 const json = (route: Route, body: unknown, status = 200) =>
@@ -15,6 +15,7 @@ const board = (change: object) => ({
   source: "live",
   image_url: "/photo",
   heatmap_url: null,
+  heatmap_status: "pending",
   ...change,
 });
 
@@ -31,10 +32,11 @@ const visitor = (remaining: number) => ({
   remaining_today: remaining,
   visitor_retention_days: 7,
 });
+const HEALTH = { status: "ok", version: "t", anomaly_backend: "mock", vlm_backend: "mock" };
 
-async function startLive(
+async function openLive(
   page: Page,
-  isMobile: boolean,
+  path: string,
   api: (route: Route, path: string) => unknown,
   access: (route: Route) => object | null = () => OWNER,
   warmUp: () => Promise<void> | void = () => {},
@@ -51,14 +53,7 @@ async function startLive(
       await warmUp();
       return json(route, { status: "ready", seconds: 1 });
     }
-    if (path === "/health") {
-      return json(route, {
-        status: "ok",
-        version: "t",
-        anomaly_backend: "mock",
-        vlm_backend: "mock",
-      });
-    }
+    if (path === "/health") return json(route, HEALTH);
     if (path === "/api/v1/access") {
       const answer = access(route);
       return answer
@@ -69,23 +64,199 @@ async function startLive(
     if (path === "/photo") return route.fulfill({ path: `public${example.image_url}` });
     return api(route, path);
   });
-  await page.goto("/inspect");
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("radio", { name: "Live" }).click();
-  if (isMobile) await page.keyboard.press("Escape");
-  await expect(page.getByText("Live backend, fictional client.")).toBeVisible();
+  await page.goto(path);
 }
 
 const photos = (...names: string[]) =>
   names.map((name) => ({ name, mimeType: "image/png", buffer: Buffer.from(name) }));
+const heatmap = (id: string) =>
+  board({ id, heatmap_status: "ready", heatmap_url: "/photo", anomaly_score: 0.7 });
 
-test("a batch goes one board at a time and failed boards can be sent again", async ({
-  page,
-  isMobile,
-}) => {
+test("a sample runs live: the verdict comes first, then the heatmap", async ({ page }) => {
+  let left = 5;
+  let sent = 0;
+  let finish = () => {};
+  const ready = new Promise<void>((resolve) => (finish = resolve));
+  await openLive(
+    page,
+    "/",
+    async (route, path) => {
+      if (path === "/api/v1/inspections/live-1/heatmap") {
+        await ready;
+        return json(route, heatmap("live-1"));
+      }
+      sent++;
+      left--;
+      const body = route.request().postDataBuffer()!;
+      expect(body.includes("board-01-pcb1.jpg")).toBe(true);
+      expect(body.length, "the original photo, not the reduced one").toBeGreaterThan(200_000);
+      return json(route, board({ id: "live-1", source: "visitor" }), 201);
+    },
+    () => visitor(left),
+  );
+  await expect(page.getByText("5 live inspections left today.").first()).toBeVisible();
+  await page.getByRole("button", { name: "Run it live with Claude" }).click();
+
+  const result = page.getByRole("region", { name: "Live result, just now" });
+  await expect(result.getByText("Defect", { exact: true })).toBeVisible();
+  await expect(result.getByText("Real label:")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Stored result, for comparison" })).toBeVisible();
+  await expect(page.getByText("Generating heatmap…")).toBeVisible();
+  await expect(page.getByText("4 live inspections left today.").first()).toBeVisible();
+  finish();
+  await expect(page.getByRole("img", { name: /^Heatmap over the photo/ })).toBeVisible();
+  await expect(page.getByText("Generating heatmap…")).toHaveCount(0);
+
+  // Coming back to the board shows the same result: it is not paid for twice.
+  const gallery = page.getByRole("group", { name: "Sample boards" });
+  await gallery.getByRole("button", { name: /^Board 2,/ }).click();
+  await gallery.getByRole("button", { name: /^Board 1,/ }).click();
+  await expect(result).toBeVisible();
+  expect(sent).toBe(1);
+});
+
+test("a heatmap that fails can be asked for again, and the verdict stays", async ({ page }) => {
+  let tries = 0;
+  await openLive(page, "/", (route, path) =>
+    path.endsWith("/heatmap")
+      ? ++tries === 1
+        ? json(route, { detail: "The heatmap could not be made." }, 503)
+        : json(route, heatmap("live-1"))
+      : json(route, board({ id: "live-1" }), 201),
+  );
+  await page.getByRole("button", { name: "Run it live with Claude" }).click();
+  await expect(page.getByText("The heatmap could not be made.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Live result, just now" })).toBeVisible();
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(page.getByRole("img", { name: /^Heatmap over the photo/ })).toBeVisible();
+});
+
+test("a line in hybrid mode says that the verdict waits for PatchCore", async ({ page }) => {
+  let answer = () => {};
+  const waiting = new Promise<void>((resolve) => (answer = resolve));
+  await openLive(page, "/", async (route) => {
+    await waiting;
+    return json(route, board({ id: "h", mode: "hybrid", heatmap_status: "ready" }), 201);
+  });
+  await page.unroute(`${API}/api/v1/product-lines`);
+  await page.route(`${API}/api/v1/product-lines`, (route) =>
+    json(
+      route,
+      lines.map((l) => ({ ...l, mode: "hybrid" })),
+    ),
+  );
+  await page.getByRole("button", { name: "Run it live with Claude" }).click();
+  await expect(page.getByText("PatchCore checks the board first…")).toBeVisible();
+  answer();
+  await expect(page.getByRole("region", { name: "Live result, just now" })).toBeVisible();
+});
+
+test("a visitor uploads a photo, with the privacy notice and the limit", async ({ page }) => {
+  let left = 1;
+  await openLive(
+    page,
+    "/",
+    (route) => {
+      const body = route.request().postDataBuffer()!.toString();
+      expect(body).toContain("pcb3");
+      left--;
+      const good = { verdict: "ok", review_status: "not_required", heatmap_status: "not_needed" };
+      return json(route, board({ id: "mine", source: "visitor", ...good }), 201);
+    },
+    () => visitor(left),
+  );
+  await page.getByText("Upload your own photo").click();
+  await expect(page.getByText("Do not upload private images")).toBeVisible();
+  await expect(page.getByText(/deleted after 7 days/)).toBeVisible();
+  await page.getByRole("radio", { name: "PCB3" }).click();
+  const input = page.locator("input[type=file]");
+  await input.setInputFiles({ name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+  await expect(page.getByText("a.txt: not a JPEG or PNG photo")).toBeVisible();
+  await input.setInputFiles(photos("mine.png"));
+  await page.getByRole("button", { name: "Inspect this photo" }).click();
+
+  await expect(page.getByRole("region", { name: "Live result, just now" })).toBeVisible();
+  await expect(page.getByText("Real label:")).toHaveCount(1); // only the sample has one
+  await page.getByRole("button", { name: "Inspect another photo" }).click();
+  await expect(page.getByText(/No live inspections left today/).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Inspect this photo" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Run it live with Claude" })).toBeDisabled();
+});
+
+test("if the inspection fails, the stored result is still there", async ({ page }) => {
+  await openLive(
+    page,
+    "/",
+    (route) => json(route, { detail: "Used up for today." }, 429),
+    () => visitor(5),
+  );
+  await page.getByRole("button", { name: "Run it live with Claude" }).click();
+  await expect(page.getByText("Used up for today.")).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Stored result from the evaluation" }),
+  ).toBeVisible();
+});
+
+test("live inspection turns on by itself when the backend wakes up", async ({ page }) => {
+  let awake = false;
+  await page.route(`${API}/health`, (route) => (awake ? json(route, HEALTH) : route.abort()));
+  await page.route(`${API}/api/v1/access`, (route) => json(route, visitor(5)));
+  await page.goto("/");
+  await expect(page.getByText("Starting the live backend…").first()).toBeVisible();
+  awake = true;
+  await expect(page.getByText("5 live inspections left today.").first()).toBeVisible();
+});
+
+test("the models are prepared once per session, when a sample is chosen", async ({ page }) => {
+  let signals = 0;
+  const open = () =>
+    openLive(
+      page,
+      "/",
+      (route) => route.abort(),
+      () => visitor(5),
+      () => void signals++,
+    );
+  const choose = (n: number) =>
+    page
+      .getByRole("group", { name: "Sample boards" })
+      .getByRole("button", { name: new RegExp(`^Board ${n},`) })
+      .click();
+  await open();
+  await expect(page.getByText("5 live inspections left today.").first()).toBeVisible();
+  expect(signals, "looking at the page costs nothing").toBe(0);
+  await choose(3);
+  await expect.poll(() => signals).toBe(1);
+  await choose(4);
+  await expect
+    .poll(() => page.evaluate(() => sessionStorage.getItem("vlm-inspection-warmed-up")))
+    .not.toBeNull();
+  await page.unrouteAll();
+  await open(); // the page loads again in the same tab
+  await expect(page.getByText("5 live inspections left today.").first()).toBeVisible();
+  await choose(5);
+  await page.getByText("Upload your own photo").click();
+  expect(signals).toBe(1);
+});
+
+test("visitors see demo data in Operations, and no batch upload", async ({ page }) => {
+  await openLive(
+    page,
+    "/operations",
+    (route) => route.abort(),
+    () => visitor(5),
+  );
+  await expect(page.getByText("Demo data, fictional client.")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Waiting (9)" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Upload a batch" })).toHaveCount(0);
+  await page.goto("/operations/batch");
+  await expect(page.getByText("This needs the administration token")).toBeVisible();
+});
+
+test("a batch goes one board at a time and failed boards can be sent again", async ({ page }) => {
   const sent: string[] = [];
   let open = 0;
-  await startLive(page, isMobile, async (route, path) => {
+  await openLive(page, "/operations/batch", async (route, path) => {
     if (path === "/api/v1/batches") {
       expect(route.request().postDataJSON()).toMatchObject({
         product_line_id: "pcb1",
@@ -93,6 +264,7 @@ test("a batch goes one board at a time and failed boards can be sent again", asy
       });
       return json(route, { id: "batch-1" }, 201);
     }
+    if (path.endsWith("/heatmap")) return json(route, heatmap("1")); // not part of the queue
     if (path.endsWith("/retry")) {
       sent.push("retry");
       return json(
@@ -136,30 +308,19 @@ test("a batch goes one board at a time and failed boards can be sent again", asy
   await expect(page.getByRole("button", { name: /^Send/ })).toHaveCount(0);
 });
 
-test("if the backend stops, the app says so and goes back to the demo", async ({
-  page,
-  isMobile,
-}) => {
-  await startLive(page, isMobile, (route) => route.abort());
-  await page.locator("input[type=file]").setInputFiles(photos("a.png"));
-  await page.getByRole("button", { name: "Inspect 1 board" }).click();
-  await expect(page.getByText("The backend did not respond.")).toBeVisible();
-
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("navigation").getByRole("link", { name: "Review queue" }).click();
+test("with the token, a backend that stops is an error and not demo data", async ({ page }) => {
+  await openLive(page, "/operations", (route) => route.abort());
+  await expect(page.getByText("Live data, fictional client.")).toBeVisible();
   await expect(page.getByText("This could not be loaded")).toBeVisible();
-  await page.getByRole("button", { name: "Go back to demo data" }).click();
-  await expect(page.getByRole("tab", { name: "Waiting (9)" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
 });
 
-test("settings send only valid changes", async ({ page, isMobile }) => {
+test("settings send only valid changes", async ({ page }) => {
   let body: unknown;
-  await startLive(page, isMobile, (route) => {
+  await openLive(page, "/settings", (route) => {
     body = route.request().postDataJSON();
     return json(route, { ...lines[0], mode: "hybrid", updated_at: "2026-12-24T20:00:00Z" });
   });
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
   await page.getByRole("radio", { name: /hybrid/ }).check();
   await page.getByLabel("PatchCore threshold").fill("0.45");
   await page.getByRole("button", { name: "Remove missing" }).click();
@@ -172,57 +333,19 @@ test("settings send only valid changes", async ({ page, isMobile }) => {
   ]);
 });
 
-test("a visitor sees the privacy notice and cannot send more than the limit", async ({
-  page,
-  isMobile,
-}) => {
-  let left = 2;
-  let sent = 0;
-  await startLive(
-    page,
-    isMobile,
-    (route, path) => {
-      if (path === "/api/v1/batches") return json(route, { id: "batch-1" }, 201);
-      sent++;
-      if (sent === 2) {
-        left = 0; // somebody else used the last shared one
-        return json(route, { detail: "Used up for today." }, 429);
-      }
-      left--;
-      return json(route, board({ id: String(sent), source: "visitor" }), 201);
-    },
-    () => visitor(left),
-  );
-  await expect(page.getByText("Do not upload private images")).toBeVisible();
-  await expect(page.getByText(/deleted after 7 days/)).toBeVisible();
-  await expect(page.getByText("You can inspect 2 more boards today.")).toBeVisible();
-
-  await page.locator("input[type=file]").setInputFiles(photos("a.png", "b.png", "c.png"));
-  await expect(page.getByText("1 left out: over today's limit")).toBeVisible();
-  await page.getByRole("button", { name: "Inspect 2 boards" }).click();
-  await expect(page.getByText("Used up for today.")).toBeVisible();
-  await expect(page.getByText("1 of 2 inspected")).toBeVisible();
-
-  await page.getByRole("button", { name: "Inspect other boards" }).click();
-  await expect(page.getByText(/No live inspections left today/)).toBeVisible();
-  await expect(page.locator("input[type=file]")).toHaveCount(0);
-});
-
-test("settings unlock with the administration token", async ({ page, isMobile }) => {
+test("settings unlock with the administration token", async ({ page }) => {
   const authorized = (route: Route) => route.request().headers().authorization === "Bearer good";
-  await startLive(
+  await openLive(
     page,
-    isMobile,
+    "/settings",
     (route) => route.abort(),
     (route) => {
       if (!route.request().headers().authorization) return visitor(5);
       return authorized(route) ? { ...OWNER, visitor_retention_days: 7 } : null;
     },
   );
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("navigation").getByRole("link", { name: "Settings" }).click();
-  await expect(page.getByText("Read only for visitors")).toBeVisible();
-  await expect(page.getByLabel("PatchCore threshold")).toBeDisabled();
+  await expect(page.getByText("For administrators")).toBeVisible();
+  await expect(page.getByLabel("PatchCore threshold")).toHaveCount(0);
 
   await page.getByLabel("Administration token").fill("bad");
   await page.getByRole("button", { name: "Unlock" }).click();
@@ -230,53 +353,8 @@ test("settings unlock with the administration token", async ({ page, isMobile })
   await page.getByLabel("Administration token").fill("good");
   await page.getByRole("button", { name: "Unlock" }).click();
   await expect(page.getByRole("button", { name: "Save changes" })).toBeVisible();
-  await expect(page.getByLabel("PatchCore threshold")).toBeEnabled();
-});
-
-test("live mode turns on by itself when the backend wakes up", async ({ page }) => {
-  let awake = false;
-  await page.route(`${API}/health`, (route) =>
-    awake
-      ? json(route, { status: "ok", version: "t", anomaly_backend: "mock", vlm_backend: "mock" })
-      : route.abort(),
-  );
-  await page.goto("/inspect");
-  await expect(page.getByRole("main").getByText("Activating live mode…")).toBeVisible();
-  awake = true;
-  await expect(page.getByRole("button", { name: "Switch to live" })).toBeVisible();
-});
-
-test("the analysis is prepared once per session, and the screen says it", async ({
-  page,
-  isMobile,
-}) => {
-  let signals = 0;
-  let ready = () => {};
-  const loaded = new Promise<void>((resolve) => (ready = resolve));
-  const start = () =>
-    startLive(
-      page,
-      isMobile,
-      (route) => route.abort(),
-      () => visitor(5),
-      () => {
-        signals++;
-        return loaded;
-      },
-    );
-  await start();
-  const notice = page.getByRole("main").getByText("Preparing the analysis…");
-  await expect(notice).toBeVisible();
-  await expect(page.locator("input[type=file]")).toBeEnabled(); // no need to wait to choose
-  await expect(page.getByText("You can inspect 5 more boards today.")).toBeVisible();
-  ready();
-  await expect(notice).toHaveCount(0);
-
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("radio", { name: "Demo" }).click();
-  await page.getByRole("radio", { name: "Live" }).click();
-  await page.unrouteAll();
-  await start(); // the page loads again in the same tab
-  await expect(page.getByText("You can inspect 5 more boards today.")).toBeVisible();
-  expect(signals).toBe(1);
+  const footer = page.getByRole("contentinfo");
+  await footer.getByRole("button", { name: "Sign out" }).click();
+  await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
+  await expect(footer.getByRole("link", { name: "Admin" })).toBeVisible();
 });

@@ -40,11 +40,11 @@ RESULT_FIELDS = (
 ).split()
 
 
-def to_webp(data: bytes, quality: int) -> tuple[bytes, float]:
+def to_webp(data: bytes, quality: int, side: int = MAX_SIDE) -> tuple[bytes, float]:
     """The reduced image and its scale against the original."""
     image = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
     width = image.width
-    image.thumbnail((MAX_SIDE, MAX_SIDE), Image.Resampling.LANCZOS)
+    image.thumbnail((side, side), Image.Resampling.LANCZOS)
     output = io.BytesIO()
     image.save(output, "WEBP", quality=quality, method=4)
     return output.getvalue(), image.width / width

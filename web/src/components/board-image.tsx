@@ -1,5 +1,6 @@
 "use client";
 
+import { LoaderCircle } from "lucide-react";
 import { Switch } from "radix-ui";
 import { useId, useState } from "react";
 
@@ -12,7 +13,17 @@ const ZOOMS = [1, 2, 3];
  * The photo with PatchCore's heatmap as a layer that can be switched off. The heatmap is only an aid:
  * the caption says so on screen, because it can disagree with the verdict.
  */
-export function BoardImage({ inspection: i }: { inspection: Inspection }) {
+export function BoardImage({
+  inspection: i,
+  generating = false,
+  onRetry,
+}: {
+  inspection: Inspection;
+  /** The heatmap is on its way. */
+  generating?: boolean;
+  /** Set when the heatmap could not be made. */
+  onRetry?: () => void;
+}) {
   const [heatmap, setHeatmap] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -26,7 +37,7 @@ export function BoardImage({ inspection: i }: { inspection: Inspection }) {
   return (
     <figure className="overflow-hidden rounded-md border bg-sheet">
       <div
-        className="max-h-[70vh] overflow-auto bg-[#1c2421]"
+        className="max-h-[60vh] overflow-auto bg-[#1c2421]"
         tabIndex={0}
         role="region"
         aria-label="Board photo. Scroll to move around when it is enlarged."
@@ -34,7 +45,11 @@ export function BoardImage({ inspection: i }: { inspection: Inspection }) {
         {broken ? (
           <p className="p-10 text-center text-white">The photo could not be loaded.</p>
         ) : (
-          <div className="relative mx-auto" style={{ width: `${zoom * 100}%` }}>
+          <div
+            className="relative mx-auto"
+            // Until the photo arrives its place is kept, so the page does not jump.
+            style={{ width: `${zoom * 100}%`, aspectRatio: size ? undefined : "4 / 3" }}
+          >
             {/* eslint-disable-next-line @next/next/no-img-element -- size unknown, and it can come from the API */}
             <img
               src={i.image_url}
@@ -92,14 +107,28 @@ export function BoardImage({ inspection: i }: { inspection: Inspection }) {
                 <Switch.Thumb className="block size-5 translate-x-0.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-[1.375rem]" />
               </Switch.Root>
               <label htmlFor={switchId} className="font-medium">
-                PatchCore heatmap
+                Heatmap
               </label>
             </div>
           ) : (
-            <p className="text-ink-2">
-              {i.review_status === "not_required"
-                ? "No heatmap: only boards sent to review get one."
-                : "No heatmap was produced for this board."}
+            <p role="status" className="flex items-center gap-2 text-ink-2">
+              {generating ? (
+                <>
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                  Generating heatmap…
+                </>
+              ) : onRetry ? (
+                <>
+                  The heatmap could not be made.
+                  <button type="button" onClick={onRetry} className="underline underline-offset-2">
+                    Try again
+                  </button>
+                </>
+              ) : i.heatmap_status === "not_needed" ? (
+                "No heatmap: only flagged boards get one."
+              ) : (
+                "No heatmap for this board."
+              )}
             </p>
           )}
           <div role="group" aria-label="Zoom" className="flex overflow-hidden rounded-md border">
@@ -118,9 +147,8 @@ export function BoardImage({ inspection: i }: { inspection: Inspection }) {
         </div>
         {i.heatmap_url && (
           <p id={noteId} className="mt-2.5 text-ink-2">
-            <strong className="font-medium text-ink">Visual aid only.</strong> It does not change
-            the verdict and can point to the wrong place. An almost empty heatmap does not mean the
-            board is good.
+            <strong className="font-medium text-ink">Visual aid only.</strong> It can point to the
+            wrong place, or to nothing on a bad board. It never changes the verdict.
           </p>
         )}
       </figcaption>

@@ -34,6 +34,14 @@ export const MODEL_NAMES: Record<string, string> = {
   "claude-opus-5-6": "Claude Opus 5.6",
 };
 
+/** The four evaluated modes in plain words. The tables also give the name used in the code. */
+export const MODE_LABELS: Record<string, string> = {
+  patchcore_only: "PatchCore alone",
+  vlm_only: "Claude alone",
+  vlm_fewshot: "Claude with examples",
+  hybrid: "PatchCore, then Claude",
+};
+
 /**
  * Demo boards are named after their file in VisA, whose folder says if the board is good or bad.
  * That would give the answer away to the reviewer, so they get a short code instead.

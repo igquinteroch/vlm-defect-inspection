@@ -49,7 +49,9 @@ export interface paths {
          *     - **In a batch, sending the same board again is safe.** A finished board comes back as it is
          *       with 200 and no new cost; a failed one is tried again. The same `board_ref` with a different
          *       photo is a 409.
-         *     - `defect`, `uncertain` and failed boards go to the review queue and get a heatmap.
+         *     - `defect`, `uncertain` and failed boards go to the review queue. In `hybrid` they already
+         *       have a heatmap. In `vlm_fewshot` the verdict does not wait for it: `heatmap_status` is
+         *       `pending` until `POST /inspections/{id}/heatmap`.
          *     - **In a public demo, without the token**, each board counts towards the daily limits (429). It
          *       is not listed anywhere: keep the `id`, which is the only way to read it. The photo and the
          *       result are deleted after `visitor_retention_days` (see `GET /access`).
@@ -133,12 +135,20 @@ export interface paths {
          * @description Transparent PNG with the photo's proportions. Scale it to the photo and lay it on top.
          *
          *     A visual aid for the operator: red is a strong anomaly and yellow a weak one. An almost empty
-         *     heatmap means PatchCore found nothing unusual, even if the VLM did. 404 for boards that did
-         *     not go to review.
+         *     heatmap means PatchCore found nothing unusual, even if the VLM did. 404 while
+         *     `heatmap_status` is not `ready`.
          */
         get: operations["get_inspection_heatmap"];
         put?: never;
-        post?: never;
+        /**
+         * Make the heatmap
+         * @description Runs PatchCore on the stored photo and answers with the inspection when the heatmap is ready:
+         *     about a second, or more than a minute if the service has just started.
+         *
+         *     It never changes the verdict, calls no external model and does not count towards the daily
+         *     limit. Asking again returns the one that exists. 409 for boards that did not go to review.
+         */
+        post: operations["make_inspection_heatmap"];
         delete?: never;
         options?: never;
         head?: never;
@@ -798,13 +808,19 @@ export interface components {
              */
             image_url: string;
             /**
+             * Heatmap Status
+             * @description `pending`: ask for it with `POST /inspections/{id}/heatmap`. `not_needed`: the board did not go to review.
+             * @enum {string}
+             */
+            heatmap_status: "ready" | "pending" | "not_needed";
+            /**
              * Heatmap Url
              * @description Transparent PNG to lay over the photo, scaled to the same size. Only for boards sent to review. A visual aid from PatchCore: it can disagree with the VLM and never changes the verdict.
              */
             heatmap_url: string | null;
             /**
              * Anomaly Score
-             * @description PatchCore's score. In `vlm_fewshot`, only for boards sent to review.
+             * @description PatchCore's score. In `vlm_fewshot` it comes with the heatmap.
              */
             anomaly_score: number | null;
             /** @description Most anomalous region according to PatchCore, in pixels of the photo. */
@@ -1741,6 +1757,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    make_inspection_heatmap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                inspection_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionOut"];
+                };
+            };
+            /** @description It does not exist. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Not possible in the current state. `detail` says why. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description The heatmap could not be made. The verdict stays the same. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorOut"];
                 };
             };
         };

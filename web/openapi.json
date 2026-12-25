@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "VLM Defect Inspection",
-    "description": "\nVisual inspection of printed circuit boards. Send a photo of a board and get a verdict with the\ndefect's type, location and severity.\n\n**How a board flows**\n\n1. `POST /api/v1/inspections` returns `ok`, `defect` or `uncertain`, or `status: \"failed\"`.\n2. Everything except `ok` goes to the **review queue**, with a heatmap that shows where to look.\n3. An operator records what the board has. That decision becomes the board's final verdict.\n4. History and metrics use the final verdict.\n\n**Conventions**\n\n- Dates are ISO 8601 in UTC. Date filters need a time zone; a `+` in a URL is written `%2B`.\n- Rates and confidences go from 0 to 1. Costs are in US dollars, estimated at list prices.\n- Errors have the form `{\"detail\": \"...\"}`. Validation errors (422) can bring a list in `detail`.\n- `image_url`, `heatmap_url` and `url` are paths on this host.\n- There are no user accounts in v1.\n- **A public demo** (`INSPECTOR_PUBLIC_DEMO`) lets anybody read the demo boards and inspect a few\n  boards a day. Everything else needs `Authorization: Bearer <administration token>`.\n",
+    "description": "\nVisual inspection of printed circuit boards. Send a photo of a board and get a verdict with the\ndefect's type, location and severity.\n\n**How a board flows**\n\n1. `POST /api/v1/inspections` returns `ok`, `defect` or `uncertain`, or `status: \"failed\"`.\n2. Everything except `ok` goes to the **review queue**. `POST /api/v1/inspections/{id}/heatmap`\n   makes a heatmap that shows where to look.\n3. An operator records what the board has. That decision becomes the board's final verdict.\n4. History and metrics use the final verdict.\n\n**Conventions**\n\n- Dates are ISO 8601 in UTC. Date filters need a time zone; a `+` in a URL is written `%2B`.\n- Rates and confidences go from 0 to 1. Costs are in US dollars, estimated at list prices.\n- Errors have the form `{\"detail\": \"...\"}`. Validation errors (422) can bring a list in `detail`.\n- `image_url`, `heatmap_url` and `url` are paths on this host.\n- There are no user accounts in v1.\n- **A public demo** (`INSPECTOR_PUBLIC_DEMO`) lets anybody read the demo boards and inspect a few\n  boards a day. Everything else needs `Authorization: Bearer <administration token>`.\n",
     "license": {
       "name": "MIT",
       "identifier": "MIT"
@@ -38,7 +38,7 @@
           "Inspections"
         ],
         "summary": "Inspect a board",
-        "description": "Runs the inspection and answers with the result, usually in a few seconds.\n\nThe mode, threshold, catalog and references come from the product line.\n\n- **The system can fail and still answer 201**, with `status: \"failed\"` and no verdict. The\n  board goes to the review queue, so it is never passed silently.\n- **In a batch, sending the same board again is safe.** A finished board comes back as it is\n  with 200 and no new cost; a failed one is tried again. The same `board_ref` with a different\n  photo is a 409.\n- `defect`, `uncertain` and failed boards go to the review queue and get a heatmap.\n- **In a public demo, without the token**, each board counts towards the daily limits (429). It\n  is not listed anywhere: keep the `id`, which is the only way to read it. The photo and the\n  result are deleted after `visitor_retention_days` (see `GET /access`).",
+        "description": "Runs the inspection and answers with the result, usually in a few seconds.\n\nThe mode, threshold, catalog and references come from the product line.\n\n- **The system can fail and still answer 201**, with `status: \"failed\"` and no verdict. The\n  board goes to the review queue, so it is never passed silently.\n- **In a batch, sending the same board again is safe.** A finished board comes back as it is\n  with 200 and no new cost; a failed one is tried again. The same `board_ref` with a different\n  photo is a 409.\n- `defect`, `uncertain` and failed boards go to the review queue. In `hybrid` they already\n  have a heatmap. In `vlm_fewshot` the verdict does not wait for it: `heatmap_status` is\n  `pending` until `POST /inspections/{id}/heatmap`.\n- **In a public demo, without the token**, each board counts towards the daily limits (429). It\n  is not listed anywhere: keep the `id`, which is the only way to read it. The photo and the\n  result are deleted after `visitor_retention_days` (see `GET /access`).",
         "operationId": "create_inspection",
         "security": [
           {
@@ -749,7 +749,7 @@
           "Inspections"
         ],
         "summary": "Download the heatmap",
-        "description": "Transparent PNG with the photo's proportions. Scale it to the photo and lay it on top.\n\nA visual aid for the operator: red is a strong anomaly and yellow a weak one. An almost empty\nheatmap means PatchCore found nothing unusual, even if the VLM did. 404 for boards that did\nnot go to review.",
+        "description": "Transparent PNG with the photo's proportions. Scale it to the photo and lay it on top.\n\nA visual aid for the operator: red is a strong anomaly and yellow a weak one. An almost empty\nheatmap means PatchCore found nothing unusual, even if the VLM did. 404 while\n`heatmap_status` is not `ready`.",
         "operationId": "get_inspection_heatmap",
         "parameters": [
           {
@@ -772,6 +772,78 @@
           },
           "404": {
             "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Inspections"
+        ],
+        "summary": "Make the heatmap",
+        "description": "Runs PatchCore on the stored photo and answers with the inspection when the heatmap is ready:\nabout a second, or more than a minute if the service has just started.\n\nIt never changes the verdict, calls no external model and does not count towards the daily\nlimit. Asking again returns the one that exists. 409 for boards that did not go to review.",
+        "operationId": "make_inspection_heatmap",
+        "parameters": [
+          {
+            "name": "inspection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Inspection Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "It does not exist.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not possible in the current state. `detail` says why.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorOut"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The heatmap could not be made. The verdict stays the same.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2884,6 +2956,16 @@
             "title": "Image Url",
             "description": "Path of the photo, relative to the API host."
           },
+          "heatmap_status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "pending",
+              "not_needed"
+            ],
+            "title": "Heatmap Status",
+            "description": "`pending`: ask for it with `POST /inspections/{id}/heatmap`. `not_needed`: the board did not go to review."
+          },
           "heatmap_url": {
             "anyOf": [
               {
@@ -2906,7 +2988,7 @@
               }
             ],
             "title": "Anomaly Score",
-            "description": "PatchCore's score. In `vlm_fewshot`, only for boards sent to review."
+            "description": "PatchCore's score. In `vlm_fewshot` it comes with the heatmap."
           },
           "bbox": {
             "anyOf": [
@@ -2969,6 +3051,7 @@
           "final_verdict",
           "final_defect_type",
           "image_url",
+          "heatmap_status",
           "heatmap_url",
           "anomaly_score",
           "bbox",

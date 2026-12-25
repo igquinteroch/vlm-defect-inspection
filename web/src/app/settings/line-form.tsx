@@ -25,11 +25,9 @@ type Row = { key: number; id: string; description: string };
 
 export function LineForm({
   line,
-  readOnly,
   onSaved,
 }: {
   line: ProductLine;
-  readOnly: boolean;
   onSaved: (line: ProductLine) => void;
 }) {
   const id = useId();
@@ -59,7 +57,7 @@ export function LineForm({
 
   return (
     <form onSubmit={save}>
-      <fieldset disabled={readOnly || state.saving} className="min-w-0 space-y-6">
+      <fieldset disabled={state.saving} className="min-w-0 space-y-6">
         <legend className="sr-only">Configuration of {line.name}</legend>
         <Sheet
           title="Inspection mode"
@@ -122,7 +120,7 @@ export function LineForm({
             {types.map((t, i) => (
               <li
                 key={t.key}
-                className={`grid gap-2 py-3 first:pt-0 last:pb-0 sm:gap-3 ${readOnly ? "sm:grid-cols-[10rem_minmax(0,1fr)]" : "sm:grid-cols-[10rem_minmax(0,1fr)_auto]"}`}
+                className={`grid gap-2 py-3 first:pt-0 last:pb-0 sm:gap-3 sm:grid-cols-[10rem_minmax(0,1fr)_auto]`}
               >
                 <input
                   aria-label={`Id of defect type ${i + 1}`}
@@ -143,42 +141,36 @@ export function LineForm({
                   onChange={(e) => edit(t.key, { description: e.target.value })}
                   className={`${inputClass} disabled:resize-none`}
                 />
-                {!readOnly && (
-                  <button
-                    type="button"
-                    aria-label={`Remove ${t.id || "this defect type"}`}
-                    onClick={() => setTypes((all) => all.filter((x) => x.key !== t.key))}
-                    className="grid size-11 place-items-center rounded-md text-defect hover:bg-defect-bg"
-                  >
-                    <Trash2 className="size-4" aria-hidden="true" />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  aria-label={`Remove ${t.id || "this defect type"}`}
+                  onClick={() => setTypes((all) => all.filter((x) => x.key !== t.key))}
+                  className="grid size-11 place-items-center rounded-md text-defect hover:bg-defect-bg"
+                >
+                  <Trash2 className="size-4" aria-hidden="true" />
+                </button>
               </li>
             ))}
           </ul>
-          {!readOnly && (
-            <Button
-              variant="secondary"
-              className="mt-4"
-              onClick={() =>
-                setTypes((all) => [
-                  ...all,
-                  { key: Math.max(-1, ...all.map((t) => t.key)) + 1, id: "", description: "" },
-                ])
-              }
-            >
-              <Plus className="size-4" aria-hidden="true" />
-              Add a defect type
-            </Button>
-          )}
+          <Button
+            variant="secondary"
+            className="mt-4"
+            onClick={() =>
+              setTypes((all) => [
+                ...all,
+                { key: Math.max(-1, ...all.map((t) => t.key)) + 1, id: "", description: "" },
+              ])
+            }
+          >
+            <Plus className="size-4" aria-hidden="true" />
+            Add a defect type
+          </Button>
         </Sheet>
 
-        {!readOnly && (
-          <div className="space-y-3">
-            {state.error && <Notice tone="error" title={state.error} />}
-            <Button type="submit">{state.saving ? "Saving…" : "Save changes"}</Button>
-          </div>
-        )}
+        <div className="space-y-3">
+          {state.error && <Notice tone="error" title={state.error} />}
+          <Button type="submit">{state.saving ? "Saving…" : "Save changes"}</Button>
+        </div>
       </fieldset>
     </form>
   );

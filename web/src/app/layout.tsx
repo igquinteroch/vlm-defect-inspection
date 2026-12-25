@@ -14,7 +14,7 @@ import { DataModeProvider } from "@/lib/data-mode";
 export const metadata: Metadata = {
   title: { default: "VLM Defect Inspection", template: "%s · VLM Defect Inspection" },
   description:
-    "Visual quality inspection for circuit boards: a vision-language model reports the defect and an operator decides. Demo with public data and a fictional client.",
+    "Claude inspects a circuit board photo and tells you what is wrong and where. Try it with sample boards. Portfolio demo with public data and a fictional client.",
 };
 
 export const viewport: Viewport = { themeColor: "#0e3b2c" };

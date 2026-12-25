@@ -92,7 +92,7 @@ Know this before relying on it:
 
 - It counts list prices, **before the free tier**. The 25 free hours are about $5 of list price, so a $5 cap would
   pause the service in a month that costs nothing. That is why it is $10.
-- When it is reached, the API answers with 5xx errors and the web app stays in demo mode. It resets on the first day
+- When it is reached, the API answers with 5xx errors and the web app keeps its stored results. It resets on the first day
   of the next month, and can be lifted by hand.
 - It is not immediate, so the bill can go somewhat over the amount.
 - An alert cannot be turned into a cap: they are two budgets.
@@ -110,7 +110,7 @@ administrator of the billing account. If the option is not there:
      --display-name "Portfolio: early alert" --budget-amount 1USD --threshold-rule percent=1.0
    ```
 3. **When an alert arrives, close the API.** Requests are then refused before they reach the container, and the web
-   app goes on in demo mode:
+   app goes on with its stored results:
    ```bash
    gcloud run services remove-iam-policy-binding inspector --region us-central1 \
      --member allUsers --role roles/run.invoker
@@ -198,7 +198,7 @@ gcloud secrets versions access latest --secret anthropic-api-key | cut -c1-7
 gcloud secrets versions access latest --secret admin-token | wc -c
 ```
 
-To see the administration token, for the web app's Settings and Review screens:
+To see the administration token, for the web app's Admin link (Settings, live data in Operations, batch upload):
 
 ```bash
 gcloud secrets versions access latest --secret admin-token
@@ -300,8 +300,9 @@ Run the last workflow on `main` again from the **Actions** tab, so the API gets 
 ## 14. Final check
 
 1. `bash deploy/smoke.sh "$API_URL"`.
-2. Open the site. It starts in demo mode and says that live mode is being activated, then lets you choose it.
-3. In **Live**, inspect one board. This is the only step that costs money, about $0.01.
+2. Open the site. The first sample shows its stored result. Under it, "Starting the live backend…" changes to the number
+   of inspections left.
+3. Press **Run it live with Claude** on one sample. The verdict comes first and the heatmap follows. This is the only step that costs money, about $0.01.
 4. **Check that the limit cannot be avoided with a forged header.** Both answers must have the same `remaining_today`,
    one less than the daily limit, because you have just used one:
    ```bash
@@ -311,7 +312,7 @@ Run the last workflow on `main` again from the **Actions** tab, so the API gets 
    If the second one shows the full limit, `INSPECTOR_TRUSTED_PROXIES` in `deploy/env.yaml` is wrong.
    If both show the full limit, the browser used IPv6 and `curl` IPv4, or the other way round: they are two addresses.
    Try with `curl -4` and `curl -6`.
-5. In Settings, unlock with the administration token.
+5. Open **Admin** in the footer and unlock Settings with the administration token.
 6. Measure the real start and memory: wait 20 minutes without visits, load the site, and look at **Cloud Run →
    inspector → Metrics** (container startup latency, memory utilization).
 
@@ -354,9 +355,9 @@ gcloud secrets versions destroy <OLD_VERSION> --secret admin-token
 | The migration job fails | The connection string: it has `-pooler`, or lost characters when it was pasted. The job's logs say which |
 | `allUsers` cannot be added | The project belongs to an organization that forbids public services |
 | The container is killed, "memory limit exceeded" | Raise `--memory` in `ci.yml`. With 2 vCPU the maximum is 8 GiB |
-| The site never leaves demo mode | `NEXT_PUBLIC_API_URL` or `WEB_ORIGIN` is wrong. The browser's console shows a CORS error in the second case |
+| Live inspection is always off | `NEXT_PUBLIC_API_URL` or `WEB_ORIGIN` is wrong. The browser's console shows a CORS error in the second case |
 | Inspections fail with "You have reached your specified API usage limits" | The organization's monthly limit at Anthropic. If the message says "workspace", it is the workspace's. Visitors see a general message; the log has this one |
-| Live shows no product lines | Step 11 is missing |
+| Settings show no product lines | Step 11 is missing |
 
 ## Another project
 

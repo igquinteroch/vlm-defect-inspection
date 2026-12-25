@@ -2,8 +2,6 @@
 
 import type { ReactNode } from "react";
 
-import { useDataMode } from "@/lib/data-mode";
-
 import { Button, Notice } from "./ui";
 
 /** Loading and error states shared by every screen that reads data. */
@@ -14,7 +12,6 @@ export function QueryState<T>({
   query: { data?: T; error?: string; loading: boolean; reload: () => void };
   children: (data: T) => ReactNode;
 }) {
-  const { mode, setMode } = useDataMode();
   if (query.error && !query.loading) {
     return (
       <Notice tone="error" title="This could not be loaded">
@@ -23,11 +20,6 @@ export function QueryState<T>({
           <Button variant="secondary" onClick={query.reload}>
             Try again
           </Button>
-          {mode === "live" && (
-            <Button variant="secondary" onClick={() => setMode("demo")}>
-              Go back to demo data
-            </Button>
-          )}
         </div>
       </Notice>
     );

@@ -1,6 +1,6 @@
 # Attribution
 
-The photos in `boards/` and `references/` come from the **VisA** dataset (`pcb1`-`pcb4`), by Amazon.
+The photos in `boards/` and `references/`, and those in `../samples/`, come from the **VisA** dataset (`pcb1`-`pcb4`), by Amazon.
 
 - **Dataset:** <https://github.com/amazon-science/spot-diff>
 - **Paper:** Zou, Y., Jeong, J., Pemula, L., Zhang, D., & Dabeer, O. (2022). *SPot-the-Difference
@@ -12,6 +12,8 @@ The photos in `boards/` and `references/` come from the **VisA** dataset (`pcb1`
 
 - Photos reduced to 960 px on their longest side and converted to WebP, with some quality loss.
 - Renamed: file names are the inspection ids of this project.
+- In `../samples/`, the `.jpg` files are the original photos, unchanged except for their names. The `.webp` files are
+  reduced copies (960 and 320 px).
 
 Files ending in `-heatmap.webp` are not part of VisA. This project generated them from the photos with
 its PatchCore models.

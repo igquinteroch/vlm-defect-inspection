@@ -11,9 +11,6 @@ class MockDetector:
     Not a real model.
     """
 
-    def preload(self, category: str) -> None:
-        pass
-
     def preload_all(self) -> None:
         pass
 

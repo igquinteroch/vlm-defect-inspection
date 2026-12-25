@@ -1,5 +1,6 @@
 import csv
 import io
+import logging
 import uuid
 from collections.abc import Iterator
 from typing import Annotated
@@ -29,10 +30,12 @@ from inspector.db.models import Inspection, InspectionStatus
 from inspector.db.session import get_sessions
 from inspector.images import content_type_of
 from inspector.schemas import Verdict
-from inspector.services.errors import NotFound
+from inspector.services.errors import Conflict, NotFound
 from inspector.services.filters import InspectionFilters, ReviewStatus
 from inspector.services.inspections import add_review, get_inspection
 from inspector.services.visitors import delete_expired
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/inspections", tags=["Inspections"])
 reviews = APIRouter(tags=["Review"])
@@ -114,7 +117,9 @@ def create_inspection(
     - **In a batch, sending the same board again is safe.** A finished board comes back as it is
       with 200 and no new cost; a failed one is tried again. The same `board_ref` with a different
       photo is a 409.
-    - `defect`, `uncertain` and failed boards go to the review queue and get a heatmap.
+    - `defect`, `uncertain` and failed boards go to the review queue. In `hybrid` they already
+      have a heatmap. In `vlm_fewshot` the verdict does not wait for it: `heatmap_status` is
+      `pending` until `POST /inspections/{id}/heatmap`.
     - **In a public demo, without the token**, each board counts towards the daily limits (429). It
       is not listed anywhere: keep the `id`, which is the only way to read it. The photo and the
       result are deleted after `visitor_retention_days` (see `GET /access`).
@@ -240,13 +245,36 @@ def get_inspection_heatmap(
     """Transparent PNG with the photo's proportions. Scale it to the photo and lay it on top.
 
     A visual aid for the operator: red is a strong anomaly and yellow a weak one. An almost empty
-    heatmap means PatchCore found nothing unusual, even if the VLM did. 404 for boards that did
-    not go to review.
+    heatmap means PatchCore found nothing unusual, even if the VLM did. 404 while
+    `heatmap_status` is not `ready`.
     """
     key = get_inspection(session, inspection_id).heatmap_key
     if key is None:
         raise NotFound("This inspection has no heatmap.")
     return Response(storage.get(key), media_type="image/png")
+
+
+@router.post(
+    "/{inspection_id}/heatmap",
+    summary="Make the heatmap",
+    responses=errors(404, 409, 503),
+)
+def make_inspection_heatmap(
+    inspection_id: uuid.UUID, session: SessionDep, inspector: InspectorDep
+) -> InspectionOut:
+    """Runs PatchCore on the stored photo and answers with the inspection when the heatmap is ready:
+    about a second, or more than a minute if the service has just started.
+
+    It never changes the verdict, calls no external model and does not count towards the daily
+    limit. Asking again returns the one that exists. 409 for boards that did not go to review.
+    """
+    try:
+        return InspectionOut.of(inspector.make_heatmap(session, inspection_id))
+    except (Conflict, NotFound):
+        raise
+    except Exception as exc:
+        logger.exception("No heatmap for inspection %s", inspection_id)
+        raise HTTPException(503, "The heatmap could not be made.") from exc
 
 
 @router.post(

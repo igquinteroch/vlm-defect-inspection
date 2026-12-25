@@ -31,7 +31,7 @@ from inspector.lines import LineConfig, with_other
 from inspector.pipeline import Detection, InspectionPipeline
 from inspector.schemas import InspectionReport, Mode, Verdict
 from inspector.services.errors import Conflict, NotFound
-from inspector.services.filters import is_processing
+from inspector.services.filters import effective_status, is_processing
 from inspector.services.visitors import Visitor, count_inspection
 from inspector.services.warmup import WarmUp
 from inspector.storage import ImageStorage
@@ -58,6 +58,7 @@ class BoardInspector:
         # Keys are never reused, so a cached reference cannot be out of date.
         self._reference = lru_cache(maxsize=16)(self._load_reference)
         self.warmup = WarmUp(self._load_models)
+        self._heatmaps = threading.Lock()
 
     # --- entry points ---------------------------------------------------------------------
 
@@ -198,8 +199,6 @@ class BoardInspector:
                 self.detector, self.vlm_for(inspection.vlm_model), self.settings
             )
             mode = Mode(inspection.mode)
-            if mode == Mode.VLM_FEWSHOT:
-                self._preload(config.id)
             if mode == Mode.HYBRID:
                 detection = pipeline.detect(image, config.id, keep_map=True)
             report = pipeline.run(image, config.id, mode, detection, config)
@@ -212,39 +211,44 @@ class BoardInspector:
         else:
             _apply(inspection, report)
         session.commit()
-        if inspection.needs_review:
-            self._add_heatmap(inspection, image, detection)
+        # Only `hybrid` already has the anomaly map here. The other modes answer with the verdict,
+        # and the heatmap has its own request (docs/decisions.md #38).
+        if detection is not None and inspection.needs_review:
+            try:
+                self._save_heatmap(inspection, detection)
+                session.commit()
+            except Exception:  # it can be asked for again, and the verdict does not depend on it
+                session.rollback()
+                logger.exception("No heatmap for inspection %s", inspection.id)
+
+    def make_heatmap(self, session: Session, inspection_id: uuid.UUID) -> Inspection:
+        """Make the heatmap of a board in review, unless it already has one."""
+        inspection = get_inspection(session, inspection_id)
+        if inspection.heatmap_key:
+            return inspection
+        if effective_status(inspection) == InspectionStatus.PROCESSING:
+            raise Conflict("This board is being inspected right now.")
+        if not inspection.needs_review:
+            raise Conflict("Only boards sent to review get a heatmap.")
+        with self._heatmaps:  # one at a time: a second request finds it done
+            session.refresh(inspection)
+            if inspection.heatmap_key:
+                return inspection
+            line_id, image_key = inspection.product_line_id, inspection.image_key
+            session.commit()  # gives the connection back: loading the model can take a minute
+            image = read_photo(self.storage.get(image_key)).image
+            pipeline = InspectionPipeline(self.detector, None, self.settings)
+            self._save_heatmap(inspection, pipeline.detect(image, line_id, keep_map=True))
             session.commit()
+        return inspection
 
     def _load_models(self) -> None:
         self.vlm_for(self.settings.vlm_model)  # imports its client; calls nothing
         self.detector.preload_all()
 
-    def _preload(self, category: str) -> None:
-        """Loads PatchCore while the VLM answers, in case the board needs a heatmap. The API starts
-        without it: importing torch would make everybody wait for a cold start."""
-
-        def load() -> None:
-            try:
-                self.detector.preload(category)
-            except Exception:  # the heatmap will fail too, and that one is reported
-                logger.warning("Could not preload the anomaly model of %s", category)
-
-        threading.Thread(target=load, daemon=True).start()
-
-    def _add_heatmap(
-        self, inspection: Inspection, image: Image.Image, detection: Detection | None
-    ) -> None:
-        """A visual aid only. Without it the board still goes to review."""
-        try:
-            if detection is None:
-                pipeline = InspectionPipeline(self.detector, None, self.settings)
-                detection = pipeline.detect(image, inspection.product_line_id, keep_map=True)
-            key = f"{inspection.image_key.rsplit('/', 1)[0]}/heatmap.png"
-            self.storage.put(key, render_heatmap(detection.anomaly_map), "image/png")
-        except Exception:
-            logger.exception("No heatmap for inspection %s", inspection.id)
-            return
+    def _save_heatmap(self, inspection: Inspection, detection: Detection) -> None:
+        key = f"{inspection.image_key.rsplit('/', 1)[0]}/heatmap.png"
+        self.storage.put(key, render_heatmap(detection.anomaly_map), "image/png")
         inspection.heatmap_key = key
         inspection.anomaly_score = detection.score
         inspection.bbox = detection.bbox.model_dump() if detection.bbox else None

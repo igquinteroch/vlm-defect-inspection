@@ -23,7 +23,8 @@ defect's type, location and severity.
 **How a board flows**
 
 1. `POST /api/v1/inspections` returns `ok`, `defect` or `uncertain`, or `status: "failed"`.
-2. Everything except `ok` goes to the **review queue**, with a heatmap that shows where to look.
+2. Everything except `ok` goes to the **review queue**. `POST /api/v1/inspections/{id}/heatmap`
+   makes a heatmap that shows where to look.
 3. An operator records what the board has. That decision becomes the board's final verdict.
 4. History and metrics use the final verdict.
 

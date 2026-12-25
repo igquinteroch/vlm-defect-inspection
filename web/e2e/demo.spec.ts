@@ -3,14 +3,23 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
-const SCREENS = ["/", "/inspect", "/review", "/dashboard", "/results", "/settings"];
+const SCREENS = ["/", "/operations", "/operations/dashboard", "/evaluation", "/settings"];
 
 const loaded = (page: Page) => expect(page.getByText("Loading…")).toHaveCount(0);
+const sample = (page: Page, number: number) =>
+  page
+    .getByRole("group", { name: "Sample boards" })
+    .getByRole("button", { name: new RegExp(`^Board ${number},`) });
 
 async function openFirstPending(page: Page) {
-  await page.goto("/review");
+  await page.goto("/operations");
   await page.getByRole("tabpanel").getByRole("link").first().click();
   await expect(page.getByRole("heading", { name: "Your decision" })).toBeVisible();
+}
+
+async function violations(page: Page) {
+  const found = (await new AxeBuilder({ page }).analyze()).violations;
+  return found.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`);
 }
 
 test.describe("every screen", () => {
@@ -20,75 +29,104 @@ test.describe("every screen", () => {
       page.on("pageerror", (e) => errors.push(e.message));
       await page.goto(path);
       await loaded(page);
-      await expect(
-        page.getByText("Demo data from the VisA evaluation, fictional client."),
-      ).toBeVisible();
-      await expect(
-        page.getByRole("contentinfo").getByRole("link", { name: "CC BY 4.0" }),
-      ).toBeVisible();
+      const footer = page.getByRole("contentinfo");
+      await expect(footer.getByText(/fictional client/)).toBeVisible();
+      await expect(footer.getByRole("link", { name: "CC BY 4.0" })).toBeVisible();
 
       const width = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
       expect(width[0], "nothing is wider than the screen").toBeLessThanOrEqual(width[1]!);
+      expect(await violations(page)).toEqual([]);
 
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`)).toEqual(
-        [],
+      // What is folded has to be right too.
+      await page.evaluate(() =>
+        document.querySelectorAll("details").forEach((d) => (d.open = true)),
       );
+      const open = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+      expect(open[0], "nor when everything is open").toBeLessThanOrEqual(open[1]!);
+      expect(await violations(page)).toEqual([]);
       expect(errors).toEqual([]);
     });
   }
 
   test("a board in review is accessible too", async ({ page }) => {
     await openFirstPending(page);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations.map((v) => v.id)).toEqual([]);
+    expect(await violations(page)).toEqual([]);
   });
 });
 
-test("overview leads to the demo, the code and the models", async ({ page }) => {
-  await page.goto("/");
-  const main = page.getByRole("main");
-  await expect(main.getByText("Client (fictional)", { exact: true })).toBeVisible();
-  await expect(main.getByRole("link", { name: "Source code on GitHub" })).toHaveAttribute(
-    "href",
-    "https://github.com/igquinteroch/vlm-defect-inspection",
-  );
-  await expect(main.getByRole("link", { name: /Hugging Face/ })).toHaveAttribute(
-    "href",
-    "https://huggingface.co/igquinteroch/patchcore-visa-pcb",
-  );
-  await main.getByRole("link", { name: "Try the demo" }).click();
-  await expect(page).toHaveURL(/\/inspect$/);
-});
-
-test("inspect shows stored results and says why live is off", async ({ page }) => {
-  await page.clock.install();
-  await page.goto("/inspect");
-  // At first it is only starting, which is what a backend that was asleep looks like.
-  const main = page.getByRole("main");
-  await expect(main.getByText("Activating live mode…")).toBeVisible();
-  await expect(page.getByText("Live inspection is off")).toHaveCount(0);
-  for (let i = 0; i < 40; i++) await page.clock.runFor(3_000);
-  await expect(page.getByText("Live inspection is off")).toBeVisible();
-  await expect(page.getByText(/backend is not responding/)).toBeVisible();
-  await expect(page.locator("input[type=file]")).toHaveCount(0);
-
-  await page.getByRole("radio", { name: "PCB4" }).click();
-  await page.getByRole("button", { name: /OK$/ }).first().click();
-  const result = page.getByRole("region", { name: /^Result of board/ });
-  await expect(result.getByText("PCB4")).toBeVisible();
-  await expect(result.getByText(/only boards sent to review get one/)).toBeVisible();
-  await expect(result.getByText(/^\$0\.\d{4}$/)).toBeVisible();
-});
-
-test("the heatmap is a layer that can be hidden and never changes the verdict", async ({
+test("the first screen already shows a result, and the gallery changes it in place", async ({
   page,
 }) => {
+  await page.goto("/");
+  const result = page.getByRole("region", { name: "Stored result from the evaluation" });
+  await expect(sample(page, 1)).toHaveAttribute("aria-pressed", "true");
+  await expect(result.getByText("Defect", { exact: true })).toBeVisible();
+  await expect(result.getByText("Bent", { exact: true })).toBeVisible();
+  await expect(result.getByText("Correct", { exact: true })).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Heatmap over the photo/ })).toBeVisible();
+
+  const cost = page.getByText(/^\$0\.\d{4}$/);
+  await expect(cost).toBeHidden();
+  await page.getByText("Technical details").click();
+  await expect(cost).toBeVisible();
+
+  const outcomes: string[] = [];
+  for (let n = 1; n <= 12; n++) {
+    await sample(page, n).click();
+    await expect(sample(page, n)).toHaveAttribute("aria-pressed", "true");
+    const label = result.getByText(
+      /^(Correct|Right to flag it, wrong type|False alarm|Missed defect)$/,
+    );
+    outcomes.push((await label.textContent())!);
+  }
+  await expect(page).toHaveURL(/\/$/);
+  expect(outcomes.filter((o) => o === "Correct")).toHaveLength(9);
+  expect(new Set(outcomes).size).toBe(4);
+  await page.getByRole("link", { name: "See the real numbers" }).click();
+  await expect(page).toHaveURL(/\/evaluation$/);
+});
+
+test("the gallery does not say which boards are defective", async ({ page }) => {
+  await page.goto("/");
+  const names = await page
+    .getByRole("group", { name: "Sample boards" })
+    .getByRole("button")
+    .evaluateAll((all) => all.map((b) => b.getAttribute("aria-label")! + b.textContent));
+  expect(names).toHaveLength(12);
+  expect(names.join(" ")).not.toMatch(/bent|melt|missing|scratch|burnt|good|defect/i);
+});
+
+test("without a backend, live inspection says it is off and the samples still work", async ({
+  page,
+}) => {
+  await page.clock.install();
+  await page.goto("/");
+  // At first it is only starting, which is what a backend that was asleep looks like.
+  await expect(page.getByText("Starting the live backend…").first()).toBeVisible();
+  for (let i = 0; i < 40; i++) await page.clock.runFor(3_000);
+  await expect(page.getByText("Live inspection is off right now.").first()).toBeVisible();
+  await expect(page.getByRole("button", { name: "Run it live with Claude" })).toBeDisabled();
+  await sample(page, 2).click();
+  await expect(page.getByText("No heatmap: only flagged boards get one.")).toBeVisible();
+});
+
+test("the sample photos can be downloaded with their labels", async ({ page }) => {
+  await page.goto("/");
+  const download = page.waitForEvent("download");
+  await page.getByRole("link", { name: "Download the photos" }).click();
+  const zip = readFileSync(await (await download).path());
+  expect(zip.subarray(0, 4).toString("latin1")).toBe("PK\u0003\u0004");
+  expect(zip.readUInt16LE(zip.length - 12)).toBe(14); // 12 photos, the labels and the license
+  expect(zip.includes("CC BY 4.0")).toBe(true);
+  expect(zip.includes("board-01-pcb1.jpg,pcb1,bent")).toBe(true);
+});
+
+test("the heatmap is a layer that can be hidden", async ({ page }) => {
   await openFirstPending(page);
   const layer = page.getByRole("img", { name: /^Heatmap over the photo/ });
   await expect(layer).toBeVisible();
   await expect(page.getByText("Visual aid only.")).toBeVisible();
-  await page.getByRole("switch", { name: "PatchCore heatmap" }).click();
+  await page.getByRole("switch", { name: "Heatmap" }).click();
   await expect(layer).toHaveCount(0);
 });
 
@@ -105,7 +143,7 @@ test("an operator decision is kept in the browser and can be undone", async ({ p
   await expect(decision.getByText("Seen under the lamp")).toBeVisible();
   await expect(decision.getByRole("link", { name: "Next board" })).toBeVisible();
 
-  await page.goto("/review");
+  await page.goto("/operations");
   await expect(page.getByRole("tab", { name: "Waiting (8)" })).toBeVisible();
   await page.getByRole("tab", { name: "Reviewed (59)" }).click();
   await page.getByRole("button", { name: "Undo my decisions" }).click();
@@ -113,7 +151,7 @@ test("an operator decision is kept in the browser and can be undone", async ({ p
 });
 
 test("the queue goes from oldest to newest", async ({ page }) => {
-  await page.goto("/review");
+  await page.goto("/operations");
   await loaded(page);
   const text = await page
     .getByRole("tabpanel")
@@ -125,10 +163,11 @@ test("the queue goes from oldest to newest", async ({ page }) => {
 });
 
 test("the dashboard filters by line and exports the same boards", async ({ page }) => {
-  await page.goto("/dashboard");
-  await expect(page.getByText("312", { exact: true })).toBeVisible();
+  await page.goto("/operations/dashboard");
+  await expect(page.getByRole("definition").filter({ hasText: /^312$/ })).toBeVisible();
+  await page.getByText("All the numbers").click();
   await expect(page.getByText("Flags confirmed by operator")).toBeVisible();
-  await expect(page.getByText(/^Average of this demo sample/)).toBeVisible();
+  await expect(page.getByText(/average of this demo sample/)).toBeVisible();
   await page.getByRole("radio", { name: "PCB2" }).click();
   await expect(page.getByRole("definition").filter({ hasText: /^80$/ })).toBeVisible();
 
@@ -144,11 +183,13 @@ test("the dashboard filters by line and exports the same boards", async ({ page 
   await expect(page.getByRole("img", { name: /^Cost per board by week/ })).toBeVisible();
 });
 
-test("results match the published evaluation", async ({ page }) => {
-  await page.goto("/results");
-  const row = page
-    .getByRole("region", { name: "Results by mode" })
-    .getByRole("row", { name: /vlm_fewshot/ });
+test("the evaluation shows the conclusions first and keeps every table", async ({ page }) => {
+  await page.goto("/evaluation");
+  await expect(page.getByRole("region", { name: "Conclusions" })).toContainText("279 of 280");
+  const table = page.getByRole("region", { name: "Results by mode" });
+  await expect(table).toBeHidden();
+  await page.getByText("Results by mode", { exact: true }).click();
+  const row = table.getByRole("row", { name: /vlm_fewshot/ });
   await expect(row).toContainText("99.6%");
   await expect(row).toContainText("12.1%");
   await expect(row).toContainText("$0.0078");
@@ -158,18 +199,27 @@ test("results match the published evaluation", async ({ page }) => {
   );
 });
 
-test("settings are read only", async ({ page }) => {
-  await page.goto("/settings");
-  await expect(page.getByText("Read only in the demo")).toBeVisible();
-  await expect(page.getByLabel("PatchCore threshold")).toBeDisabled();
+test("the menu has three places and settings is not one of them", async ({ page }) => {
+  await page.goto("/");
+  const menu = page.getByRole("navigation", { name: "Main" });
+  await expect(menu.getByRole("link")).toHaveText(["Try it", "Operations", "How it was evaluated"]);
+  await menu.getByRole("link", { name: "Operations" }).click();
+  await expect(page).toHaveURL(/\/operations$/);
+  await page.getByRole("link", { name: "Dashboard" }).click();
+  await expect(page).toHaveURL(/\/operations\/dashboard$/);
+  await page.getByRole("contentinfo").getByRole("link", { name: "Admin" }).click();
+  await expect(page).toHaveURL(/\/settings$/);
   await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
-  await expect(page.getByRole("img", { name: /reference 1/ })).toBeVisible();
 });
 
-test("the menu works on every size", async ({ page, isMobile }) => {
-  await page.goto("/");
-  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
-  await page.getByRole("navigation").getByRole("link", { name: "Dashboard" }).click();
-  await expect(page).toHaveURL(/\/dashboard$/);
-  await expect(page.getByRole("dialog")).toHaveCount(0);
+test("the old addresses still work", async ({ page }) => {
+  for (const [from, to] of [
+    ["/inspect", "/"],
+    ["/review", "/operations"],
+    ["/dashboard", "/operations/dashboard"],
+    ["/results", "/evaluation"],
+  ]) {
+    await page.goto(from!);
+    expect(new URL(page.url()).pathname).toBe(to);
+  }
 });

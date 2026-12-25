@@ -237,13 +237,17 @@ class InspectionOut(BaseModel):
     final_defect_type: str | None
 
     image_url: str = Field(description="Path of the photo, relative to the API host.")
+    heatmap_status: Literal["ready", "pending", "not_needed"] = Field(
+        description="`pending`: ask for it with `POST /inspections/{id}/heatmap`. `not_needed`: "
+        "the board did not go to review."
+    )
     heatmap_url: str | None = Field(
         description="Transparent PNG to lay over the photo, scaled to the same size. Only for "
         "boards sent to review. A visual aid from PatchCore: it can disagree with the VLM and "
         "never changes the verdict."
     )
     anomaly_score: float | None = Field(
-        description="PatchCore's score. In `vlm_fewshot`, only for boards sent to review."
+        description="PatchCore's score. In `vlm_fewshot` it comes with the heatmap."
     )
     bbox: BBox | None = Field(
         description="Most anomalous region according to PatchCore, in pixels of the photo."
@@ -297,6 +301,11 @@ class InspectionOut(BaseModel):
             final_verdict=decision.verdict if decision else i.verdict,
             final_defect_type=decision.defect_type if decision else i.defect_type,
             image_url=f"{base}/image",
+            heatmap_status="ready"
+            if i.heatmap_key
+            else "pending"
+            if i.needs_review and status != InspectionStatus.PROCESSING
+            else "not_needed",
             heatmap_url=f"{base}/heatmap" if i.heatmap_key else None,
             anomaly_score=i.anomaly_score,
             bbox=i.bbox,

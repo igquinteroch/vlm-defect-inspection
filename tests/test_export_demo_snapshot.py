@@ -31,6 +31,7 @@ def test_snapshot_matches_the_api(client, sessions, storage, vlm, folders):
     passed = send()
     vlm.verdict = Verdict.DEFECT
     flagged = send()
+    client.post(f"{API}/inspections/{flagged}/heatmap")
     with sessions() as session:
         for board in session.query(Inspection):
             if str(board.id) in (passed, flagged):

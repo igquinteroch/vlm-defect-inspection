@@ -145,7 +145,7 @@ export function TradeoffChart({
                 x={labelX}
                 y={y(p.recall) + 4}
                 textAnchor={left ? "end" : "start"}
-                className="fill-ink font-mono text-xs font-medium"
+                className="fill-ink text-xs font-medium"
                 stroke="var(--color-sheet)"
                 strokeWidth="3"
                 paintOrder="stroke"

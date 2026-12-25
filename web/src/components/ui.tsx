@@ -1,4 +1,4 @@
-import { ArrowUpRight, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, ChevronRight, TriangleAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 const BUTTON = {
@@ -66,6 +66,38 @@ export function Sheet({
       )}
       <div className="p-4 sm:p-5">{children}</div>
     </section>
+  );
+}
+
+/** Detail that is one click away. A native element: it works with the keyboard and with "find". */
+export function Fold({
+  title,
+  note,
+  children,
+  onOpen,
+}: {
+  title: string;
+  note?: ReactNode;
+  children: ReactNode;
+  onOpen?: () => void;
+}) {
+  return (
+    <details
+      className="group rounded-md border bg-sheet"
+      onToggle={onOpen && ((e) => e.currentTarget.open && onOpen())}
+    >
+      <summary className="flex min-h-12 list-none items-center gap-3 px-4 py-3 hover:bg-well sm:px-5 [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          className="size-4 shrink-0 text-ink-2 transition-transform group-open:rotate-90"
+          aria-hidden="true"
+        />
+        <span>
+          <span className="font-semibold">{title}</span>
+          {note && <span className="block text-sm text-ink-2">{note}</span>}
+        </span>
+      </summary>
+      <div className="border-t p-4 sm:p-5">{children}</div>
+    </details>
   );
 }
 

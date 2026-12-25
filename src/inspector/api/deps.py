@@ -148,6 +148,7 @@ _DESCRIPTIONS = {
     409: "Not possible in the current state. `detail` says why.",
     413: "The image is larger than 10 MB.",
     415: "The file is not a readable JPEG or PNG image, or it has more than 25 megapixels.",
+    503: "The heatmap could not be made. The verdict stays the same.",
     429: "Public demo only: no live inspections left today.",
 }
 

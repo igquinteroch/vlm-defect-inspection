@@ -1,3 +1,4 @@
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { Inspection } from "@/lib/api/types";
@@ -67,43 +68,54 @@ export function Report({ inspection: i }: { inspection: Inspection }) {
   );
 }
 
-/** How the report was made: cost, time, model and score. */
-export function RunDetails({ inspection: i }: { inspection: Inspection }) {
+/** How the report was made: cost, time, model and score. Folded: it is not needed to decide. */
+export function TechnicalDetails({ inspection: i }: { inspection: Inspection }) {
   const { usage } = i;
   const tokens =
     usage.input_tokens + usage.output_tokens + usage.cache_read_tokens + usage.cache_write_tokens;
 
   return (
-    <section aria-label="Run details" className="overflow-hidden rounded-md border bg-sheet">
-      <h2 className="border-b px-4 py-3 font-semibold">Run details</h2>
-      <FieldGrid>
-        <Field label="Cost" mono>
-          {formatCost(i.cost_usd)}
-        </Field>
-        <Field label="Time to verdict" mono>
-          {formatSeconds(i.latency_ms)}
-        </Field>
-        <Field label="Model confidence (not calibrated)" mono>
-          {formatPercent(i.vlm_confidence, 0)}
-        </Field>
-        <Field label="Tokens" mono>
-          {formatCount(tokens)}
-        </Field>
-        <Field label="Mode" mono>
-          {i.mode}
-        </Field>
-        <Field label="Model">
-          {i.vlm_called ? (MODEL_NAMES[i.vlm_model] ?? i.vlm_model) : "VLM skipped"}
-        </Field>
-        <Field label="PatchCore score" mono>
-          {i.anomaly_score == null
-            ? "–"
-            : i.mode === "hybrid"
-              ? `${i.anomaly_score.toFixed(3)} (limit ${i.anomaly_threshold})`
-              : i.anomaly_score.toFixed(3)}
-        </Field>
-        <Field label="Inspected">{formatDateTime(i.created_at)}</Field>
-      </FieldGrid>
-    </section>
+    <details className="group rounded-md border bg-sheet">
+      <summary className="flex min-h-11 list-none items-center gap-2 px-4 py-2 text-sm font-medium hover:bg-well [&::-webkit-details-marker]:hidden">
+        <ChevronRight
+          className="size-4 shrink-0 text-ink-2 transition-transform group-open:rotate-90"
+          aria-hidden="true"
+        />
+        Technical details
+      </summary>
+      <div className="border-t">
+        <FieldGrid>
+          <Field label="Cost" mono>
+            {formatCost(i.cost_usd)}
+          </Field>
+          <Field label="Time to verdict" mono>
+            {formatSeconds(i.latency_ms)}
+          </Field>
+          <Field label="Model">
+            {i.vlm_called ? (MODEL_NAMES[i.vlm_model] ?? i.vlm_model) : "Claude was not needed"}
+          </Field>
+          <Field label="Tokens" mono>
+            {formatCount(tokens)}
+          </Field>
+          <Field label="Confidence (not calibrated)" mono>
+            {formatPercent(i.vlm_confidence, 0)}
+          </Field>
+          <Field label="PatchCore score" mono>
+            {i.anomaly_score == null
+              ? "–"
+              : i.mode === "hybrid"
+                ? `${i.anomaly_score.toFixed(3)} (limit ${i.anomaly_threshold})`
+                : i.anomaly_score.toFixed(3)}
+          </Field>
+          <Field label="Severity">{i.severity ? capitalize(i.severity) : "–"}</Field>
+          <Field label="Mode" mono>
+            {i.mode}
+          </Field>
+          <Field label="Inspected" wide>
+            {formatDateTime(i.created_at)}
+          </Field>
+        </FieldGrid>
+      </div>
+    </details>
   );
 }

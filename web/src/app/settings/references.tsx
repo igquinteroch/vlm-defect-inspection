@@ -10,11 +10,9 @@ const MAX_REFERENCES = 5;
 
 export function References({
   line,
-  readOnly,
   onChange,
 }: {
   line: ProductLine;
-  readOnly: boolean;
   onChange: (line: ProductLine) => void;
 }) {
   const inputId = useId();
@@ -62,26 +60,25 @@ export function References({
             />
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-1 pt-2">
               <span className="text-sm">Reference {i + 1}</span>
-              {!readOnly &&
-                (removing === r.id ? (
-                  <span className="flex gap-2">
-                    <Button variant="danger" disabled={busy} onClick={() => void remove(r.id)}>
-                      Delete photo
-                    </Button>
-                    <Button variant="secondary" disabled={busy} onClick={() => setRemoving(null)}>
-                      Keep
-                    </Button>
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    aria-label={`Delete reference ${i + 1}`}
-                    onClick={() => setRemoving(r.id)}
-                    className="min-h-11 px-2 text-sm text-defect underline underline-offset-2"
-                  >
-                    Delete
-                  </button>
-                ))}
+              {removing === r.id ? (
+                <span className="flex gap-2">
+                  <Button variant="danger" disabled={busy} onClick={() => void remove(r.id)}>
+                    Delete photo
+                  </Button>
+                  <Button variant="secondary" disabled={busy} onClick={() => setRemoving(null)}>
+                    Keep
+                  </Button>
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  aria-label={`Delete reference ${i + 1}`}
+                  onClick={() => setRemoving(r.id)}
+                  className="min-h-11 px-2 text-sm text-defect underline underline-offset-2"
+                >
+                  Delete
+                </button>
+              )}
             </div>
           </li>
         ))}
@@ -91,7 +88,7 @@ export function References({
           <Notice tone="error" title={error} />
         </div>
       )}
-      {!readOnly && line.references.length < MAX_REFERENCES && (
+      {line.references.length < MAX_REFERENCES && (
         <div className="mt-5">
           <label htmlFor={inputId} className="mb-1.5 block font-medium">
             Add a photo of a good board

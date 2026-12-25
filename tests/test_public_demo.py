@@ -7,7 +7,6 @@ import pytest
 from pydantic import SecretStr, ValidationError
 from sqlalchemy import func, select, update
 
-from inspector.anomaly.mock import MockDetector
 from inspector.config import Settings
 from inspector.db.models import Batch, DailyUsage, Inspection, Source, now
 from inspector.schemas import Verdict
@@ -83,7 +82,10 @@ def test_visitors_read_their_own_result_with_its_id(client, send, vlm):
     assert body["source"] == "visitor"
     assert client.get(f"{API}/inspections/{body['id']}").json() == body
     assert client.get(body["image_url"]).status_code == 200
-    assert client.get(body["heatmap_url"]).status_code == 200
+    left = client.get(f"{API}/access").json()["remaining_today"]
+    made = client.post(f"{API}/inspections/{body['id']}/heatmap").json()
+    assert client.get(made["heatmap_url"]).status_code == 200
+    assert client.get(f"{API}/access").json()["remaining_today"] == left  # it costs nothing
 
 
 def test_every_change_needs_the_token(client, send):
@@ -118,6 +120,7 @@ def test_no_other_operation_changes_data_without_the_token(client):
         ("post", "/inspections"),
         ("post", "/inspections/{inspection_id}/retry"),
         ("post", "/batches"),
+        ("post", "/inspections/{inspection_id}/heatmap"),  # local, once per board
         ("post", "/warmup"),  # loads the models once; changes no data
     }
     admin_only = {
@@ -244,10 +247,3 @@ def test_without_the_public_demo_nothing_is_limited(client, send, settings):
     assert [send().status_code for _ in range(4)] == [201] * 4
     assert client.get(f"{API}/access").json()["admin"] is True
     assert new_batch(client)
-
-
-def test_the_anomaly_model_loads_while_the_vlm_answers(client, send, monkeypatch):
-    loaded = []
-    monkeypatch.setattr(MockDetector, "preload", lambda self, category: loaded.append(category))
-    send()
-    assert loaded == ["pcb1"]

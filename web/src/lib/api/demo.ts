@@ -97,20 +97,3 @@ export const demoSource: DataSource = {
 export const hasVisitorDecisions = () => Object.keys(readDecisions()).length > 0;
 
 export const clearVisitorDecisions = () => localStorage.removeItem(STORAGE_KEY);
-
-/** Boards for the Inspect screen: some the system passed, some it flagged, false alarms included. */
-export async function sampleBoards(line: string): Promise<Inspection[]> {
-  const all = (await loadInspections()).filter((i) => i.product_line_id === line);
-  const defects = all.filter((i) => i.verdict === "defect" && i.review?.verdict === "defect");
-  const falseAlarms = all.filter((i) => i.verdict === "defect" && i.review?.verdict === "ok");
-  const passed = all.filter((i) => i.review_status === "not_required");
-  return [
-    defects[0],
-    passed[0],
-    defects[1],
-    falseAlarms[0],
-    passed[1],
-    defects[2],
-    passed[2],
-  ].filter((i) => i !== undefined);
-}

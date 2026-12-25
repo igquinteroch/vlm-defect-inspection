@@ -179,6 +179,13 @@ export async function retryInspection(id: string): Promise<Inspection> {
   );
 }
 
+/** Answers when the heatmap is ready: a second, or over a minute if the backend was asleep. */
+export async function makeHeatmap(id: string): Promise<Inspection> {
+  const params = { path: { inspection_id: id } };
+  const path = "/api/v1/inspections/{inspection_id}/heatmap";
+  return withImages(await send(client.POST(path, { params })));
+}
+
 export async function updateLine(id: string, body: ProductLineUpdate): Promise<ProductLine> {
   const params = { path: { product_line_id: id } };
   return withReferences(

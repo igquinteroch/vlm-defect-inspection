@@ -22,6 +22,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/7ec0cd39-daad-50bd-89cb-9b239e266d06.webp",
+  "heatmap_status": "not_needed",
   "heatmap_url": null,
   "anomaly_score": null,
   "bbox": null,
@@ -58,6 +59,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/7f37340e-ac50-574f-81c3-a4ee693f6195.webp",
+  "heatmap_status": "not_needed",
   "heatmap_url": null,
   "anomaly_score": null,
   "bbox": null,
@@ -94,6 +96,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/f8324cbb-36cb-5422-97f6-ce8922c111be.webp",
+  "heatmap_status": "not_needed",
   "heatmap_url": null,
   "anomaly_score": null,
   "bbox": null,
@@ -130,6 +133,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/d7b58293-4ca9-5b05-8d08-6e6ddcb04a1b.webp",
+  "heatmap_status": "not_needed",
   "heatmap_url": null,
   "anomaly_score": null,
   "bbox": null,
@@ -166,6 +170,7 @@
   "final_verdict": "defect",
   "final_defect_type": "other",
   "image_url": "/demo/boards/b3074fcc-658a-5d9a-8ff2-84510f4e6e3e.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/b3074fcc-658a-5d9a-8ff2-84510f4e6e3e-heatmap.webp",
   "anomaly_score": 0.405557781457901,
   "bbox": {
@@ -207,6 +212,7 @@
   "final_verdict": "defect",
   "final_defect_type": "scratch",
   "image_url": "/demo/boards/7d13e4aa-40a1-523a-8e01-a43a58269f44.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/7d13e4aa-40a1-523a-8e01-a43a58269f44-heatmap.webp",
   "anomaly_score": 0.22647947072982788,
   "bbox": {
@@ -248,6 +254,7 @@
   "final_verdict": "defect",
   "final_defect_type": "scratch",
   "image_url": "/demo/boards/045c2729-e12c-5fd3-9445-212062688bdc.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/045c2729-e12c-5fd3-9445-212062688bdc-heatmap.webp",
   "anomaly_score": 0.37666648626327515,
   "bbox": {
@@ -289,6 +296,7 @@
   "final_verdict": "defect",
   "final_defect_type": "bent",
   "image_url": "/demo/boards/20cf73b5-956d-5561-8c00-b0a9a5d213df.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/20cf73b5-956d-5561-8c00-b0a9a5d213df-heatmap.webp",
   "anomaly_score": 0.4987301528453827,
   "bbox": {
@@ -330,6 +338,7 @@
   "final_verdict": "defect",
   "final_defect_type": "scratch",
   "image_url": "/demo/boards/cfb6d449-a65d-56f0-92f7-90b245241eb1.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/cfb6d449-a65d-56f0-92f7-90b245241eb1-heatmap.webp",
   "anomaly_score": 0.34546923637390137,
   "bbox": {
@@ -371,6 +380,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/5bf14a56-46e4-571e-8580-a42482feb00a.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/5bf14a56-46e4-571e-8580-a42482feb00a-heatmap.webp",
   "anomaly_score": 0.47697117924690247,
   "bbox": {
@@ -412,6 +422,7 @@
   "final_verdict": "defect",
   "final_defect_type": "other",
   "image_url": "/demo/boards/788afd9a-31b9-5cdf-ab69-efbde8c931be.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/788afd9a-31b9-5cdf-ab69-efbde8c931be-heatmap.webp",
   "anomaly_score": 0.3676944375038147,
   "bbox": {
@@ -453,6 +464,7 @@
   "final_verdict": "defect",
   "final_defect_type": "other",
   "image_url": "/demo/boards/709a3f3b-f255-517f-9c42-0a86b3dea55b.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/709a3f3b-f255-517f-9c42-0a86b3dea55b-heatmap.webp",
   "anomaly_score": 0.4356847405433655,
   "bbox": {
@@ -494,6 +506,7 @@
   "final_verdict": "uncertain",
   "final_defect_type": null,
   "image_url": "/demo/boards/10097ced-34ab-5943-b9ab-78c45be61b2c.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/10097ced-34ab-5943-b9ab-78c45be61b2c-heatmap.webp",
   "anomaly_score": 0.4808867871761322,
   "bbox": {
@@ -541,6 +554,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/e13677ea-9a9b-51f7-8d70-3e9968fa6344.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/e13677ea-9a9b-51f7-8d70-3e9968fa6344-heatmap.webp",
   "anomaly_score": 0.3502841293811798,
   "bbox": {
@@ -588,6 +602,7 @@
   "final_verdict": "defect",
   "final_defect_type": "bent",
   "image_url": "/demo/boards/76626ce7-af60-506e-a461-5a00e385b161.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/76626ce7-af60-506e-a461-5a00e385b161-heatmap.webp",
   "anomaly_score": 0.7880898714065552,
   "bbox": {
@@ -635,6 +650,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/a12dc716-0aea-510b-b48e-937e1bf9d103.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/a12dc716-0aea-510b-b48e-937e1bf9d103-heatmap.webp",
   "anomaly_score": 0.2844494581222534,
   "bbox": {
@@ -682,6 +698,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/e5c874be-c64c-57dc-9dfa-78685b456355.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/e5c874be-c64c-57dc-9dfa-78685b456355-heatmap.webp",
   "anomaly_score": 0.35853439569473267,
   "bbox": {
@@ -729,6 +746,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/80e85ed6-df74-580a-9a78-371468b43a19.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/80e85ed6-df74-580a-9a78-371468b43a19-heatmap.webp",
   "anomaly_score": 0.44557294249534607,
   "bbox": {
@@ -776,6 +794,7 @@
   "final_verdict": "defect",
   "final_defect_type": "bent",
   "image_url": "/demo/boards/28affd4d-e3a1-5802-ac96-923fa5cd3b80.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/28affd4d-e3a1-5802-ac96-923fa5cd3b80-heatmap.webp",
   "anomaly_score": 0.9664647579193115,
   "bbox": {
@@ -823,6 +842,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/773c8767-18e5-53bd-a4de-bb572a53236d.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/773c8767-18e5-53bd-a4de-bb572a53236d-heatmap.webp",
   "anomaly_score": 0.3382895886898041,
   "bbox": {
@@ -870,6 +890,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/96253b25-2018-5cd1-8a29-ff485ec5e654.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/96253b25-2018-5cd1-8a29-ff485ec5e654-heatmap.webp",
   "anomaly_score": 0.43125271797180176,
   "bbox": {
@@ -917,6 +938,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/3cf46de7-d641-504f-a00b-312e54ccab86.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/3cf46de7-d641-504f-a00b-312e54ccab86-heatmap.webp",
   "anomaly_score": 0.25183624029159546,
   "bbox": {
@@ -964,6 +986,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/bdaddb78-aa83-5242-909c-b9e8efcc9fec.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/bdaddb78-aa83-5242-909c-b9e8efcc9fec-heatmap.webp",
   "anomaly_score": 0.34997236728668213,
   "bbox": {
@@ -1011,6 +1034,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/0b577142-cffc-5636-891c-c694562d02ac.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/0b577142-cffc-5636-891c-c694562d02ac-heatmap.webp",
   "anomaly_score": 0.626236081123352,
   "bbox": {
@@ -1058,6 +1082,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/f8d9458b-b9a7-5348-9fdc-8a61f904b172.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/f8d9458b-b9a7-5348-9fdc-8a61f904b172-heatmap.webp",
   "anomaly_score": 0.4468616247177124,
   "bbox": {
@@ -1105,6 +1130,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/ee896c3c-d36f-5215-8361-1c3e8ca95400.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/ee896c3c-d36f-5215-8361-1c3e8ca95400-heatmap.webp",
   "anomaly_score": 0.28964847326278687,
   "bbox": {
@@ -1152,6 +1178,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/81c9c4b1-83a4-5f61-8990-f69d6a8af451.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/81c9c4b1-83a4-5f61-8990-f69d6a8af451-heatmap.webp",
   "anomaly_score": 0.5086290240287781,
   "bbox": {
@@ -1199,6 +1226,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/9b6acccf-01d1-5475-826f-c273195883d8.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/9b6acccf-01d1-5475-826f-c273195883d8-heatmap.webp",
   "anomaly_score": 0.4103255271911621,
   "bbox": {
@@ -1246,6 +1274,7 @@
   "final_verdict": "defect",
   "final_defect_type": "missing",
   "image_url": "/demo/boards/ed6d1ecf-03e6-5b69-8e6f-3363e51893bb.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/ed6d1ecf-03e6-5b69-8e6f-3363e51893bb-heatmap.webp",
   "anomaly_score": 1.0,
   "bbox": {
@@ -1293,6 +1322,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/ee05faf5-3d87-5fa2-9884-67267afe778b.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/ee05faf5-3d87-5fa2-9884-67267afe778b-heatmap.webp",
   "anomaly_score": 0.4519498944282532,
   "bbox": {
@@ -1340,6 +1370,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/6339adad-18d0-53d0-99ef-97f28b62142c.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/6339adad-18d0-53d0-99ef-97f28b62142c-heatmap.webp",
   "anomaly_score": 0.664126455783844,
   "bbox": {
@@ -1381,6 +1412,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/c3fb9e3c-8440-57ef-a811-946d4d0a96fb.webp",
+  "heatmap_status": "not_needed",
   "heatmap_url": null,
   "anomaly_score": null,
   "bbox": null,
@@ -1423,6 +1455,7 @@
   "final_verdict": "defect",
   "final_defect_type": "missing",
   "image_url": "/demo/boards/8ec58828-ecd6-5d20-8bcf-58960a8bfb78.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/8ec58828-ecd6-5d20-8bcf-58960a8bfb78-heatmap.webp",
   "anomaly_score": 0.9795305132865906,
   "bbox": {
@@ -1470,6 +1503,7 @@
   "final_verdict": "defect",
   "final_defect_type": "scratch",
   "image_url": "/demo/boards/a4b3c975-4ab2-57e7-91b8-9a7251dfd35e.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/a4b3c975-4ab2-57e7-91b8-9a7251dfd35e-heatmap.webp",
   "anomaly_score": 0.6644555330276489,
   "bbox": {
@@ -1517,6 +1551,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/0837ccc5-1fd5-5816-b6e5-018ff3fbe9c5.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/0837ccc5-1fd5-5816-b6e5-018ff3fbe9c5-heatmap.webp",
   "anomaly_score": 0.34146907925605774,
   "bbox": {
@@ -1558,6 +1593,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/5a279e07-2903-59a9-b30d-54ace4a9d993.webp",
+  "heatmap_status": "not_needed",
   "heatmap_url": null,
   "anomaly_score": null,
   "bbox": null,
@@ -1600,6 +1636,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/54ee6f5b-36a5-5e73-84e4-19e39a161f0b.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/54ee6f5b-36a5-5e73-84e4-19e39a161f0b-heatmap.webp",
   "anomaly_score": 0.41500794887542725,
   "bbox": {
@@ -1641,6 +1678,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/98ab7d33-5a61-58d5-8850-662a56d56ce5.webp",
+  "heatmap_status": "not_needed",
   "heatmap_url": null,
   "anomaly_score": null,
   "bbox": null,
@@ -1683,6 +1721,7 @@
   "final_verdict": "defect",
   "final_defect_type": "bent",
   "image_url": "/demo/boards/44b2a5d7-dc3c-549a-a6cd-edc216684888.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/44b2a5d7-dc3c-549a-a6cd-edc216684888-heatmap.webp",
   "anomaly_score": 0.6184400320053101,
   "bbox": {
@@ -1730,6 +1769,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/5ecfac0b-eaf2-57c5-94eb-9e99ad1f784d.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/5ecfac0b-eaf2-57c5-94eb-9e99ad1f784d-heatmap.webp",
   "anomaly_score": 1.0,
   "bbox": {
@@ -1777,6 +1817,7 @@
   "final_verdict": "defect",
   "final_defect_type": "missing",
   "image_url": "/demo/boards/e05b62cc-47fb-5373-9dba-5473d38222a8.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/e05b62cc-47fb-5373-9dba-5473d38222a8-heatmap.webp",
   "anomaly_score": 0.9699132442474365,
   "bbox": {
@@ -1824,6 +1865,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/68a47a1a-cd39-50f3-a56e-9e52d5e00b17.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/68a47a1a-cd39-50f3-a56e-9e52d5e00b17-heatmap.webp",
   "anomaly_score": 0.48467665910720825,
   "bbox": {
@@ -1865,6 +1907,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/0e727ee0-ef40-5631-be16-a8f56520e215.webp",
+  "heatmap_status": "not_needed",
   "heatmap_url": null,
   "anomaly_score": null,
   "bbox": null,
@@ -1907,6 +1950,7 @@
   "final_verdict": "defect",
   "final_defect_type": "scratch",
   "image_url": "/demo/boards/0939a2b7-04c6-5f66-9b7c-dbdd74f09657.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/0939a2b7-04c6-5f66-9b7c-dbdd74f09657-heatmap.webp",
   "anomaly_score": 0.5709308385848999,
   "bbox": {
@@ -1954,6 +1998,7 @@
   "final_verdict": "defect",
   "final_defect_type": "missing",
   "image_url": "/demo/boards/207c8ed9-7cac-5e27-8a7e-7fe1c74c1550.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/207c8ed9-7cac-5e27-8a7e-7fe1c74c1550-heatmap.webp",
   "anomaly_score": 0.646050214767456,
   "bbox": {
@@ -2001,6 +2046,7 @@
   "final_verdict": "defect",
   "final_defect_type": "missing",
   "image_url": "/demo/boards/4e47cf84-9770-56bd-809f-37507cc86489.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/4e47cf84-9770-56bd-809f-37507cc86489-heatmap.webp",
   "anomaly_score": 0.37184685468673706,
   "bbox": {
@@ -2048,6 +2094,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/c60f6870-3e76-57ab-9f40-8236a1ab8f88.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/c60f6870-3e76-57ab-9f40-8236a1ab8f88-heatmap.webp",
   "anomaly_score": 0.3282763361930847,
   "bbox": {
@@ -2095,6 +2142,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/44c6d452-175d-5cd5-8f55-df27fc4f90d0.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/44c6d452-175d-5cd5-8f55-df27fc4f90d0-heatmap.webp",
   "anomaly_score": 0.5609855055809021,
   "bbox": {
@@ -2142,6 +2190,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/31359096-c27b-54fc-b352-15d81c11ed1a.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/31359096-c27b-54fc-b352-15d81c11ed1a-heatmap.webp",
   "anomaly_score": 0.3832475543022156,
   "bbox": {
@@ -2189,6 +2238,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/a6451323-1bac-5fa5-8352-4d41a71ffa9b.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/a6451323-1bac-5fa5-8352-4d41a71ffa9b-heatmap.webp",
   "anomaly_score": 0.6051905155181885,
   "bbox": {
@@ -2236,6 +2286,7 @@
   "final_verdict": "defect",
   "final_defect_type": "missing",
   "image_url": "/demo/boards/926b6840-606a-5e8d-b49b-e528cb22fefa.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/926b6840-606a-5e8d-b49b-e528cb22fefa-heatmap.webp",
   "anomaly_score": 0.5484553575515747,
   "bbox": {
@@ -2283,6 +2334,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/4dd2e8e9-017d-5bca-a76f-82a39b056e2f.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/4dd2e8e9-017d-5bca-a76f-82a39b056e2f-heatmap.webp",
   "anomaly_score": 0.4249902367591858,
   "bbox": {
@@ -2330,6 +2382,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/40a2853e-ab27-5b78-a87d-a1e607ed4ad9.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/40a2853e-ab27-5b78-a87d-a1e607ed4ad9-heatmap.webp",
   "anomaly_score": 0.400816947221756,
   "bbox": {
@@ -2377,6 +2430,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/e98941ce-57f0-5876-a387-e6d0753721e3.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/e98941ce-57f0-5876-a387-e6d0753721e3-heatmap.webp",
   "anomaly_score": 0.44544366002082825,
   "bbox": {
@@ -2424,6 +2478,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/c7a0aed3-5b8b-5b8e-aeb5-9b75fc3655db.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/c7a0aed3-5b8b-5b8e-aeb5-9b75fc3655db-heatmap.webp",
   "anomaly_score": 0.46216270327568054,
   "bbox": {
@@ -2471,6 +2526,7 @@
   "final_verdict": "defect",
   "final_defect_type": "bent",
   "image_url": "/demo/boards/3fe5ee86-dc8e-5ea6-8e27-d62b41ee01be.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/3fe5ee86-dc8e-5ea6-8e27-d62b41ee01be-heatmap.webp",
   "anomaly_score": 1.0,
   "bbox": {
@@ -2518,6 +2574,7 @@
   "final_verdict": "defect",
   "final_defect_type": "missing",
   "image_url": "/demo/boards/bb5fc474-3fe1-546d-ab22-639283e5076a.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/bb5fc474-3fe1-546d-ab22-639283e5076a-heatmap.webp",
   "anomaly_score": 0.40894290804862976,
   "bbox": {
@@ -2565,6 +2622,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/d1e4723c-8e9a-512c-8bb3-7436af04d000.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/d1e4723c-8e9a-512c-8bb3-7436af04d000-heatmap.webp",
   "anomaly_score": 0.400144100189209,
   "bbox": {
@@ -2612,6 +2670,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/494f84b2-8e4f-52d9-b233-7f81e2c696bc.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/494f84b2-8e4f-52d9-b233-7f81e2c696bc-heatmap.webp",
   "anomaly_score": 0.39300283789634705,
   "bbox": {
@@ -2659,6 +2718,7 @@
   "final_verdict": "defect",
   "final_defect_type": "extra",
   "image_url": "/demo/boards/b33a1e5f-cb2a-5b5e-b371-9b6f1be0d9ef.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/b33a1e5f-cb2a-5b5e-b371-9b6f1be0d9ef-heatmap.webp",
   "anomaly_score": 0.9218693971633911,
   "bbox": {
@@ -2706,6 +2766,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/57d115c7-89cb-5d19-95e7-2b705a4e405c.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/57d115c7-89cb-5d19-95e7-2b705a4e405c-heatmap.webp",
   "anomaly_score": 0.6826268434524536,
   "bbox": {
@@ -2753,6 +2814,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/9a07a13c-90dc-57f0-94a5-29b264f8f0f5.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/9a07a13c-90dc-57f0-94a5-29b264f8f0f5-heatmap.webp",
   "anomaly_score": 0.6546615362167358,
   "bbox": {
@@ -2800,6 +2862,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/52c20212-dc98-589c-95a4-4e834fc5ddf3.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/52c20212-dc98-589c-95a4-4e834fc5ddf3-heatmap.webp",
   "anomaly_score": 0.36299121379852295,
   "bbox": {
@@ -2847,6 +2910,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/3845d0c0-49f5-55a1-93e2-f1232d513c86.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/3845d0c0-49f5-55a1-93e2-f1232d513c86-heatmap.webp",
   "anomaly_score": 0.22623810172080994,
   "bbox": {
@@ -2894,6 +2958,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/2df64023-b48d-5520-a27d-ed6a2cb8a0ad.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/2df64023-b48d-5520-a27d-ed6a2cb8a0ad-heatmap.webp",
   "anomaly_score": 0.7144858837127686,
   "bbox": {
@@ -2941,6 +3006,7 @@
   "final_verdict": "defect",
   "final_defect_type": "damage",
   "image_url": "/demo/boards/222d4409-f7e3-50a8-9dfd-de8bfa0ec1c3.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/222d4409-f7e3-50a8-9dfd-de8bfa0ec1c3-heatmap.webp",
   "anomaly_score": 0.3799828886985779,
   "bbox": {
@@ -2988,6 +3054,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/a5c773fb-f590-5511-b8d5-c1fdc9a7d7fd.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/a5c773fb-f590-5511-b8d5-c1fdc9a7d7fd-heatmap.webp",
   "anomaly_score": 0.4394872784614563,
   "bbox": {
@@ -3035,6 +3102,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/a537335b-2958-5d2f-aa16-ffb23c867c5a.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/a537335b-2958-5d2f-aa16-ffb23c867c5a-heatmap.webp",
   "anomaly_score": 0.5101931095123291,
   "bbox": {
@@ -3082,6 +3150,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/f08c5a92-de6d-5d36-9f77-c1a59af8f200.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/f08c5a92-de6d-5d36-9f77-c1a59af8f200-heatmap.webp",
   "anomaly_score": 0.22461119294166565,
   "bbox": {
@@ -3129,6 +3198,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/444b19d6-d8d1-5c1c-ab57-b9e10996f3b8.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/444b19d6-d8d1-5c1c-ab57-b9e10996f3b8-heatmap.webp",
   "anomaly_score": 0.3404880166053772,
   "bbox": {
@@ -3176,6 +3246,7 @@
   "final_verdict": "defect",
   "final_defect_type": "extra",
   "image_url": "/demo/boards/fbce5790-33a2-5907-9a83-bab6ffb29598.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/fbce5790-33a2-5907-9a83-bab6ffb29598-heatmap.webp",
   "anomaly_score": 0.7378965616226196,
   "bbox": {
@@ -3217,6 +3288,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/2b9bb41b-05a0-50ad-b68b-7c89aa2a141d.webp",
+  "heatmap_status": "not_needed",
   "heatmap_url": null,
   "anomaly_score": null,
   "bbox": null,
@@ -3259,6 +3331,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/79846855-7f96-5312-95c9-1e3bfc3fb885.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/79846855-7f96-5312-95c9-1e3bfc3fb885-heatmap.webp",
   "anomaly_score": 0.36026686429977417,
   "bbox": {
@@ -3306,6 +3379,7 @@
   "final_verdict": "defect",
   "final_defect_type": "bent",
   "image_url": "/demo/boards/cd741040-f7ba-5516-934c-c54053690f1b.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/cd741040-f7ba-5516-934c-c54053690f1b-heatmap.webp",
   "anomaly_score": 1.0,
   "bbox": {
@@ -3353,6 +3427,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/ca00dc7f-0176-57c9-a3f4-821a5e791656.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/ca00dc7f-0176-57c9-a3f4-821a5e791656-heatmap.webp",
   "anomaly_score": 0.37193039059638977,
   "bbox": {
@@ -3394,6 +3469,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/9b2c79a7-925f-578f-9ed9-7d0a3ca84e95.webp",
+  "heatmap_status": "not_needed",
   "heatmap_url": null,
   "anomaly_score": null,
   "bbox": null,
@@ -3436,6 +3512,7 @@
   "final_verdict": "defect",
   "final_defect_type": "melt",
   "image_url": "/demo/boards/ff9c9ffd-0843-5973-b17e-a79dc61f8ce5.webp",
+  "heatmap_status": "ready",
   "heatmap_url": "/demo/boards/ff9c9ffd-0843-5973-b17e-a79dc61f8ce5-heatmap.webp",
   "anomaly_score": 0.498647540807724,
   "bbox": {
@@ -3477,6 +3554,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/68139a00-2154-5203-aee3-e00090269a96.webp",
+  "heatmap_status": "not_needed",
   "heatmap_url": null,
   "anomaly_score": null,
   "bbox": null,
@@ -3513,6 +3591,7 @@
   "final_verdict": "ok",
   "final_defect_type": null,
   "image_url": "/demo/boards/080a940e-528f-51d8-a22a-dc1f6b1fbaed.webp",
+  "heatmap_status": "not_needed",
   "heatmap_url": null,
   "anomaly_score": null,
   "bbox": null,

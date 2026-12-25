@@ -149,15 +149,16 @@ See [`docs/decisions.md`](docs/decisions.md) for the trade-offs behind each choi
 
 ## Web app
 
-Overview, inspection (one board or a batch), review queue, dashboard, evaluation results and line settings. It
-opens with demo data and needs no backend:
+Three places: **Try it** (12 sample boards, a live run with Claude, or your own photo), **Operations** (review queue
+and dashboard) and **How it was evaluated**. Everything except the live run works without a backend:
 
 ```bash
 cd web && npm install
 npm run dev                     # localhost:3000
 ```
 
-If the API is running at `localhost:8000`, the "Live" option turns on. Any other address goes in
+If the API is running at `localhost:8000`, live runs turn on, and Operations shows its data together with batch upload
+and Settings (in the public demo those need the administration token). Any other address goes in
 `NEXT_PUBLIC_API_URL`, and the API must allow the site in `INSPECTOR_CORS_ORIGINS`.
 
 | Command in `web/` | What it does |
@@ -213,7 +214,7 @@ To run the real models in Docker, build with `EXTRAS=vlm,anomaly docker compose 
 
 | Group | Endpoints under `/api/v1` |
 |---|---|
-| Inspect | `POST /inspections`, `POST /inspections/{id}/retry` |
+| Inspect | `POST /inspections`, then `POST /inspections/{id}/heatmap` for flagged boards; `POST /inspections/{id}/retry` |
 | History | `GET /inspections` (filters and pages), `/inspections/export.csv`, `/inspections/{id}`, its `/image` and `/heatmap` |
 | Review | `GET /reviews/pending`, `POST /inspections/{id}/review` |
 | Batches | `POST /batches`, `GET /batches`, `GET /batches/{id}` |
@@ -221,7 +222,8 @@ To run the real models in Docker, build with `EXTRAS=vlm,anomaly docker compose 
 | Product lines | `GET /product-lines`, `GET` and `PATCH /product-lines/{id}`, and its `/references` |
 
 - Each product line has its own mode, threshold, defect catalog and reference images.
-- `defect`, `uncertain` and failed boards go to the review queue with a PatchCore heatmap. The operator's
+- `defect`, `uncertain` and failed boards go to the review queue. The verdict does not wait for their heatmap, which
+  has its own request ([decision 38](docs/decisions.md)). `hybrid` needs PatchCore first. The operator's
   decision is final and is stored as a label.
 - Batches have no background work: the client sends one board per request
   ([why](docs/decisions.md)).
@@ -283,7 +285,7 @@ docs/          decisions, client brief and deploy guide
 - One anomaly model per product category; a new product needs a few dozen good images first.
 - The first live inspection can take almost two minutes if the backend was asleep. It scales to zero to cost nothing, and a
   new instance needs 5.5 to 7.1 s to start and 85 to 97 s to load PatchCore (6 cold starts). The load begins when
-  the visitor opens live mode, so the wait is shorter for whoever takes a while to choose a photo. Later inspections take
+  the visitor chooses a sample or opens the upload, so the wait is shorter for whoever takes a while. Later inspections take
   a few seconds, and the demo data never waits ([decision 35](docs/decisions.md)).
 - VLM output is not repeatable: 1 of 69 replies changed its verdict when repeated
   ([decision 16](docs/decisions.md)). Reported numbers come from a single run.

@@ -9,6 +9,7 @@ import pytest
 from PIL import Image
 from sqlalchemy import update
 
+from inspector.anomaly.mock import MockDetector
 from inspector.db.models import Inspection, now
 from inspector.schemas import Verdict
 
@@ -68,7 +69,12 @@ def test_ok_board_is_stored_without_review_or_heatmap(client, send, vlm):
 def test_flagged_board_goes_to_review_with_a_heatmap(client, send, vlm, verdict, defect_image):
     vlm.verdict = Verdict(verdict)
     body = send().json()
-    assert body["review_status"] == "pending"
+    assert (body["review_status"], body["heatmap_status"]) == ("pending", "pending")
+    assert body["heatmap_url"] is None and body["anomaly_score"] is None  # the verdict comes first
+    made = client.post(f"{API}/inspections/{body['id']}/heatmap").json()
+    assert made["heatmap_status"] == "ready"
+    assert (made["verdict"], made["latency_ms"]) == (body["verdict"], body["latency_ms"])
+    body = made
     assert body["bbox"] and body["anomaly_score"] is not None
     heatmap = client.get(body["heatmap_url"])
     image = Image.open(io.BytesIO(heatmap.content))
@@ -86,7 +92,7 @@ def test_failed_inspection_goes_to_review(client, send, vlm):
     assert response.status_code == 201
     assert (body["status"], body["verdict"], body["review_status"]) == ("failed", None, "pending")
     assert "no answer" in body["error"]
-    assert body["heatmap_url"]
+    assert client.post(f"{API}/inspections/{body['id']}/heatmap").json()["heatmap_url"]
 
 
 def test_missing_heatmap_does_not_change_the_result(client, send, vlm, monkeypatch):
@@ -97,8 +103,39 @@ def test_missing_heatmap_does_not_change_the_result(client, send, vlm, monkeypat
 
     monkeypatch.setattr("inspector.services.inspections.render_heatmap", broken)
     body = send().json()
+    heatmap = f"{API}/inspections/{body['id']}/heatmap"
+    assert client.post(heatmap).status_code == 503
+    assert client.get(f"{API}/inspections/{body['id']}").json() == body
     assert (body["verdict"], body["review_status"]) == ("defect", "pending")
-    assert body["heatmap_url"] is None
+    monkeypatch.undo()
+    assert client.post(heatmap).json()["heatmap_status"] == "ready"  # it can be tried again
+
+
+def test_a_heatmap_is_made_once_and_only_for_boards_in_review(client, send, vlm, monkeypatch):
+    passed = send().json()
+    assert passed["heatmap_status"] == "not_needed"
+    assert client.post(f"{API}/inspections/{passed['id']}/heatmap").status_code == 409
+    assert client.post(f"{API}/inspections/{uuid.uuid4()}/heatmap").status_code == 404
+
+    vlm.verdict = Verdict.DEFECT
+    calls, predict = [], MockDetector.predict
+
+    def counted(self, image, category):
+        calls.append(category)
+        return predict(self, image, category)
+
+    monkeypatch.setattr(MockDetector, "predict", counted)
+    board = send().json()["id"]
+    assert calls == []  # the verdict did not wait for PatchCore
+    first = client.post(f"{API}/inspections/{board}/heatmap").json()
+    assert client.post(f"{API}/inspections/{board}/heatmap").json() == first
+    assert calls == ["pcb1"]
+
+
+def test_hybrid_answers_with_the_heatmap(client, send, vlm):
+    client.patch(f"{API}/product-lines/pcb1", json={"mode": "hybrid"})
+    vlm.verdict = Verdict.DEFECT
+    assert send().json()["heatmap_status"] == "ready"
 
 
 def test_hybrid_skips_the_vlm_for_a_clean_board(client, send, vlm, clean_image):

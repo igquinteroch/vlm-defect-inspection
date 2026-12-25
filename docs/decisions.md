@@ -507,15 +507,16 @@ Fill these in as the project evolves; they are the material for interview questi
 
 ## 27. The web app starts in demo mode, from a static snapshot
 
+- **Changed by #36:** there is no switch between demo and live any more. The snapshot stays, for the same reasons.
 - **Decision:** the frontend ships with a frozen copy of the demo data and always starts there. If the backend
-  answers `/health`, the visitor can switch to live. If it does not, live inspection is off and the screen says why.
+  does not answer `/health`, live inspection is off and the screen says so.
 - **Why:** Cloud Run scales to zero, and loading torch and the models takes a while. A recruiter who opens the link
   should not wait for that, and the demo must survive an exhausted budget or a paused database.
 - **How:** `scripts/export_demo_snapshot.py` reads the running API, only `source=demo`. The metrics are the backend's
   own answers, per line and in total, so no formula is written twice. The evaluation's numbers are exported from
   `results/`, never typed by hand. Screens read from one interface with two implementations, live and snapshot.
-- **What the demo does not pretend:** Inspect shows stored results and says that nothing runs. A visitor's review
-  decisions stay in their browser and do not change the dashboard. Settings are read only.
+- **What the demo does not pretend:** stored results are labeled as stored. A visitor's review decisions stay in
+  their browser and do not change the dashboard.
 - **Demo boards hide their file name.** VisA's folders are called `good` and `bad`, which would give the reviewer
   the answer, so the screens show a short code. The CSV keeps the original name.
 - **Trade-off:** the snapshot has to be exported again when the demo data or the API's responses change. The
@@ -532,6 +533,7 @@ Fill these in as the project evolves; they are the material for interview questi
   and the dataset and lists the changes (960 px, WebP). The footer of every screen has the attribution too.
 - **Limits:** only what the demo shows, about 2% of the 4,400 images of the four boards. The other 233 boards of the
   demo count in the metrics and the CSV, without a photo.
+- **Extended in #37:** `web/public/samples/` adds the 12 sample boards, with the original JPEG of each (4.3 MB in total).
 - **Alternative:** a separate bucket. It keeps the repository smaller but adds a service to pay for and maintain.
 
 ## 29. Confirmed defect rate
@@ -637,14 +639,14 @@ Fill these in as the project evolves; they are the material for interview questi
 - **Problem:** the first inspection of a sleeping service took 89 s, almost all of it importing torch and anomalib (#32).
 - **Decision, in two parts:** a thread starts loading Claude's client, torch, anomalib and the four models when the
   container starts, without delaying the API. And the web app sends `POST /warmup` once per session, when the visitor
-  changes to live mode. That request stays open until the models are ready, and the screen says so.
+  chooses a sample or opens the upload (until #36, when they changed to live mode). That request stays open until the models are ready, and the screen says so.
 - **Why the thread is not enough:** with request-based billing, Cloud Run gives almost no CPU to an instance without open
   requests. The open request is what keeps the thread working.
 - **What it does not do:** it never calls Claude and does not count towards the daily limit. An inspection sent before the
   end waits for its model.
 - **Cost:** no more than the time the load takes, from the 25 free hours a month, each time the service wakes up.
 - **Alternatives:** one permanent instance costs about $39 a month; CPU always assigned bills the idle minutes too;
-  answering before the heatmap is ready would shorten the wait for the verdict, but needs a second request per board.
+  answering before the heatmap is ready needs a second request per board (done later, in #38).
 - **Later:** exporting PatchCore to OpenVINO would remove torch from production. It has to give the same
   scores before replacing it, because the thresholds belong to these models (#14).
 - **Measured on Cloud Run (2026-12-25),** three new instances each way, without calling Claude
@@ -664,3 +666,54 @@ Fill these in as the project evolves; they are the material for interview questi
   service, the start (5.5 to 7.1 s) and the load (85 to 97 s) add up to about 105 s, plus the inspection.
 - **Limits of the measurement:** six instances on one day. Both ways load the four models, while before this change the
   first inspection loaded only its own. In runs 2 and 3 Cloud Run started the instance just before the first request.
+
+## 36. The web app starts with a result, not with an explanation
+
+- **Problem:** the first version opened with an overview, a menu of six screens and a Demo/Live switch. A visitor had to
+  understand the project before trying it.
+- **Decision:** the home page is the product. One sentence, a gallery of 12 boards, and the first one already open with
+  its photo, heatmap, verdict and explanation. Choosing another changes the result on the same page. The goal is that
+  somebody new understands it and tries it in less than 30 seconds. It has not been tested with users.
+- **No global mode.** A sample shows its stored result at once and for free. "Run it live with Claude", or an uploaded
+  photo, is a real inspection, and says how many are left. The live result appears next to the stored one.
+- **Three places:** Try it, Operations (review queue and dashboard) and How it was evaluated. Settings and batch upload
+  need the administration token, so they are not in the menu: the footer has an "Admin" link. Operations shows the
+  live database only with the token. The old addresses redirect.
+- **One main number per block.** Cost, tokens, score and confidence are in "Technical details", and the evaluation shows
+  its chart and three conclusions before the tables. Nothing was removed: it is one click away. The configuration
+  of each line, which visitors used to read in Settings, is now in the evaluation page.
+- **Trade-off:** a visitor cannot send several photos at once any more. With five inspections a day it was of little use.
+
+## 37. Which boards are in the gallery
+
+- **Decision:** 12 boards from the evaluation, chosen by rules in `scripts/export_samples.py` and not by hand:
+  - **8 defective boards,** one per defect type. The line is assigned by hand so that all four appear. Among its boards with
+    that type and the fewest labels, the one with the median defect area in VisA's mask: neither the easiest nor
+    the hardest. The rule does not look at the verdict.
+  - **2 good boards that passed,** from `pcb1` and `pcb2`, with the median confidence of their line.
+  - **1 false alarm,** from `pcb3`, also with the median confidence.
+  - **1 missed defect,** the only one of `vlm_fewshot` in the evaluation.
+- **Result:** 9 correct, 1 right to flag but with the wrong type, 1 false alarm and 1 miss. 3, 3, 2 and 4 boards per line.
+- **`damage` is missing,** so 8 of the 9 types appear. Its median board has the same error as the `burnt` one (reported as
+  `extra`), and it was replaced by a good board to have one example of each error. That is a choice about the result,
+  and the only one besides the places reserved for a pass, a false alarm and a miss.
+- **The selection has more errors than reality:** 3 of 12. The page says it, with a link to the full numbers.
+- **The answer is not given away:** the first board is fixed (`bent`, easy to see for a non-expert), the rest are
+  shuffled with a fixed seed, and neither the names nor the file names say which ones are defective.
+- **Why the original JPEGs are in the repository:** a live run must send the same photo the evaluation used. The
+  reduced copies would be a different input.
+- **A live run can differ from the stored one.** The model is not repeatable (#16), so both are shown.
+
+## 38. The verdict does not wait for the heatmap
+
+- **Problem:** in `vlm_fewshot` PatchCore only draws a visual aid, but the API answered after drawing it. After a cold
+  start, Claude's answer waited for torch and the model to load.
+- **Decision:** `POST /inspections` answers when Claude does, with `heatmap_status: "pending"`. The web app then sends
+  `POST /inspections/{id}/heatmap`, shows "Generating heatmap…" and puts it over the photo when it arrives.
+- **Why a second request and not a background task:** Cloud Run gives almost no CPU to an instance without open requests
+  (#35). The request that waits for the heatmap is what lets it be made.
+- **It is safe to leave open to visitors:** it calls no paid model, runs once per board, is made one at a time and does
+  not count towards the daily limit. If it fails, the verdict is already stored and the heatmap can be asked for again.
+- **`hybrid` still waits,** because there PatchCore decides whether Claude is called. The web app says so while it waits.
+- **Trade-off:** a client that only calls `POST /inspections` gets no heatmap for the review queue. The review screen asks
+  for it when an operator opens the board.
