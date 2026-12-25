@@ -16,6 +16,7 @@ import {
 } from "@/lib/links";
 import { type Lang, type T, usePreferences } from "@/lib/preferences";
 
+import { Help } from "./help";
 import { ExternalLink } from "./ui";
 
 const LANGUAGES: [Lang, string][] = [
@@ -45,7 +46,7 @@ function Fiducial() {
   return (
     <svg
       viewBox="0 0 32 32"
-      className="size-7 shrink-0 text-pad max-[22rem]:hidden"
+      className="size-7 shrink-0 text-pad max-[24rem]:hidden"
       aria-hidden="true"
     >
       <circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -97,12 +98,13 @@ function Header() {
   return (
     <header className="sticky top-0 z-30 bg-mask">
       <div className="mx-auto flex max-w-[84rem] flex-wrap items-center px-4 sm:px-8 lg:flex-nowrap">
-        <Link href="/" className="mr-auto flex h-14 items-center gap-2 text-silk sm:gap-3 lg:mr-10">
+        <Link href="/" className="flex h-14 items-center gap-2 text-silk sm:gap-3">
           <Fiducial />
           <span className="max-w-20 text-sm leading-tight font-semibold sm:max-w-none sm:text-base">
             VLM Defect Inspection
           </span>
         </Link>
+        <Help term="vlm" className="mr-auto text-silk-dim hover:text-white lg:mr-8" />
         <nav
           aria-label={t("Main", "Principal")}
           className="order-last w-full lg:order-none lg:w-auto"
@@ -159,7 +161,7 @@ function Footer() {
             "Proyecto de portafolio para un cliente ficticio. Fotos de las placas:",
           )}{" "}
           <a className={link} href={VISA_URL}>
-            {t("VisA dataset", "dataset VisA")}
+            {t("VisA collection", "colección VisA")}
           </a>{" "}
           {t("by Amazon", "de Amazon")},{" "}
           <a className={link} href={LICENSE_URL}>

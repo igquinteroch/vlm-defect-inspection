@@ -77,7 +77,10 @@ for (const { folder, use, lang } of LOOKS) {
           ["1c-missed", t("Missed defect", "Defecto no detectado")],
           [
             "1d-wrong-type",
-            t("Right to flag it, wrong type", "Hizo bien en marcarla, pero erró el tipo"),
+            t(
+              "Right to stop it, wrong defect named",
+              "Hizo bien en detenerla, pero nombró otro defecto",
+            ),
           ],
         ]) {
           for (const board of await page
@@ -104,7 +107,7 @@ for (const { folder, use, lang } of LOOKS) {
         remaining_today: 4,
         visitor_retention_days: 7,
       };
-      const stored = samples[0]!.inspection;
+      const stored = { ...samples[0]!.inspection, report_es: undefined };
       await page.route(`${API}/**`, async (route) => {
         const path = new URL(route.request().url()).pathname;
         if (path.endsWith("/heatmap")) return; // never answers, to show the wait

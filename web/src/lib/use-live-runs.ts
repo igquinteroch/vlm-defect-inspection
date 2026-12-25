@@ -24,7 +24,7 @@ export function useLiveRuns() {
     set(key, { state: "waking" });
     try {
       if (!(await whenOnline())) {
-        throw new Error("The live backend is not responding. The stored results still work.");
+        throw new Error("The live system is not responding. The stored results still work.");
       }
       prepare();
       set(key, { state: "running" });

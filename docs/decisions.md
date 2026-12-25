@@ -689,7 +689,11 @@ Fill these in as the project evolves; they are the material for interview questi
   its photo, heatmap, verdict and explanation. Choosing another changes the result on the same page. The goal is that
   somebody new understands it and tries it in less than 30 seconds. It has not been tested with users.
 - **No global mode.** A sample shows its stored result at once and for free. "Run it live", or an uploaded
-  photo, is a real inspection, and says how many are left. The live result appears next to the stored one.
+  photo, is a real inspection, and says how many are left. Under a live result, the stored one is a single line that says
+  whether they agree and opens to show it.
+- **Above the gallery:** the main result (279 of 280 defects), linked to the evaluation, and three short steps. Each result
+  says where the board would go on a real line, with a link to Operations.
+- **On a phone the verdict comes before the photo,** which would otherwise push it off the screen.
 - **Three places:** Try it, Operations (review queue and dashboard) and How it was evaluated. Settings and batch upload
   need the administration token, so they are not in the menu: the footer has an "Admin" link. Operations shows the
   live database only with the token. The old addresses redirect.
@@ -712,11 +716,15 @@ Fill these in as the project evolves; they are the material for interview questi
   `extra`), and it was replaced by a good board to have one example of each error. That is a choice about the result,
   and the only one besides the places reserved for a pass, a false alarm and a miss.
 - **The selection has more errors than reality:** 3 of 12. The page says it, with a link to the full numbers.
-- **The answer is not given away:** the first board is fixed (`bent`, easy to see for a non-expert), the rest are
-  shuffled with a fixed seed, and neither the names nor the file names say which ones are defective.
+- **Order:** the first four boards are clear hits, one per line: of the boards that were flagged with the right type and have
+  a single label, the one with the highest confidence. The first is `bent`, easy to see for a non-expert. The other eight,
+  with the three mistakes among them, are shuffled with a fixed seed. A visitor should see what the system does before seeing
+  how it fails.
+- **The answer is not given away:** each card shows only its line and number, and neither the names nor the file names say
+  which ones are defective.
 - **Why the original JPEGs are in the repository:** a live run must send the same photo the evaluation used. The
   reduced copies would be a different input.
-- **A live run can differ from the stored one.** The model is not repeatable (#16), so both are shown.
+- **A live run can differ from the stored one.** The model is not repeatable (#16), so the page says whether they agree.
 
 ## 38. The verdict does not wait for the heatmap
 
@@ -733,15 +741,24 @@ Fill these in as the project evolves; they are the material for interview questi
 - **Trade-off:** a client that only calls `POST /inspections` gets no heatmap for the review queue. The review screen asks
   for it when an operator opens the board.
 
-## 39. The site speaks English and Spanish, the model's reports only English
+## 39. The site speaks English and Spanish, and the stored reports are translated
 
-- **Decision:** the whole interface is in both languages, English by default. What the model writes (the description and
-  the location, stored or live) stays in English, and in Spanish a short note next to it says why.
-- **Why the reports are not in Spanish:** the published results belong to the prompts that were evaluated (#17, #19).
+- **Decision:** the whole interface is in both languages, English by default. The model
+  always writes its reports (description and location) in English. The stored ones have a Spanish translation. The live
+  ones stay in English, with a short note that says why.
+- **Why the model does not write in Spanish:** the published results belong to the prompts that were evaluated (#17, #19).
   Asking for another language changes the prompt, and its recall and false alarms would be unknown until a new
   evaluation. The evaluation split was meant to run once.
-- **Why they are not translated afterwards:** a second model call would add cost, delay and a text that nobody evaluated.
+- **How the stored reports are translated:** once and offline, with `scripts/translate_reports.py`. Claude Opus 5.6 got only
+  the 161 texts of the 12 samples and the demo boards, not the photos. It cost $0.31. All pairs were read against the
+  original afterwards: a repeated phrase and two awkward wordings were corrected, and no change of meaning was found.
+- **The original is never replaced.** The translation is a second field, `report_es`, next to it. Every metric and the
+  CSV come from the original, and a test checks that no report is missing its translation.
+- **The visitor knows it is a translation:** a note says so, with a button that shows the original.
+- **Why live reports are not translated:** a second model call would add cost, delay and a text that nobody has read.
   An operator would decide on a translation that may say something else.
+- **Limit:** the translations are in the web app's stored data and not in the API. With the administration token,
+  Operations reads the database, and there the same demo boards appear in English.
 - **What is translated:** defect types, severity and verdicts, because they are fixed values. The catalog descriptions
   have a Spanish version for reading only: the model still receives the English ones. The known error messages of the API
   are translated in the web app; one that is not in the list appears in English. The CSV does not change.
@@ -755,3 +772,22 @@ Fill these in as the project evolves; they are the material for interview questi
   backgrounds. Photos and heatmaps are never altered. The tests check contrast in both themes.
 - **Before a real rollout in the plant:** operators in Guadalajara would need the reports in Spanish. That means a Spanish
   prompt, tuned on the calibration split and evaluated with new photos.
+
+## 40. Anyone can understand the page, without technical knowledge
+
+- **Problem:** the visitors include recruiters and plant managers. The page said VLM, recall, threshold and heatmap without
+  explaining them.
+- **Decision:** plain words first, and the technical term next to them only where it is useful. "Defects caught (recall)",
+  "good boards stopped by mistake (false alarms)", and counts such as 279 of 280 beside each percentage. The calibration
+  and evaluation splits are explained as practice and exam photos.
+- **Help next to the term:** an ⓘ with one sentence, for nine terms (`web/src/lib/glossary.ts`). One list, so a term means
+  the same on every screen.
+- **Why not a normal tooltip:** it does not open on a touch screen. This one opens with the mouse, a tap or the keyboard,
+  closes with Escape, and gives its text to screen readers without being opened. It is never inside a link or a heading
+  that opens something, where a tap would do two things.
+- **The queue shows the problem, not the category.** The title of each board is what the model described. "Other" or "Not
+  sure" said nothing to an operator; the type and the verdict are now small labels.
+- **The internal names stay** (`vlm_fewshot`, `hybrid`), in small print in the evaluation table, because the code and this
+  document use them.
+- **Trade-off:** "exam" is less exact than "evaluation split", and the page is longer. The exact terms are in the README and
+  here. The wording has not been tested with real users.

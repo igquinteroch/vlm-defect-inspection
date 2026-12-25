@@ -150,8 +150,9 @@ See [`docs/decisions.md`](docs/decisions.md) for the trade-offs behind each choi
 ## Web app
 
 Three places: **Try it** (12 sample boards, a live run with Claude, or your own photo), **Operations** (review queue
-and dashboard) and **How it was evaluated**. In English and Spanish, with a light and a dark theme. The model's reports
-are always in English, as they were evaluated. Everything except the live run works without a backend:
+and dashboard) and **How it was evaluated**. In English and Spanish, with a light and a dark theme. The model
+writes its reports in English, as it was evaluated; the stored ones have a Spanish translation next to the original. An ⓘ
+explains each technical term. Everything except the live run works without a backend:
 
 ```bash
 cd web && npm install
@@ -170,7 +171,8 @@ and Settings (in the public demo those need the administration token). Any other
 | `npm run generate` | Typed client from `openapi.json` |
 
 After changing the API, run `python -m scripts.export_openapi` and `npm run generate`. To refresh the demo, run the
-API with the demo data loaded and `python -m scripts.export_demo_snapshot`.
+API with the demo data loaded and `python -m scripts.export_demo_snapshot`. It keeps the Spanish translations of the reports
+that did not change; `python -m scripts.translate_reports` translates the new ones (paid, `--dry-run` shows how many).
 
 ## Quickstart
 

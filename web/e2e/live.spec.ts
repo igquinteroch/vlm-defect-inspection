@@ -2,6 +2,7 @@ import { expect, type Page, type Route, test } from "@playwright/test";
 
 import { API } from "../playwright.config";
 import lines from "../src/demo/product-lines.json" with { type: "json" };
+import samples from "../src/demo/samples.json" with { type: "json" };
 import inspections from "../src/demo/inspections.json" with { type: "json" };
 
 /** Real inspections against a backend played by the test. No model is called. */
@@ -9,7 +10,11 @@ import inspections from "../src/demo/inspections.json" with { type: "json" };
 const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, headers: cors, json: body });
-const example = inspections.find((i) => i.review_status === "pending")!;
+// The API does not translate: `undefined` is left out of the JSON.
+const example = {
+  ...inspections.find((i) => i.review_status === "pending")!,
+  report_es: undefined,
+};
 const board = (change: object) => ({
   ...example,
   source: "live",
@@ -99,8 +104,13 @@ test("a sample runs live: the verdict comes first, then the heatmap", async ({ p
 
   const result = page.getByRole("region", { name: "Live result, just now" });
   await expect(result.getByText("Defect", { exact: true })).toBeVisible();
-  await expect(result.getByText("Real label:")).toBeVisible();
-  await expect(page.getByRole("region", { name: "Stored result, for comparison" })).toBeVisible();
+  await expect(result.getByText("What the board really has:")).toBeVisible();
+  // The stored one is a single line that opens.
+  const stored = page.locator("details").filter({ hasText: /stored evaluation result/ });
+  const report = stored.getByText(samples[0]!.inspection.description!);
+  await expect(report).toBeHidden();
+  await stored.locator("summary").click();
+  await expect(report).toBeVisible();
   await expect(page.getByText("Generating heatmap…")).toBeVisible();
   await expect(page.getByText("4 live inspections left today.").first()).toBeVisible();
   finish();
@@ -109,8 +119,8 @@ test("a sample runs live: the verdict comes first, then the heatmap", async ({ p
 
   // Coming back to the board shows the same result: it is not paid for twice.
   const gallery = page.getByRole("group", { name: "Sample boards" });
-  await gallery.getByRole("button", { name: /^Board 2,/ }).click();
-  await gallery.getByRole("button", { name: /^Board 1,/ }).click();
+  await gallery.getByRole("button", { name: /Board 2$/ }).click();
+  await gallery.getByRole("button", { name: /Board 1$/ }).click();
   await expect(result).toBeVisible();
   expect(sent).toBe(1);
 });
@@ -146,7 +156,7 @@ test("a line in hybrid mode says that the verdict waits for PatchCore", async ({
     ),
   );
   await page.getByRole("button", { name: "Run it live" }).click();
-  await expect(page.getByText("An anomaly detector checks the board first…")).toBeVisible();
+  await expect(page.getByText("Comparing the board with good ones first…")).toBeVisible();
   answer();
   await expect(page.getByRole("region", { name: "Live result, just now" })).toBeVisible();
 });
@@ -176,7 +186,7 @@ test("a visitor uploads a photo, with the privacy notice and the limit", async (
   await page.getByRole("button", { name: "Inspect this photo" }).click();
 
   await expect(page.getByRole("region", { name: "Live result, just now" })).toBeVisible();
-  await expect(page.getByText("Real label:")).toHaveCount(1); // only the sample has one
+  await expect(page.getByText("What the board really has:")).toHaveCount(1); // only the sample has one
   await page.getByRole("button", { name: "Inspect another photo" }).click();
   await expect(page.getByText(/No live inspections left today/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Inspect this photo" })).toBeDisabled();
@@ -202,7 +212,7 @@ test("live inspection turns on by itself when the backend wakes up", async ({ pa
   await page.route(`${API}/health`, (route) => (awake ? json(route, HEALTH) : route.abort()));
   await page.route(`${API}/api/v1/access`, (route) => json(route, visitor(5)));
   await page.goto("/");
-  await expect(page.getByText("Starting the live backend…").first()).toBeVisible();
+  await expect(page.getByText("Starting the live system…").first()).toBeVisible();
   awake = true;
   await expect(page.getByText("5 live inspections left today.").first()).toBeVisible();
 });
@@ -220,7 +230,7 @@ test("the models are prepared once per session, when a sample is chosen", async 
   const choose = (n: number) =>
     page
       .getByRole("group", { name: "Sample boards" })
-      .getByRole("button", { name: new RegExp(`^Board ${n},`) })
+      .getByRole("button", { name: new RegExp(`Board ${n}$`) })
       .click();
   await open();
   await expect(page.getByText("5 live inspections left today.").first()).toBeVisible();
@@ -340,7 +350,7 @@ test("settings send only valid changes", async ({ page }) => {
     body = route.request().postDataJSON();
     return json(route, { ...lines[0], mode: "hybrid", updated_at: "2026-12-24T20:00:00Z" });
   });
-  await page.getByRole("radio", { name: /hybrid/ }).check();
+  await page.getByRole("radio", { name: /Filter first/ }).check();
   await page.getByLabel("PatchCore threshold").fill("0.45");
   await page.getByRole("button", { name: "Remove missing" }).click();
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -376,4 +386,34 @@ test("settings unlock with the administration token", async ({ page }) => {
   await footer.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("button", { name: "Save changes" })).toHaveCount(0);
   await expect(footer.getByRole("link", { name: "Admin" })).toBeVisible();
+});
+
+test("the line about the stored result says when the two differ", async ({ page }) => {
+  const stored = samples[0]!.inspection;
+  let change: object = {};
+  await openLive(page, "/", (route, path) =>
+    path.endsWith("/heatmap")
+      ? json(route, heatmap("x"))
+      : json(route, board({ id: "x", verdict: "defect", defect_type: "bent", ...change }), 201),
+  );
+  expect(stored.defect_type).toBe("bent");
+  for (const [answer, line] of [
+    [{}, "Same verdict as the stored evaluation result"],
+    [{ defect_type: "extra" }, /which named another defect: bent part$/],
+    [{ verdict: "ok", defect_type: null }, /^Different from .* which said “Defect”$/],
+  ] as const) {
+    change = answer;
+    await page.getByRole("button", { name: /^(Run it live|Run it again)$/ }).click();
+    await expect(page.getByText(line, { exact: true })).toBeVisible();
+    await page.reload();
+  }
+});
+
+test("in Spanish, a live report stays in English and says why", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("vlm-inspection-lang", "es"));
+  await openLive(page, "/", (route) => json(route, board({ id: "es" }), 201));
+  await page.getByRole("button", { name: "Probar en vivo" }).click();
+  const result = page.getByRole("region", { name: /^Resultado en vivo/ });
+  await expect(result.locator("span[lang=en]")).toHaveText(example.description!);
+  await expect(result.getByText(/El modelo escribe sus reportes en inglés/)).toBeVisible();
 });

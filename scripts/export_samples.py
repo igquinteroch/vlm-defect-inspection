@@ -6,7 +6,8 @@ They come from the evaluation run, with the replies it stored: nothing is inspec
 are in `choose` and in docs/decisions.md #37. The heatmaps come from the deployed models.
 
 Written to web/public/samples/ (the original photos, as VisA publishes them, plus a small copy and a
-heatmap of each) and web/src/demo/samples.json. See web/public/demo/ATTRIBUTION.md.
+heatmap of each) and web/src/demo/samples.json. See web/public/demo/ATTRIBUTION.md. Afterwards, run
+`python -m scripts.translate_reports` if it says that translations are missing.
 """
 
 import json
@@ -24,7 +25,14 @@ from inspector.config import get_settings
 from inspector.images import render_heatmap
 from inspector.pipeline import InspectionPipeline
 from inspector.schemas import Verdict
-from scripts.export_demo_snapshot import DATA_DIR, ROOT, RUNS, to_webp, write_json
+from scripts.export_demo_snapshot import (
+    DATA_DIR,
+    ROOT,
+    RUNS,
+    keep_translations,
+    to_webp,
+    write_json,
+)
 from scripts.import_demo import to_inspection
 
 FOLDER = ROOT / "web" / "public" / "samples"
@@ -60,8 +68,9 @@ def median(boards: list[dict], value: Callable[[dict], float]) -> dict:
 
 
 def choose(predictions: list[dict], area: Callable[[dict], float] = mask_area) -> list[dict]:
-    """The boards in the order of the gallery. No rule looks at whether the system was right, apart
-    from the three places reserved for a pass, a false alarm and a miss."""
+    """The boards in the order of the gallery. Which ones are in it does not depend on whether the
+    system was right, apart from the places reserved for a pass, a false alarm and a miss. The order
+    does: see `clear_hits`."""
     boards = [p for p in predictions if p["mode"] == "vlm_fewshot"]
     chosen = []
     for line, defect in DEFECTS:
@@ -76,9 +85,18 @@ def choose(predictions: list[dict], area: Callable[[dict], float] = mask_area) -
     chosen += [good(line, Verdict.OK) for line in GOOD_LINES]
     chosen.append(good(FALSE_ALARM_LINE, Verdict.DEFECT))
     chosen += [p for p in boards if p["is_defect"] and p["verdict"] == Verdict.OK]  # only one
-    first, *rest = chosen
+    first = clear_hits(chosen)
+    rest = [p for p in chosen if p not in first]
     random.Random(SEED).shuffle(rest)
-    return [first, *rest]
+    return [*first, *rest]
+
+
+def clear_hits(chosen: list[dict]) -> list[dict]:
+    """The first row: on each line, the defect reported right with the highest confidence, among the
+    boards with a single label. Whoever looks at only one row sees how it usually goes."""
+    hits = [p for p in chosen if [p["defect_type"]] == p["true_types"]]
+    best = {p["category"]: p for p in sorted(hits, key=lambda p: (p["vlm_confidence"], p["key"]))}
+    return [best[line] for line in sorted(best)]
 
 
 def main() -> None:
@@ -127,7 +145,7 @@ def main() -> None:
             }
         )
         print(name, p["key"], p["true_types"] or "good", "->", p["verdict"], p["defect_type"])
-    write_json("samples.json", samples)
+    write_json("samples.json", keep_translations("samples.json", samples))
     size = sum(f.stat().st_size for f in FOLDER.iterdir())
     print(f"{len(samples)} boards, {size / 1e6:.1f} MB in {FOLDER}")
 

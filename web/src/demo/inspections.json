@@ -34,7 +34,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0096353,
-  "latency_ms": 4242.6
+  "latency_ms": 4242.6,
+  "report_es": {
+   "description": "La placa está completamente ensamblada, con todos los pines del conector, ambos LED, el chip, el potenciómetro y los componentes pequeños presentes, y sin puentes de soldadura ni rayones visibles. El LED transparente está ligeramente inclinado hacia el LED negro, pero esto parece estar dentro de la variación normal de ensamble.",
+   "location": null
+  }
  },
  {
   "id": "7f37340e-ac50-574f-81c3-a4ee693f6195",
@@ -71,7 +75,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.007787100000000001,
-  "latency_ms": 2953.8
+  "latency_ms": 2953.8,
+  "report_es": {
+   "description": "Los tres chips, los doce componentes pequeños y los cuatro pines del conector están presentes y coinciden con las placas de referencia buenas. No se ven pines doblados, puentes de soldadura ni rayones en la placa.",
+   "location": null
+  }
  },
  {
   "id": "f8324cbb-36cb-5422-97f6-ce8922c111be",
@@ -108,7 +116,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0078495,
-  "latency_ms": 2534.1
+  "latency_ms": 2534.1,
+  "report_es": {
+   "description": "Todos los componentes están presentes y asentados en sus contornos, y el conector USB está limpio y sin deformaciones. No se ven quemaduras, rayones, daños ni material extraño; las pequeñas irregularidades de impresión de la serigrafía cerca de las etiquetas BAT son cosméticas.",
+   "location": null
+  }
  },
  {
   "id": "d7b58293-4ca9-5b05-8d08-6e6ddcb04a1b",
@@ -145,7 +157,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.006511100000000001,
-  "latency_ms": 1728.3
+  "latency_ms": 1728.3,
+  "report_es": {
+   "description": "La placa coincide con las placas de referencia buenas: están presentes ambos transductores con cubiertas de malla, el cristal y cuatro pines rectos del conector con puntos de soldadura separados. No se ven puentes de soldadura, rayones ni daños.",
+   "location": null
+  }
  },
  {
   "id": "b3074fcc-658a-5d9a-8ff2-84510f4e6e3e",
@@ -187,7 +203,11 @@
    "cache_write_tokens": 4473
   },
   "cost_usd": 0.0192805,
-  "latency_ms": 3195.7
+  "latency_ms": 3195.7,
+  "report_es": {
+   "description": "El potenciómetro azul está montado fuera de posición: está desplazado hacia el borde inferior de la placa y sobresale de él, dejando un hueco dentro de la parte superior de su contorno de serigrafía. Vuelva a asentar o retrabaje el potenciómetro y revise sus puntos de soldadura.",
+   "location": "potenciómetro azul 3362, parte inferior central de la placa"
+  }
  },
  {
   "id": "7d13e4aa-40a1-523a-8e01-a43a58269f44",
@@ -229,7 +249,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0105395,
-  "latency_ms": 4485.4
+  "latency_ms": 4485.4,
+  "report_es": {
+   "description": "Una línea curva, delgada y oscura cruza la cara superior del conector USB metálico; parece un rayón, aunque podría ser un cabello suelto. Limpie o sople el conector y vuelva a revisar; si la línea sigue ahí, rechace por rayón. Todos los componentes parecen estar presentes y asentados.",
+   "location": "cara superior del conector USB en el borde izquierdo, a la derecha de su centro"
+  }
  },
  {
   "id": "045c2729-e12c-5fd3-9445-212062688bdc",
@@ -271,7 +295,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0091071,
-  "latency_ms": 3531.7
+  "latency_ms": 3531.7,
+  "report_es": {
+   "description": "Dos líneas delgadas de color azul claro cruzan la superficie de la placa justo debajo de los pines inferiores izquierdos de U2, lo que es compatible con rayones; revise con aumento para descartar una fibra suelta. Todos los componentes y los pines del conector parecen estar presentes y rectos.",
+   "location": "Debajo de los pines inferiores izquierdos de U2, entre la etiqueta U2 y el pad del cristal Y1"
+  }
  },
  {
   "id": "20cf73b5-956d-5561-8c00-b0a9a5d213df",
@@ -313,7 +341,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.009345299999999999,
-  "latency_ms": 3780.8
+  "latency_ms": 3780.8,
+  "report_es": {
+   "description": "El LED transparente está inclinado, con la punta en ángulo hacia arriba y alejada del LED negro, en lugar de apuntar derecho hacia afuera sobre el borde de la placa. Revise sus terminales y vuelva a alinearlo o reemplácelo.",
+   "location": "LED transparente en la parte superior del extremo del sensor de la placa, opuesto a los pines del conector"
+  }
  },
  {
   "id": "cfb6d449-a65d-56f0-92f7-90b245241eb1",
@@ -355,7 +387,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.009377100000000001,
-  "latency_ms": 3479.8
+  "latency_ms": 3479.8,
+  "report_es": {
+   "description": "Una línea diagonal delgada y clara cruza la superficie azul de la placa justo debajo de los pines inferiores izquierdos de U2, junto a la etiqueta U2, y no se ve en las placas de referencia; parece un rayón. Revise con aumento que no haya ninguna pista de cobre expuesta o cortada; todos los componentes y los pines del conector parecen estar presentes y rectos.",
+   "location": "Debajo de los pines inferiores izquierdos de U2, entre la etiqueta U2 y la columna C6/C3"
+  }
  },
  {
   "id": "5bf14a56-46e4-571e-8580-a42482feb00a",
@@ -397,7 +433,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0075671,
-  "latency_ms": 2829.7
+  "latency_ms": 2829.7,
+  "report_es": {
+   "description": "Se ve soldadura excesiva o salpicada en el extremo izquierdo del chip U2, sobre el componente C2 y en pequeñas gotas en la placa entre C6/C3 y U2. Envíe a retrabajo para retirar la soldadura y luego revise si hay cortos y daños en U2 y C2.",
+   "location": "Extremo izquierdo de U2, C2 y el área justo a la derecha de C6/C3"
+  }
  },
  {
   "id": "788afd9a-31b9-5cdf-ab69-efbde8c931be",
@@ -439,7 +479,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.010765299999999998,
-  "latency_ms": 5578.9
+  "latency_ms": 5578.9,
+  "report_es": {
+   "description": "Un pequeño fragmento gris oscuro sobresale del extremo inferior de la base de plástico negro del conector de pines, sobre las letras blancas 'VCC +'; no está presente en las placas buenas. Revise si es un residuo suelto que se pueda quitar con un cepillo o si es daño o residuo en el conector de pines; por lo demás, los LED, los pines y los componentes se ven completos.",
+   "location": "Extremo inferior del conector de 3 pines, junto a la marca VCC"
+  }
  },
  {
   "id": "709a3f3b-f255-517f-9c42-0a86b3dea55b",
@@ -481,7 +525,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.009037100000000001,
-  "latency_ms": 3517.1
+  "latency_ms": 3517.1,
+  "report_es": {
+   "description": "El chip U2 tiene una picadura redonda y oscura o un agujero de quemadura en su cara superior, sobre el logotipo, aparte del punto normal del pin 1, y que no está presente en las placas buenas. Aparte la placa y revise si el encapsulado de U2 está dañado; el residuo blanquecino cerca de la parte inferior izquierda también se puede revisar, pero parece flux.",
+   "location": "Superficie superior del chip central U2, a la izquierda de su número de parte impreso"
+  }
  },
  {
   "id": "10097ced-34ab-5943-b9ab-78c45be61b2c",
@@ -523,7 +571,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0117111,
-  "latency_ms": 6918.7
+  "latency_ms": 6918.7,
+  "report_es": {
+   "description": "Todas las piezas están presentes y los cuatro pines se ven rectos. Hay una pequeña mancha de color claro en las pistas justo debajo de las letras HC-SR04 que podría ser pelusa suelta o una pequeña salpicadura de soldadura; revísela con aumento y vea si se quita con un cepillo.",
+   "location": null
+  }
  },
  {
   "id": "e13677ea-9a9b-51f7-8d70-3e9968fa6344",
@@ -571,7 +623,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0095671,
-  "latency_ms": 4143.4
+  "latency_ms": 4143.4,
+  "report_es": {
+   "description": "El punto de soldadura izquierdo de Y1 tiene exceso de soldadura, con una pequeña cola que se derrama por debajo del pad. Todos los componentes están presentes y los pines del conector se ven rectos; retrabaje o revise el punto de soldadura de Y1.",
+   "location": "Punto de soldadura izquierdo de Y1, parte inferior central de la placa"
+  }
  },
  {
   "id": "76626ce7-af60-506e-a461-5a00e385b161",
@@ -619,7 +675,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0067053,
-  "latency_ms": 1826.9
+  "latency_ms": 1826.9,
+  "report_es": {
+   "description": "El pin central del conector (GND) está doblado, en ángulo hacia adentro sobre la placa, en dirección al orificio de montaje, en lugar de apuntar derecho hacia afuera como los otros dos pines. Retrabaje o reemplace el pin del conector.",
+   "location": "Pin central del conector (GND), borde izquierdo de la placa, tendido sobre el orificio de montaje"
+  }
  },
  {
   "id": "a12dc716-0aea-510b-b48e-937e1bf9d103",
@@ -667,7 +727,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0085295,
-  "latency_ms": 3498.1
+  "latency_ms": 3498.1,
+  "report_es": {
+   "description": "Un residuo blanco y costroso cubre los pads sueltos sin recubrimiento alrededor del conector USB, de forma más visible el pad debajo del conector y los dos pads más grandes a su derecha. Limpie o retrabaje estos pads y revise el área del USB; todos los componentes esperados parecen estar presentes.",
+   "location": "Pads sueltos alrededor del conector USB, lado izquierdo de la placa (debajo del conector y a su derecha, junto a la marca FC-75)"
+  }
  },
  {
   "id": "e5c874be-c64c-57dc-9dfa-78685b456355",
@@ -715,7 +779,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0093671,
-  "latency_ms": 3733.9
+  "latency_ms": 3733.9,
+  "report_es": {
+   "description": "Hay un depósito irregular de color blanquecino a café claro sobre la placa descubierta, debajo del punto de soldadura inferior junto a U3, con motas brillantes más pequeñas al lado de los pines derechos de U3; parece una salpicadura de soldadura. Revise con aumento, retírelo si está suelto o es metálico y revise si hay daños en la superficie; todos los componentes y los pines del conector parecen estar presentes y rectos.",
+   "location": "Lado izquierdo de la placa, justo debajo del punto de soldadura redondo inferior a la derecha de U3, y cerca de los pines superiores derechos de U3"
+  }
  },
  {
   "id": "80e85ed6-df74-580a-9a78-371468b43a19",
@@ -763,7 +831,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0093653,
-  "latency_ms": 4022.6
+  "latency_ms": 4022.6,
+  "report_es": {
+   "description": "Hay un pequeño grumo oscuro y áspero sobre la placa en la esquina superior del conector de pines, junto al '+' de la etiqueta OUT; ninguna de las dos placas buenas lo tiene. Revise si es suciedad suelta que se quita al cepillarla o si es un residuo adherido o una marca de quemadura que necesita retrabajo; todos los LED, los pines del conector y los componentes parecen estar presentes y derechos.",
+   "location": "Esquina superior de la base negra del conector de 3 pines, junto a la serigrafía '+OUT'"
+  }
  },
  {
   "id": "28affd4d-e3a1-5802-ac96-923fa5cd3b80",
@@ -811,7 +883,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0068011,
-  "latency_ms": 2208.2
+  "latency_ms": 2208.2,
+  "report_es": {
+   "description": "El pin Gnd del conector está muy doblado hacia afuera, en ángulo, mientras que los otros tres pines están rectos y paralelos. Enderece o reemplace el pin Gnd y revise su punto de soldadura.",
+   "location": "Pin Gnd del conector, el pin inclinado a la derecha del conector, en el borde inferior según se ve en la foto"
+  }
  },
  {
   "id": "773c8767-18e5-53bd-a4de-bb572a53236d",
@@ -859,7 +935,11 @@
    "cache_write_tokens": 4531
   },
   "cost_usd": 0.0189415,
-  "latency_ms": 2848.2
+  "latency_ms": 2848.2,
+  "report_es": {
+   "description": "Hay una marca corta y brillante con un borde oscuro sobre la máscara de soldadura azul descubierta, debajo de U3, y ninguna de las dos placas de referencia buenas la tiene. Todos los chips, componentes pasivos y pines del conector están presentes y los pines se ven rectos; revise la marca con aumento para confirmar que es un rayón y no una salpicadura de soldadura.",
+   "location": "Parte inferior izquierda de la placa, abajo y a la derecha de la etiqueta U3, cerca del borde inferior, debajo de C3"
+  }
  },
  {
   "id": "96253b25-2018-5cd1-8a29-ff485ec5e654",
@@ -907,7 +987,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0092511,
-  "latency_ms": 3859.5
+  "latency_ms": 3859.5,
+  "report_es": {
+   "description": "Hay una pequeña gota blanca brillante, al parecer una salpicadura de soldadura, sobre la placa entre los dos transductores, justo arriba del texto HC-SR04; las placas buenas no la muestran. Revise con aumento y retírela si es soldadura.",
+   "location": "Centro de la placa, en la fila de vías pequeñas entre los transductores, arriba del texto 'HC-SR04'"
+  }
  },
  {
   "id": "3cf46de7-d641-504f-a00b-312e54ccab86",
@@ -955,7 +1039,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0104395,
-  "latency_ms": 4179.9
+  "latency_ms": 4179.9,
+  "report_es": {
+   "description": "Hay un punto negro redondo y bien definido sobre la superficie descubierta de la placa, entre la resistencia R400 y el capacitor izquierdo, con una marca oscura más pequeña justo debajo; ninguno de los dos se ve en la placa buena HW-168. Revise con aumento si es un residuo que se puede quitar, una marca de quemadura o un orificio no deseado.",
+   "location": "Entre la parte inferior del contorno de la resistencia R400 y la parte superior del contorno del capacitor izquierdo, cerca del centro de la placa"
+  }
  },
  {
   "id": "bdaddb78-aa83-5242-909c-b9e8efcc9fec",
@@ -1003,7 +1091,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0102571,
-  "latency_ms": 4515.6
+  "latency_ms": 4515.6,
+  "report_es": {
+   "description": "Aparecen líneas delgadas y claras, parecidas a rayones, sobre la máscara de soldadura azul en la parte superior izquierda, debajo de la etiqueta HC-SR04; revise con aumento. Todos los componentes y los cuatro pines del conector están presentes y derechos.",
+   "location": "Parte superior izquierda de la placa, entre la etiqueta HC-SR04, la parte superior de U3 y el punto de soldadura superior izquierdo"
+  }
  },
  {
   "id": "0b577142-cffc-5636-891c-c694562d02ac",
@@ -1051,7 +1143,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0068371000000000005,
-  "latency_ms": 2140.7
+  "latency_ms": 2140.7,
+  "report_es": {
+   "description": "El exceso de soldadura forma un puente de soldadura entre los dos pads de orificio pasante de Y1 en la parte inferior central de la placa, y se extiende hacia el borde de la placa con residuo oscuro. Haga el retrabajo para quitar el puente y limpie el área.",
+   "location": "Pads de Y1, parte inferior central de la placa, debajo de U2"
+  }
  },
  {
   "id": "f8d9458b-b9a7-5348-9fdc-8a61f904b172",
@@ -1099,7 +1195,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.009611100000000001,
-  "latency_ms": 3811.7
+  "latency_ms": 3811.7,
+  "report_es": {
+   "description": "Se ve una línea vertical delgada, recta y clara sobre la superficie azul de la placa, justo a la derecha de la marca 'R', y parece un rayón; revísela con aumento. Los pines, los transductores, las cubiertas de malla y el cristal están todos presentes y se ven normales.",
+   "location": "Área superior izquierda de la placa, justo a la derecha de la marca 'R', arriba del transductor izquierdo"
+  }
  },
  {
   "id": "ee896c3c-d36f-5215-8361-1c3e8ca95400",
@@ -1147,7 +1247,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0089895,
-  "latency_ms": 3238.8
+  "latency_ms": 3238.8,
+  "report_es": {
+   "description": "Todos los componentes parecen estar presentes y el conector USB no está deformado, pero hay manchas oscuras de residuo en los dos pads descubiertos que están abajo y a la derecha del conector USB. Limpie estos pads y vuelva a revisar; rechace la placa si las marcas son de quemadura o corrosión y no se quitan.",
+   "location": "Pads descubiertos inferiores junto al conector USB, cerca de IN-"
+  }
  },
  {
   "id": "81c9c4b1-83a4-5f61-8990-f69d6a8af451",
@@ -1195,7 +1299,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.009105299999999998,
-  "latency_ms": 3581.7
+  "latency_ms": 3581.7,
+  "report_es": {
+   "description": "El pin superior del conector (OUT) está inclinado, con la punta notablemente más abajo, hacia el pin central, mientras que los otros dos pines están rectos. Enderece o reemplace el conector de pines y revise su punto de soldadura.",
+   "location": "Pin superior del conector (OUT), en el borde izquierdo de la placa"
+  }
  },
  {
   "id": "9b6acccf-01d1-5475-826f-c273195883d8",
@@ -1243,7 +1351,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.009645299999999999,
-  "latency_ms": 3882.6
+  "latency_ms": 3882.6,
+  "report_es": {
+   "description": "El pin superior del conector (OUT) está doblado hacia el pin central (GND), por lo que las puntas de los pines tienen una separación desigual y el pin no está paralelo a los otros dos. Enderece o reemplace el pin y revise su punto de soldadura.",
+   "location": "Pin superior del conector (OUT), en el borde izquierdo de la placa"
+  }
  },
  {
   "id": "ed6d1ecf-03e6-5b69-8e6f-3363e51893bb",
@@ -1291,7 +1403,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0067953,
-  "latency_ms": 1971.9
+  "latency_ms": 1971.9,
+  "report_es": {
+   "description": "Falta el potenciómetro azul: su contorno muestra solo tres puntos de soldadura, con terminales de alambre delgadas y dobladas que cruzan el área vacía. Rechace la placa y coloque el potenciómetro después de quitar las puntas de alambre sueltas.",
+   "location": "Contorno del potenciómetro en la parte inferior central de la placa, debajo del chip LM393"
+  }
  },
  {
   "id": "ee05faf5-3d87-5fa2-9884-67267afe778b",
@@ -1339,7 +1455,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0068953,
-  "latency_ms": 1948.2
+  "latency_ms": 1948.2,
+  "report_es": {
+   "description": "Dos rayones en forma de línea, de color claro, marcan la superficie azul de la placa entre las resistencias marcadas 103 y los pads de los LED. Ambos LED, los pines del conector y todos los componentes parecen estar presentes; revise si hay pistas dañadas en los rayones.",
+   "location": "Parte derecha de la placa, entre las resistencias 103 y los pads del LED transparente y del LED negro"
+  }
  },
  {
   "id": "6339adad-18d0-53d0-99ef-97f28b62142c",
@@ -1387,7 +1507,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0069611000000000004,
-  "latency_ms": 1937.3
+  "latency_ms": 1937.3,
+  "report_es": {
+   "description": "El cristal plateado tiene una gota de soldadura en exceso con residuo parduzco en su extremo derecho, que se extiende en una franja por la parte superior del encapsulado metálico. Envíe la placa a retrabajo: retire la soldadura y el residuo, y luego revise si el cristal tiene daños por calor.",
+   "location": "Extremo derecho del cristal, entre los dos transductores, arriba de la marca HC-SR04"
+  }
  },
  {
   "id": "c3fb9e3c-8440-57ef-a811-946d4d0a96fb",
@@ -1424,7 +1548,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0078771,
-  "latency_ms": 2941.2
+  "latency_ms": 2941.2,
+  "report_es": {
+   "description": "La placa está completamente ensamblada, con los tres chips y doce componentes pequeños en su lugar y cuatro pines rectos de igual longitud en el conector de pines. No se ven puentes de soldadura ni rayones; el residuo brillante cerca de Y1 y la fibra en el borde izquierdo parecen flux y pelusa normales.",
+   "location": null
+  }
  },
  {
   "id": "8ec58828-ecd6-5d20-8bcf-58960a8bfb78",
@@ -1472,7 +1600,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0068871,
-  "latency_ms": 1682.5
+  "latency_ms": 1682.5,
+  "report_es": {
+   "description": "Falta el conector de pines J1 de 4 pines: las posiciones Vcc, Trig, Echo y Gnd muestran solo orificios pasantes soldados, sin conector de pines negro ni pines. Coloque el conector de pines o rechace la placa.",
+   "location": "Posición del conector de pines J1 en el centro del borde superior de la placa (Vcc/Trig/Echo/Gnd)"
+  }
  },
  {
   "id": "a4b3c975-4ab2-57e7-91b8-9a7251dfd35e",
@@ -1520,7 +1652,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.007265300000000001,
-  "latency_ms": 2447.3
+  "latency_ms": 2447.3,
+  "report_es": {
+   "description": "Hay marcas de rayones que atraviesan la superficie cerca del conector de pines, dejan expuesto cobre parduzco y tapan las letras OUT/GND/VCC de la serigrafía. Retire la placa para que se revise si hay pistas dañadas.",
+   "location": "Extremo izquierdo de la placa, sobre las etiquetas OUT GND VCC junto a los pines del conector"
+  }
  },
  {
   "id": "0837ccc5-1fd5-5816-b6e5-018ff3fbe9c5",
@@ -1568,7 +1704,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0099795,
-  "latency_ms": 4089.9
+  "latency_ms": 4089.9,
+  "report_es": {
+   "description": "Se ven manchas oscuras negruzcas en los pads descubiertos junto al conector USB, con mayor claridad en el pad de montaje inferior izquierdo y en el pad suelto inferior derecho. Limpie y vuelva a inspeccionar estos pads para comprobar si se trata de residuo removible o de daño por quemadura; todos los componentes parecen estar presentes.",
+   "location": "pads descubiertos debajo del conector USB (pad inferior izquierdo y pad suelto inferior cerca de IN-)"
+  }
  },
  {
   "id": "5a279e07-2903-59a9-b30d-54ace4a9d993",
@@ -1605,7 +1745,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0065411,
-  "latency_ms": 1797.5
+  "latency_ms": 1797.5,
+  "report_es": {
+   "description": "La placa coincide con las placas de referencia buenas: están presentes ambos transductores con cubiertas de malla, el cristal y cuatro pines rectos y paralelos en el conector de pines, con puntos de soldadura separados. No se ven rayones, puentes de soldadura ni otros daños.",
+   "location": null
+  }
  },
  {
   "id": "54ee6f5b-36a5-5e73-84e4-19e39a161f0b",
@@ -1653,7 +1797,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.010295299999999999,
-  "latency_ms": 4826.9
+  "latency_ms": 4826.9,
+  "report_es": {
+   "description": "Una pequeña marca oscura y curva se encima en el contorno blanco del conector de pines justo debajo del pin VCC, y hay una manchita parduzca diminuta junto a la resistencia 102 inferior; no está claro si son suciedad, residuo de soldadura o daño en la superficie. Limpie ambos puntos y vuelva a revisarlos con aumento; por lo demás, los LED, los pines del conector y los componentes parecen estar presentes y rectos.",
+   "location": null
+  }
  },
  {
   "id": "98ab7d33-5a61-58d5-8850-662a56d56ce5",
@@ -1690,7 +1838,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0083853,
-  "latency_ms": 3357.4
+  "latency_ms": 3357.4,
+  "report_es": {
+   "description": "Ambos LED apuntan hacia afuera sobre el borde de la placa, los tres pines del conector están rectos, y el chip, el potenciómetro y los componentes pequeños parecen estar todos presentes. No se ven puentes de soldadura ni rayones; la ligera inclinación del LED transparente parece estar dentro de la variación normal.",
+   "location": null
+  }
  },
  {
   "id": "44b2a5d7-dc3c-549a-a6cd-edc216684888",
@@ -1738,7 +1890,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0069271,
-  "latency_ms": 1658.4
+  "latency_ms": 1658.4,
+  "report_es": {
+   "description": "El tercer pin (Echo) del conector J1 está doblado hacia abajo sobre la placa y cruza la serigrafía hasta quedar sobre el chip U2. Enderece o reemplace el conector de pines y revise si U2 y sus terminales tienen daños o contacto.",
+   "location": "Conector de pines J1, pin Echo (tercero desde el lado de Vcc), parte superior central, extendido hacia abajo sobre U2"
+  }
  },
  {
   "id": "5ecfac0b-eaf2-57c5-94eb-9e99ad1f784d",
@@ -1786,7 +1942,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0069211,
-  "latency_ms": 2216.2
+  "latency_ms": 2216.2,
+  "report_es": {
+   "description": "Una gota/puente de soldadura abarca los pines del conector cerca de las puntas, conecta los pines Vcc, Trig y Echo y los pone en corto. Retire el exceso de soldadura, revise si los pines tienen daños y vuelva a probar.",
+   "location": "Pines del conector cerca de las puntas, a lo largo de Vcc, Trig y Echo (parte inferior de la imagen tal como se fotografió)"
+  }
  },
  {
   "id": "e05b62cc-47fb-5373-9dba-5473d38222a8",
@@ -1834,7 +1994,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0065753,
-  "latency_ms": 1729.7
+  "latency_ms": 1729.7,
+  "report_es": {
+   "description": "Falta el LED negro: su huella junto al LED transparente muestra solo dos pads soldados sin componente. Rechace la placa y coloque el LED negro; luego vuelva a probar.",
+   "location": "Borde derecho de la placa, posición inferior de LED, debajo del LED transparente"
+  }
  },
  {
   "id": "68a47a1a-cd39-50f3-a56e-9e52d5e00b17",
@@ -1882,7 +2046,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0075611,
-  "latency_ms": 2427.9
+  "latency_ms": 2427.9,
+  "report_es": {
+   "description": "Hay una gota redonda de soldadura en exceso sobre la superficie de la placa al final de la etiqueta \"Trig\", que cubre la letra \"g\". Retire la gota y revise las pistas cercanas, o rechace la placa.",
+   "location": "Entre los transductores, justo al lado de la etiqueta \"Trig\" de la serigrafía, arriba de los puntos de soldadura del conector de pines"
+  }
  },
  {
   "id": "0e727ee0-ef40-5631-be16-a8f56520e215",
@@ -1919,7 +2087,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0084095,
-  "latency_ms": 2834.7
+  "latency_ms": 2834.7,
+  "report_es": {
+   "description": "Todos los componentes están presentes y asentados, el conector USB está limpio y sin deformaciones, y no se ven quemaduras, rayones ni material extraño. La impresión ligeramente irregular de la serigrafía BAT+/BAT- y el leve tono rojizo en algunos puntos de soldadura parecen cosméticos.",
+   "location": null
+  }
  },
  {
   "id": "0939a2b7-04c6-5f66-9b7c-dbdd74f09657",
@@ -1967,7 +2139,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0068895,
-  "latency_ms": 1605.8
+  "latency_ms": 1605.8,
+  "report_es": {
+   "description": "El chip de carga de 8 pines tiene una zona dañada y picada en su cara superior que borra por completo el marcado, con residuo oscuro alrededor de sus pines superiores. Rechace la placa y reemplace o revise el chip.",
+   "location": "Chip de 8 pines (parte inferior, al centro a la derecha), superficie superior y pines superiores"
+  }
  },
  {
   "id": "207c8ed9-7cac-5e27-8a7e-7fe1c74c1550",
@@ -2015,7 +2191,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0070595,
-  "latency_ms": 1832.2
+  "latency_ms": 1832.2,
+  "report_es": {
+   "description": "Falta el capacitor entre BAT+ y BAT- en el lado derecho, lo que deja ambos pads de soldadura descubiertos dentro del contorno blanco. Rechace la placa y coloque el capacitor; luego revise si los pads tienen daños (el pad inferior muestra cobre expuesto).",
+   "location": "borde derecho, posición del capacitor entre las etiquetas BAT+ y BAT-"
+  }
  },
  {
   "id": "4e47cf84-9770-56bd-809f-37507cc86489",
@@ -2063,7 +2243,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0075471,
-  "latency_ms": 2557.0
+  "latency_ms": 2557.0,
+  "report_es": {
+   "description": "Faltan los capacitores C2 y C5: sus contornos muestran solo pads de soldadura descubiertos o con marcas de residuos, mientras que las placas buenas tienen un componente en cada uno. Rechace la placa para retrabajo, coloque C2 y C5 y revise si los pads tienen daños.",
+   "location": "C2 (columna izquierda de componentes, tercero desde arriba) y C5 (columna derecha de componentes, tercero desde arriba)"
+  }
  },
  {
   "id": "c60f6870-3e76-57ab-9f40-8236a1ab8f88",
@@ -2111,7 +2295,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.010097100000000001,
-  "latency_ms": 4558.5
+  "latency_ms": 4558.5,
+  "report_es": {
+   "description": "Todos los chips, los componentes pasivos y los cuatro pines rectos del conector están presentes. Hay una pequeña marca alargada y blanquecina en la placa, justo a la izquierda del punto de soldadura debajo de R2/U1, que no está en las placas buenas; revísela con aumento para distinguir si es residuo de flux inofensivo o una salpicadura de soldadura o un rayón.",
+   "location": null
+  }
  },
  {
   "id": "44c6d452-175d-5cd5-8f55-df27fc4f90d0",
@@ -2159,7 +2347,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0069211,
-  "latency_ms": 1958.9
+  "latency_ms": 1958.9,
+  "report_es": {
+   "description": "Puente de soldadura entre los puntos de soldadura de los pines Vcc y Trig del conector: un gran exceso de soldadura abarca ambos pads y se extiende más allá del pad de Vcc. Retire el exceso de soldadura, separe los dos puntos y revise si hay un corto antes de hacer pruebas.",
+   "location": "Puntos de soldadura del conector de pines en Vcc y Trig, parte inferior central de la placa según se ve en la foto"
+  }
  },
  {
   "id": "31359096-c27b-54fc-b352-15d81c11ed1a",
@@ -2207,7 +2399,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.009275299999999998,
-  "latency_ms": 3835.9
+  "latency_ms": 3835.9,
+  "report_es": {
+   "description": "El LED transparente está fuera de posición: su cuerpo quedó hacia atrás, sobre sus pads de soldadura y su contorno, ligeramente inclinado, y sobresale mucho menos del borde de la placa que en las placas buenas. Revise sus terminales y vuelva a darles forma o reasiente el LED para que apunte recto hacia afuera, junto al LED negro.",
+   "location": "LED transparente en la esquina superior del borde de la placa opuesto al conector de pines"
+  }
  },
  {
   "id": "a6451323-1bac-5fa5-8352-4d41a71ffa9b",
@@ -2255,7 +2451,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.007191100000000001,
-  "latency_ms": 1906.1
+  "latency_ms": 1906.1,
+  "report_es": {
+   "description": "Hay gotas de exceso de soldadura pegadas en los extremos superiores de los pines Trig y Vcc del conector. Retire el exceso de soldadura o rechace la placa, y revise que estos pines todavía entren en un conector.",
+   "location": "Puntas de los pines Trig y Vcc del conector (los dos pines de la derecha en la parte superior)"
+  }
  },
  {
   "id": "926b6840-606a-5e8d-b49b-e528cb22fefa",
@@ -2303,7 +2503,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0075871,
-  "latency_ms": 2289.9
+  "latency_ms": 2289.9,
+  "report_es": {
+   "description": "Los capacitores C6 y C3 no están colocados: dentro de sus contornos solo se ven pads descubiertos con soldadura, mientras que las placas buenas tienen ambas piezas. Retenga la placa y coloque o retrabaje C6 y C3.",
+   "location": "C6 y C3, las dos posiciones inferiores de la columna izquierda de componentes, entre U3 y U2"
+  }
  },
  {
   "id": "4dd2e8e9-017d-5bca-a76f-82a39b056e2f",
@@ -2351,7 +2555,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.009745299999999998,
-  "latency_ms": 4521.1
+  "latency_ms": 4521.1,
+  "report_es": {
+   "description": "El LED transparente está inclinado y fuera de línea, con su extremo exterior orientado hacia abajo, hacia el LED negro, en lugar de apuntar recto hacia afuera desde el borde de la placa. Revise sus terminales y enderécelo o retrabájelo.",
+   "location": "LED transparente y sus terminales en el borde derecho de la placa, posición superior"
+  }
  },
  {
   "id": "40a2853e-ab27-5b78-a87d-a1e607ed4ad9",
@@ -2399,7 +2607,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0101195,
-  "latency_ms": 4087.2
+  "latency_ms": 4087.2,
+  "report_es": {
+   "description": "Hay una pequeña zona blanquecina de marcas o residuos en la superficie azul de la placa, justo debajo del pad suelto inferior junto al conector USB. Todos los componentes parecen estar presentes y el conector USB se ve intacto; revise la zona con aumento para distinguir si son residuos superficiales o rayones.",
+   "location": "superficie azul justo debajo del pad suelto inferior, a la derecha de la etiqueta IN-"
+  }
  },
  {
   "id": "e98941ce-57f0-5876-a387-e6d0753721e3",
@@ -2447,7 +2659,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0097953,
-  "latency_ms": 4589.2
+  "latency_ms": 4589.2,
+  "report_es": {
+   "description": "El LED transparente está unos 45 px hacia adentro en comparación con las placas buenas, cubre sus pads de soldadura y termina antes que el LED negro, lo que sugiere que sus terminales están dobladas (probablemente está levantado o doblado hacia atrás). Revise el LED transparente de lado y vuelva a darle forma o reemplácelo para que quede plano y sobresalga del borde de la placa como en las placas de referencia.",
+   "location": "LED transparente en el borde superior derecho de la placa"
+  }
  },
  {
   "id": "c7a0aed3-5b8b-5b8e-aeb5-9b75fc3655db",
@@ -2495,7 +2711,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0080511,
-  "latency_ms": 2832.7
+  "latency_ms": 2832.7,
+  "report_es": {
+   "description": "Hay una pequeña gota brillante, al parecer exceso o salpicadura de soldadura, en la placa, justo al lado del punto de soldadura de Gnd, y no está presente en las placas buenas. Inspecciónela con aumento y retírela o retrabájela; los pines, los transductores, las cubiertas de malla y el cristal están todos presentes.",
+   "location": "Inmediatamente a la izquierda del pad de soldadura del pin Gnd, cerca del borde superior, hacia el transductor R"
+  }
  },
  {
   "id": "3fe5ee86-dc8e-5ea6-8e27-d62b41ee01be",
@@ -2543,7 +2763,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0068853000000000004,
-  "latency_ms": 2039.5
+  "latency_ms": 2039.5,
+  "report_es": {
+   "description": "Los pines del conector están muy doblados: el pin central (GND) está doblado hacia atrás sobre la placa, en dirección al orificio de montaje, y el pin VCC está inclinado hacia arriba y cruzado hasta el pin OUT. Rechace o retrabaje el conector de pines y revise que los pines no estén en corto ni agrietados.",
+   "location": "Conector de 3 pines en el borde izquierdo (pines GND y VCC)"
+  }
  },
  {
   "id": "bb5fc474-3fe1-546d-ab22-639283e5076a",
@@ -2591,7 +2815,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0075071,
-  "latency_ms": 2276.0
+  "latency_ms": 2276.0,
+  "report_es": {
+   "description": "Faltan cuatro componentes en C2, R3, C5 y R1: sus contornos muestran pads de soldadura descubiertos sin ninguna pieza colocada. Rechace la placa y envíela a retrabajo o a revisión de colocación.",
+   "location": "C2 y R3 en la columna izquierda de componentes (entre U3 y U2); C5 y R1 en la columna derecha (entre U2 y U1)"
+  }
  },
  {
   "id": "d1e4723c-8e9a-512c-8bb3-7436af04d000",
@@ -2639,7 +2867,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.006877100000000001,
-  "latency_ms": 1744.8
+  "latency_ms": 1744.8,
+  "report_es": {
+   "description": "Hay exceso de soldadura salpicado y formando puentes a lo largo de la columna derecha de componentes, sobre C5, R1, C1 y R2. Rechace o retrabaje: retire el exceso de soldadura y revise si estos componentes y pads tienen cortos y daños.",
+   "location": "Columna derecha de componentes entre U2 y U1, desde C5, pasando por R1 y C1, hasta R2"
+  }
  },
  {
   "id": "494f84b2-8e4f-52d9-b233-7f81e2c696bc",
@@ -2687,7 +2919,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0071871,
-  "latency_ms": 2134.4
+  "latency_ms": 2134.4,
+  "report_es": {
+   "description": "El pin Echo (tercero desde el extremo de Vcc) del conector de pines J1 está visiblemente inclinado y no está paralelo a los otros tres pines. Enderece o reemplace el conector de pines y revise su punto de soldadura.",
+   "location": "Conector de pines J1, pin Echo (tercero desde la izquierda), borde superior de la placa"
+  }
  },
  {
   "id": "b33a1e5f-cb2a-5b5e-b371-9b6f1be0d9ef",
@@ -2735,7 +2971,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0070395,
-  "latency_ms": 1868.7
+  "latency_ms": 1868.7,
+  "report_es": {
+   "description": "Hay un capacitor cerámico café de más, con residuo blanco, pegado a la placa en la parte inferior izquierda, a la izquierda de la resistencia 122, y cubre la etiqueta IN-. El conector USB también tiene manchas cafés; retire la pieza suelta y limpie y revise el conector.",
+   "location": "Parte inferior izquierda de la placa, sobre la etiqueta IN-, junto a la resistencia 122"
+  }
  },
  {
   "id": "57d115c7-89cb-5d19-95e7-2b705a4e405c",
@@ -2783,7 +3023,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0069211,
-  "latency_ms": 1937.0
+  "latency_ms": 1937.0,
+  "report_es": {
+   "description": "Hay una gota de soldadura derramada sobre la superficie de la placa, entre los dos transductores, debajo del texto HC-SR04 y arriba de las etiquetas de los pines, que cubre pistas. Retire el exceso de soldadura y revise si hay cortos en las pistas de abajo, o rechace la placa.",
+   "location": "centro de la placa, entre los transductores, justo debajo del texto 'HC-SR04'"
+  }
  },
  {
   "id": "9a07a13c-90dc-57f0-94a5-29b264f8f0f5",
@@ -2831,7 +3075,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0072671,
-  "latency_ms": 2108.4
+  "latency_ms": 2108.4,
+  "report_es": {
+   "description": "Una gota grande de exceso de soldadura se extiende desde el pad Y1 izquierdo hasta el borde inferior de la placa. Retrabaje el punto de soldadura: retire el exceso de soldadura y revise si hay cortos o daños en el pad Y1 y las pistas cercanas.",
+   "location": "Pad de soldadura Y1 izquierdo, en la parte inferior central de la placa, debajo de U2, hasta el borde inferior"
+  }
  },
  {
   "id": "52c20212-dc98-589c-95a4-4e834fc5ddf3",
@@ -2879,7 +3127,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0076695,
-  "latency_ms": 2266.8
+  "latency_ms": 2266.8,
+  "report_es": {
+   "description": "La carcasa metálica del conector USB tiene varias manchas y puntitos cafés que parecen óxido, principalmente a lo largo del borde superior y en la parte media, a diferencia de los conectores limpios de las placas buenas. También se ve una mancha oscura en el pad descubierto debajo del conector; limpie o rechace la placa.",
+   "location": "Superficie superior del conector USB (borde izquierdo) y el pad descubierto justo debajo de él"
+  }
  },
  {
   "id": "3845d0c0-49f5-55a1-93e2-f1232d513c86",
@@ -2927,7 +3179,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0083495,
-  "latency_ms": 2859.8
+  "latency_ms": 2859.8,
+  "report_es": {
+   "description": "Hay un residuo o suciedad de color café negruzco sobre los pines superiores del chip cargador de 8 pines (TC4056A) y entre ellos. Limpie el área y revise con aumento si hay puentes de soldadura, daños en los pines o partes carbonizadas.",
+   "location": "Fila superior de pines del chip de 8 pines, entre el segundo y el tercer pin desde la izquierda"
+  }
  },
  {
   "id": "2df64023-b48d-5520-a27d-ed6a2cb8a0ad",
@@ -2975,7 +3231,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0069211,
-  "latency_ms": 2403.1
+  "latency_ms": 2403.1,
+  "report_es": {
+   "description": "Los pines del conector están deformados en las puntas: los extremos de los pines Echo y Gnd están doblados de lado uno hacia el otro y se enciman, y la punta del pin Trig también está doblada. Enderece o reemplace el conector de pines y revise si hay cortos.",
+   "location": "Pines del conector en el borde de la placa, puntas de los pines Trig, Echo y Gnd"
+  }
  },
  {
   "id": "222d4409-f7e3-50a8-9dfd-de8bfa0ec1c3",
@@ -3023,7 +3283,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0090095,
-  "latency_ms": 3510.3
+  "latency_ms": 3510.3,
+  "report_es": {
+   "description": "La resistencia inferior (posición 122) está destruida o cubierta por una masa carbonizada y costrosa, y su cuerpo y su marcado ya no están intactos; reemplácela y revise los pads. El conector USB también tiene manchas que parecen óxido; se deben limpiar o se debe reemplazar el conector.",
+   "location": "resistencia inferior central (122), a la derecha del pad IN-; también manchas en el conector USB"
+  }
  },
  {
   "id": "a5c773fb-f590-5511-b8d5-c1fdc9a7d7fd",
@@ -3071,7 +3335,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0099471,
-  "latency_ms": 4185.0
+  "latency_ms": 4185.0,
+  "report_es": {
+   "description": "Un residuo blanquecino, salpicado o embarrado, cubre la placa y la serigrafía junto a R5/R4, y hay otra raya blanca debajo del punto de soldadura inferior cerca de U1. Todos los componentes están presentes y los pines del conector se ven rectos; limpie y vuelva a revisar estas áreas para ver si hay material derramado o daños en la superficie.",
+   "location": "Parte superior izquierda junto a R5/R4, y parte inferior derecha debajo del punto de soldadura cerca de R2/U1"
+  }
  },
  {
   "id": "a537335b-2958-5d2f-aa16-ffb23c867c5a",
@@ -3119,7 +3387,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0074311,
-  "latency_ms": 2537.4
+  "latency_ms": 2537.4,
+  "report_es": {
+   "description": "El exceso de soldadura forma una gota alargada que se derrama desde el punto de soldadura del pin Vcc hacia el borde de la placa. Retrabaje el punto de soldadura, retire el exceso de soldadura y revise si hay cortos.",
+   "location": "Punto de soldadura del pin Vcc, el primero a la izquierda del conector de pines según se ve en la foto (pines abajo), cerca de la marca T"
+  }
  },
  {
   "id": "f08c5a92-de6d-5d36-9f77-c1a59af8f200",
@@ -3167,7 +3439,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0125895,
-  "latency_ms": 6447.8
+  "latency_ms": 6447.8,
+  "report_es": {
+   "description": "El conector micro-USB parece estar desplazado hacia abajo, hacia IN- (y ligeramente hacia afuera), en comparación con la placa HW-168 buena, por lo que deja más descubierto el pad superior y cubre más el inferior. Revise el asentamiento del conector, las guías de alineación y los puntos de soldadura, y retrabaje si está fuera de su huella.",
+   "location": "Conector USB en el borde izquierdo"
+  }
  },
  {
   "id": "444b19d6-d8d1-5c1c-ab57-b9e10996f3b8",
@@ -3215,7 +3491,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.009145299999999999,
-  "latency_ms": 3852.2
+  "latency_ms": 3852.2,
+  "report_es": {
+   "description": "Hay líneas blanquecinas delgadas en el área azul descubierta entre la columna de resistencias/capacitores y los pads de los LED; parecen rayones superficiales leves, aunque es posible que sean fibras sueltas. Limpie el área con un paño y vuelva a revisarla con luz en ángulo; todas las piezas, los LED y los pines del conector parecen estar presentes y rectos.",
+   "location": "parte derecha de la placa, entre la columna de resistencias/capacitores y los pads de soldadura de los LED"
+  }
  },
  {
   "id": "fbce5790-33a2-5907-9a83-bab6ffb29598",
@@ -3263,7 +3543,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0070795,
-  "latency_ms": 1793.6
+  "latency_ms": 1793.6,
+  "report_es": {
+   "description": "Hay una pieza negra ajena a la placa, como cinta o hule, pegada en la placa entre el pad IN+ y el pad suelto junto al conector USB, que cubre parcialmente la marca IN+. Retírela y revise el área de abajo; la carcasa del USB también tiene unos puntitos de suciedad.",
+   "location": "parte superior izquierda, justo debajo de la etiqueta IN+, arriba del conector USB"
+  }
  },
  {
   "id": "2b9bb41b-05a0-50ad-b68b-7c89aa2a141d",
@@ -3300,7 +3584,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0077611,
-  "latency_ms": 2891.1
+  "latency_ms": 2891.1,
+  "report_es": {
+   "description": "La placa está girada 180° en comparación con las de referencia, pero está completamente ensamblada, con los dos transductores y sus cubiertas de malla, el cristal y cuatro pines rectos. Los puntos de soldadura están separados y no se ven rayones ni soldadura derramada.",
+   "location": null
+  }
  },
  {
   "id": "79846855-7f96-5312-95c9-1e3bfc3fb885",
@@ -3348,7 +3636,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0089571,
-  "latency_ms": 3778.1
+  "latency_ms": 3778.1,
+  "report_es": {
+   "description": "El cuarto pin desde la izquierda en la fila superior de U2 parece tener una gota redondeada de exceso de soldadura, a diferencia de los pines vecinos. Revise este punto de soldadura con aumento y retrabájelo si hay exceso de soldadura o puentes.",
+   "location": "U2 (chip central), fila superior de pines, cuarto pin desde la izquierda, justo debajo de las etiquetas 'Trig'/'Echo'"
+  }
  },
  {
   "id": "cd741040-f7ba-5516-934c-c54053690f1b",
@@ -3396,7 +3688,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0069071,
-  "latency_ms": 1654.3
+  "latency_ms": 1654.3,
+  "report_es": {
+   "description": "El tercer pin del conector (Echo) en J1 está muy doblado, inclinado hacia arriba y a la derecha, y cruza por detrás/por encima del pin Gnd. Enderece o reemplace el conector de pines y revise el punto de soldadura del pin antes de liberar la placa.",
+   "location": "Conector de pines J1, pin Echo (tercero desde el lado de Vcc), parte superior central de la placa"
+  }
  },
  {
   "id": "ca00dc7f-0176-57c9-a3f4-821a5e791656",
@@ -3444,7 +3740,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.009927100000000001,
-  "latency_ms": 4874.1
+  "latency_ms": 4874.1,
+  "report_es": {
+   "description": "Se ven marcas de líneas delgadas blanquecinas en la máscara de soldadura azul, principalmente a la derecha de U2 hacia el borde inferior, con otras más pequeñas cerca de R6 y en la parte inferior derecha de la placa; todos los componentes y los pines del conector están presentes y derechos. Revise estas marcas con aumento para confirmar que son rayones y no fibras ni residuos de flux, y que no hay cobre expuesto.",
+   "location": "Parte inferior central de la placa, entre U2 y la columna de R2, justo a la derecha de Y1"
+  }
  },
  {
   "id": "9b2c79a7-925f-578f-9ed9-7d0a3ca84e95",
@@ -3481,7 +3781,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0084795,
-  "latency_ms": 2973.9
+  "latency_ms": 2973.9,
+  "report_es": {
+   "description": "Todos los componentes están presentes y asentados en sus contornos, y el conector USB está limpio y sin deformaciones. No se ven quemaduras, rayones ni objetos extraños; las pequeñas diferencias en la soldadura de los pads y en las vías parecen variación normal.",
+   "location": null
+  }
  },
  {
   "id": "ff9c9ffd-0843-5973-b17e-a79dc61f8ce5",
@@ -3529,7 +3833,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0068211,
-  "latency_ms": 1685.2
+  "latency_ms": 1685.2,
+  "report_es": {
+   "description": "Una gota de soldadura une los puntos de soldadura de los pines Trig y Echo, y pone en corto los dos pines. Retire el exceso de soldadura y vuelva a fundir la soldadura de ambos puntos; luego revise si hay continuidad entre Trig y Echo.",
+   "location": "Puntos de soldadura del conector de pines entre Trig y Echo, en la parte inferior central de la placa, tal como se ve en la foto"
+  }
  },
  {
   "id": "68139a00-2154-5203-aee3-e00090269a96",
@@ -3566,7 +3874,11 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0071853,
-  "latency_ms": 2518.6
+  "latency_ms": 2518.6,
+  "report_es": {
+   "description": "Todas las piezas están presentes, incluidos ambos LED, los tres pines del conector, el chip, el potenciómetro y los componentes pequeños. Los LED y los pines están derechos, y no veo puentes de soldadura ni rayones.",
+   "location": null
+  }
  },
  {
   "id": "080a940e-528f-51d8-a22a-dc1f6b1fbaed",
@@ -3603,6 +3915,10 @@
    "cache_write_tokens": 0
   },
   "cost_usd": 0.0076971,
-  "latency_ms": 2196.0
+  "latency_ms": 2196.0,
+  "report_es": {
+   "description": "Los tres chips, los doce componentes pequeños y el conector de cuatro pines están presentes, y los pines están derechos y paralelos. No se ven puentes de soldadura ni rayones; las zonas brillantes cerca de los puntos de soldadura parecen residuos de flux o reflejos, similares a las de las placas de referencia buenas.",
+   "location": null
+  }
  }
 ]

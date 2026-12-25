@@ -28,6 +28,8 @@ const labels = (t: T) => ({
   failed: t("No result", "Sin resultado"),
 });
 
+export const verdictName = (verdict: Inspection["verdict"], t: T) => labels(t)[verdict ?? "failed"];
+
 export function VerdictBadge({
   verdict,
   size = "md",
@@ -44,7 +46,7 @@ export function VerdictBadge({
       className={`inline-flex items-center gap-1.5 rounded-sm border font-medium whitespace-nowrap ${scale} ${className}`}
     >
       <Icon aria-hidden="true" />
-      {labels(t)[verdict ?? "failed"]}
+      {verdictName(verdict, t)}
     </span>
   );
 }

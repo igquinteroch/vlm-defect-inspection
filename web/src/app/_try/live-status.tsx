@@ -29,7 +29,7 @@ export function LiveCounter() {
   return (
     <p role="status" className="text-sm text-ink-2">
       {backend !== "online"
-        ? t("Starting the live backend…", "Encendiendo el servidor…")
+        ? t("Starting the live system…", "Encendiendo el sistema en vivo…")
         : left === 0
           ? t(
               "No live inspections left today. Come back tomorrow.",
@@ -67,11 +67,11 @@ export function RunProgress({ run }: { run: Run }) {
       <div>
         <p className="font-medium">
           {run.state === "waking"
-            ? t("Starting the live backend…", "Encendiendo el servidor…")
+            ? t("Starting the live system…", "Encendiendo el sistema en vivo…")
             : run.hybrid
               ? t(
-                  "An anomaly detector checks the board first…",
-                  "Un detector de anomalías revisa primero la placa…",
+                  "Comparing the board with good ones first…",
+                  "Primero se compara la placa con las buenas…",
                 )
               : t("The AI is looking at the board…", "La IA está viendo la placa…")}
         </p>
@@ -83,13 +83,13 @@ export function RunProgress({ run }: { run: Run }) {
               )
             : run.hybrid
               ? t(
-                  "On this line, an anomaly detector goes before the AI model. If the backend was asleep, that can take two minutes.",
-                  "En esta línea, un detector de anomalías va antes que el modelo de IA. Si el servidor estaba apagado, puede tardar dos minutos.",
+                  "The AI looks at it after that. If the system was asleep, this can take two minutes.",
+                  "Después la mira la IA. Si el sistema estaba apagado, puede tardar dos minutos.",
                 )
               : preparing
                 ? t(
-                    "The backend was asleep, so this verdict can take half a minute. The heatmap follows.",
-                    "El servidor estaba apagado, así que este veredicto puede tardar medio minuto. Después llega el mapa de calor.",
+                    "The system was asleep, so this verdict can take half a minute. The heatmap follows.",
+                    "El sistema estaba apagado, así que este veredicto puede tardar medio minuto. Después llega el mapa de calor.",
                   )
                 : t(
                     "The verdict comes first and the heatmap follows.",

@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 
+import { Help } from "@/components/help";
 import { Button, inputClass, Notice, Sheet } from "@/components/ui";
 import { updateLine } from "@/lib/api/live";
 import type { ProductLine } from "@/lib/api/types";
@@ -72,7 +73,7 @@ export function LineForm({
           {t("Configuration of", "Configuración de")} {line.name}
         </legend>
         <Sheet
-          title={t("Inspection mode", "Modo de inspección")}
+          title={t("How to inspect", "Cómo inspeccionar")}
           note={`${t("Model:", "Modelo:")} ${MODEL_NAMES[line.vlm_model] ?? line.vlm_model}`}
         >
           <div className="grid gap-3 md:grid-cols-2">
@@ -101,9 +102,12 @@ export function LineForm({
             ))}
           </div>
           <div className="mt-5 max-w-md">
-            <label htmlFor={`${id}-threshold`} className="mb-1.5 block font-medium">
-              {t("PatchCore threshold", "Umbral de PatchCore")}
-            </label>
+            <div className="mb-1.5 flex items-center gap-1">
+              <label htmlFor={`${id}-threshold`} className="font-medium">
+                {t("PatchCore threshold", "Umbral de PatchCore")}
+              </label>
+              <Help term="threshold" />
+            </div>
             <input
               id={`${id}-threshold`}
               type="number"
@@ -118,16 +122,15 @@ export function LineForm({
             />
             <p id={`${id}-threshold-note`} className="mt-1.5 text-sm text-ink-2">
               {t(
-                "From 0 to 1. Boards that score at or above it go to Claude, so a lower value misses fewer defects and costs more. Only this mode uses it:",
-                "De 0 a 1. Las placas con esa puntuación o más pasan a Claude, así que un valor menor deja escapar menos defectos y cuesta más. Solo lo usa este modo:",
-              )}{" "}
-              <span className="font-mono">hybrid</span>.
+                "From 0 to 1. Boards that score at or above it go to Claude, so a lower value misses fewer defects and costs more. Only used by “Filter first”.",
+                "De 0 a 1. Las placas con esa puntuación o más pasan a Claude, así que un valor menor deja escapar menos defectos y cuesta más. Solo lo usa “Filtrar primero”.",
+              )}
             </p>
           </div>
         </Sheet>
 
         <Sheet
-          title={t("Defect catalog", "Catálogo de defectos")}
+          title={t("Defects to look for", "Defectos que se buscan")}
           note={t(
             'Claude reads these descriptions to name the defect. "Other" is always available. Write them in English, like the rest of its instructions.',
             'Claude lee estas descripciones para nombrar el defecto. "Otro" siempre está disponible. Escríbelas en inglés, como el resto de sus instrucciones.',

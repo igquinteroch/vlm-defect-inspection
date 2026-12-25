@@ -4,18 +4,20 @@ import { Download, Play } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 
-import { ResultCard } from "@/components/result-card";
 import { Button } from "@/components/ui";
 import { useDataMode } from "@/lib/data-mode";
 import { lineName } from "@/lib/format";
 import { usePreferences } from "@/lib/preferences";
+import { caught, result, results } from "@/lib/results";
 import { type Sample, samples } from "@/lib/samples";
 import { useLiveRuns } from "@/lib/use-live-runs";
 
 import { LiveCounter, RunProgress } from "./live-status";
 import { ResultView } from "./result-view";
+import { StoredResult } from "./stored-result";
 import { UploadPhoto } from "./upload";
 
+const chosen = result("vlm_fewshot");
 const link = "text-action underline underline-offset-2";
 
 async function originalPhoto(sample: Sample): Promise<File> {
@@ -37,18 +39,74 @@ function Gallery({ value, onChange }: { value: Sample; onChange: (sample: Sample
           key={sample.name}
           type="button"
           aria-pressed={sample === value}
-          aria-label={`${t("Board", "Placa")} ${i + 1}, ${lineName(sample.product_line_id)}`}
+          aria-label={`${lineName(sample.product_line_id)} · ${t("Board", "Placa")} ${i + 1}`}
           onClick={() => onChange(sample)}
           className="overflow-hidden rounded-md border-2 border-transparent bg-sheet text-left shadow-[0_0_0_1px_var(--color-rule)] hover:shadow-[0_0_0_1px_var(--color-ink-2)] aria-pressed:border-action aria-pressed:shadow-none"
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={sample.thumb_url} alt="" className="aspect-[4/3] w-full object-cover" />
-          <span className="block px-1.5 py-0.5 text-xs text-ink-2 sm:text-sm">
-            {t("Board", "Placa")} {i + 1}
+          {/* Two lines on a phone, where four cards share the width. */}
+          <span className="block px-1.5 py-0.5 text-xs text-ink-2">
+            <span className="block font-medium text-ink sm:inline">
+              {lineName(sample.product_line_id)}
+            </span>
+            <span className="hidden sm:inline"> · </span>
+            <span className="block sm:inline">
+              {t("Board", "Placa")} {i + 1}
+            </span>
           </span>
         </button>
       ))}
     </div>
+  );
+}
+
+/** How it works, for somebody who has never seen a circuit board. */
+function Steps() {
+  const { t } = usePreferences();
+  const steps = [
+    [
+      t("Pick a board", "Elige una placa"),
+      t(
+        "A PCB, or printed circuit board, is the green or blue card inside any electronic device.",
+        "Una PCB, o placa de circuito impreso, es la tarjeta verde o azul que hay dentro de cualquier aparato electrónico.",
+      ),
+    ],
+    [
+      t("The AI says what's wrong and where", "La IA dice qué está mal y dónde"),
+      t(
+        "It looks at the photo and describes in words what it sees.",
+        "Mira la foto y describe en palabras lo que ve.",
+      ),
+    ],
+    [
+      t("A person confirms", "Una persona confirma"),
+      t(
+        "The AI can be wrong, so it never has the last word.",
+        "La IA se puede equivocar, así que nunca tiene la última palabra.",
+      ),
+    ],
+  ];
+  return (
+    <ol
+      aria-label={t("How it works", "Cómo funciona")}
+      className="grid gap-x-8 gap-y-2.5 border-y py-3.5 text-sm md:grid-cols-3"
+    >
+      {steps.map(([title, text], i) => (
+        <li key={title} className="flex gap-2.5">
+          <span
+            className="grid size-6 shrink-0 place-items-center rounded-full border border-rule-strong text-xs font-semibold"
+            aria-hidden="true"
+          >
+            {i + 1}
+          </span>
+          <span>
+            <span className="font-medium">{title}</span>
+            <span className="block text-ink-2">{text}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -57,7 +115,7 @@ export function TryScreen() {
   const { backend, access, prepare } = useDataMode();
   const [sample, setSample] = useState<Sample>(samples[0]!);
   const live = useLiveRuns();
-  const result = useRef<HTMLDivElement>(null);
+  const resultArea = useRef<HTMLDivElement>(null);
   const run = live.runs[sample.name];
   const fresh = run?.inspection;
   const off = backend === "offline" || access?.remaining_today === 0;
@@ -66,7 +124,7 @@ export function TryScreen() {
     setSample(next);
     prepare();
     // On a phone the result is below the gallery.
-    if (window.innerWidth < 1024) result.current?.scrollIntoView();
+    if (window.innerWidth < 1024) resultArea.current?.scrollIntoView();
   };
 
   const tryLive = (
@@ -90,7 +148,7 @@ export function TryScreen() {
   );
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <div>
         <h1 className="max-w-3xl text-[1.625rem] leading-tight font-semibold sm:text-[2rem]">
           {t(
@@ -99,11 +157,18 @@ export function TryScreen() {
           )}
         </h1>
         <p className="mt-2 text-lg text-ink-2">
-          {t("Pick a board to see what it found.", "Elige una placa para ver qué encontró.")}
+          <Link href="/evaluation" className={link}>
+            {t(
+              `Caught ${caught(chosen)} of ${results.defective} defects in a ${results.boards}-board evaluation`,
+              `Detectó ${caught(chosen)} de ${results.defective} defectos en una evaluación con ${results.boards} placas`,
+            )}
+          </Link>
         </p>
       </div>
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      <Steps />
+
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
         <div>
           <Gallery value={sample} onChange={choose} />
           <p className="mt-3 text-sm text-ink-2">
@@ -122,7 +187,7 @@ export function TryScreen() {
             </a>
           </p>
         </div>
-        <div ref={result} className="scroll-mt-6">
+        <div ref={resultArea} className="scroll-mt-6">
           {fresh ? (
             <ResultView
               key={fresh.id}
@@ -130,15 +195,10 @@ export function TryScreen() {
               inspection={fresh}
               trueTypes={sample.true_types}
               after={
-                <ResultCard
-                  title={t("Stored result, for comparison", "Resultado guardado, para comparar")}
-                  inspection={sample.inspection}
-                  trueTypes={sample.true_types}
-                >
-                  <div className="border-t px-4 py-3">
-                    <LiveCounter />
-                  </div>
-                </ResultCard>
+                <>
+                  <StoredResult live={fresh} stored={sample.inspection} />
+                  <LiveCounter />
+                </>
               }
             />
           ) : (

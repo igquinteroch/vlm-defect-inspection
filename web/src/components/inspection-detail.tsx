@@ -33,13 +33,13 @@ export function InspectionDetail({ inspection }: { inspection: Inspection }) {
           </Link>
         )}
       </div>
+      <Report inspection={i} />
       <BoardImage
         key={i.id}
         inspection={i}
         generating={generating}
         onRetry={failed ? retry : undefined}
       />
-      <Report inspection={i} />
       <TechnicalDetails inspection={i} />
     </section>
   );

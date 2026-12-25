@@ -72,8 +72,8 @@ export function BatchScreen() {
     <>
       <PageHeader title={t("Upload a batch", "Subir un lote")}>
         {t(
-          `Up to ${MAX_BOARDS} photos of the same product line, sent one by one.`,
-          `Hasta ${MAX_BOARDS} fotos de la misma línea, enviadas una por una.`,
+          `Up to ${MAX_BOARDS} photos of the same model of board, sent one by one.`,
+          `Hasta ${MAX_BOARDS} fotos del mismo modelo de placa, enviadas una por una.`,
         )}
       </PageHeader>
       <QueryState query={lines}>

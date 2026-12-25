@@ -29,7 +29,7 @@ export function TradeoffChart({
   const y = (v: number) =>
     PAD.top + ((Y.max - v) / (Y.max - Y.min)) * (HEIGHT - PAD.top - PAD.bottom);
   const describe = (p: TradeoffPoint) =>
-    `${p.name}: recall ${formatPercent(p.recall)}, ${t("false alarms", "falsas alarmas")} ${formatPercent(p.falseAlarms)}`;
+    `${p.name}: ${t("defects caught", "defectos detectados")} ${formatPercent(p.recall)}, ${t("false alarms", "falsas alarmas")} ${formatPercent(p.falseAlarms)}`;
   const summary = points.map((p) => describe(p)).join("; ");
 
   return (
@@ -38,7 +38,7 @@ export function TradeoffChart({
         width={width}
         height={HEIGHT}
         role="group"
-        aria-label={`${t("Recall against false alarms", "Recall contra falsas alarmas")}. ${summary}`}
+        aria-label={`${t("Defects caught against false alarms", "Defectos detectados contra falsas alarmas")}. ${summary}`}
         className="block"
       >
         <rect
@@ -79,7 +79,10 @@ export function TradeoffChart({
           </text>
         ))}
         <text x={x(X.max)} y={HEIGHT - 6} textAnchor="end" className="fill-ink-2 text-xs">
-          {t("Good boards flagged (false alarms)", "Placas buenas marcadas (falsas alarmas)")}
+          {t(
+            "Good boards stopped by mistake (false alarms)",
+            "Placas buenas detenidas por error (falsas alarmas)",
+          )}
         </text>
         <text x={4} y={12} className="fill-ink-2 text-xs">
           {t("Defects caught (recall)", "Defectos detectados (recall)")}
@@ -159,7 +162,7 @@ export function TradeoffChart({
         <Tooltip x={x(active.falseAlarms)} width={width} title={active.name}>
           <p>
             <strong className="font-semibold">{formatPercent(active.recall)}</strong>{" "}
-            <span className="text-ink-2">recall</span>
+            <span className="text-ink-2">{t("defects caught", "defectos detectados")}</span>
           </p>
           <p>
             <strong className="font-semibold">{formatPercent(active.falseAlarms)}</strong>{" "}

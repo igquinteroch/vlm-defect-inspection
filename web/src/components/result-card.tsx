@@ -1,16 +1,18 @@
 "use client";
 
 import { CircleAlert, CircleCheck, CircleHelp } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 import type { Inspection } from "@/lib/api/types";
 import { errorText } from "@/lib/errors";
 import { capitalize, formatPercent, typeName } from "@/lib/format";
 import { type T, usePreferences } from "@/lib/preferences";
+import { useReportText } from "@/lib/use-report-text";
 import { caught, result, results } from "@/lib/results";
 import { type Outcome, outcomeOf } from "@/lib/samples";
 
-import { ReportLanguageNote } from "./report";
+import { Help } from "./help";
 import { VerdictBadge } from "./verdict";
 
 const chosen = result("vlm_fewshot");
@@ -21,10 +23,13 @@ const outcomes = (t: T): Record<Exclude<Outcome, "none">, { label: string; note?
   return {
     correct: { label: t("Correct", "Correcto") },
     wrong_type: {
-      label: t("Right to flag it, wrong type", "Hizo bien en marcarla, pero erró el tipo"),
+      label: t(
+        "Right to stop it, wrong defect named",
+        "Hizo bien en detenerla, pero nombró otro defecto",
+      ),
       note: t(
-        "The board still goes to a person, who corrects the type.",
-        "La placa llega de todos modos a una persona, que corrige el tipo.",
+        "The board still goes to a person, who corrects it.",
+        "La placa llega de todos modos a una persona, que lo corrige.",
       ),
     },
     false_alarm: {
@@ -43,10 +48,7 @@ const outcomes = (t: T): Record<Exclude<Outcome, "none">, { label: string; note?
     },
     undecided: {
       label: t("Not sure", "Con dudas"),
-      note: t(
-        "The system asks a person to decide.",
-        "El sistema le pide a una persona que decida.",
-      ),
+      note: t("The AI asks a person to decide.", "La IA le pide a una persona que decida."),
     },
   };
 };
@@ -66,16 +68,17 @@ function RealLabel({ trueTypes, inspection }: { trueTypes: string[]; inspection:
   return (
     <div className="border-t bg-well px-4 py-3">
       <p className="text-sm text-ink-2">
-        {t("Real label:", "Etiqueta real:")}{" "}
+        {t("What the board really has:", "Lo que la placa tiene en realidad:")}{" "}
         <strong className="font-semibold text-ink">
           {trueTypes.length > 0
             ? trueTypes.map((type) => typeName(type, t)).join(t(" and ", " y "))
-            : t("good board", "placa buena")}
+            : t("nothing wrong", "nada malo")}
         </strong>
       </p>
       <p className={`mt-0.5 flex items-center gap-1.5 font-semibold ${color}`}>
         <Icon className="size-5" aria-hidden="true" />
-        {label}
+        <span>{label}</span>
+        {outcome === "false_alarm" && <Help term="falseAlarm" className="-ml-1" />}
       </p>
       {note && <p className="mt-0.5 text-sm text-ink-2">{note}</p>}
     </div>
@@ -87,23 +90,23 @@ export function ResultCard({
   title,
   inspection: i,
   trueTypes,
-  languageNote = false,
   children,
 }: {
   title: string;
-  /** On one card per result is enough. */
-  languageNote?: boolean;
   inspection: Inspection;
   trueTypes?: string[];
   children?: ReactNode;
 }) {
   const { t } = usePreferences();
+  const { read, note } = useReportText([i]);
+  const { description, lang } = read(i);
   return (
     <section aria-label={title} className="overflow-hidden rounded-md border bg-sheet">
       <div className="px-4 py-3.5">
         <h2 className="text-sm text-ink-2">{title}</h2>
         <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1">
           <VerdictBadge verdict={i.verdict} size="lg" />
+          {i.verdict === "uncertain" && <Help term="uncertain" className="-ml-2" />}
           {i.verdict === "defect" && (
             <span className="text-lg font-semibold">
               {capitalize(typeName(i.defect_type ?? "other", t))}
@@ -114,12 +117,21 @@ export function ResultCard({
           {i.status === "failed" ? (
             `${t("There is no result, so a person has to look at this board.", "No hay resultado, así que una persona tiene que ver esta placa.")} ${errorText(i.error ?? "", t)}`
           ) : (
-            <span lang="en">{i.description}</span>
+            <span lang={lang}>{description}</span>
           )}
         </p>
-        {languageNote && i.status !== "failed" && <ReportLanguageNote className="mt-2" />}
+        {note && i.status !== "failed" && <p className="mt-2 text-sm text-ink-2">{note}</p>}
       </div>
       {trueTypes && <RealLabel trueTypes={trueTypes} inspection={i} />}
+      <p className="border-t px-4 py-3 text-sm text-ink-2">
+        {t(
+          "On a real production line, boards marked as defective or uncertain go to an operator's review queue.",
+          "En una línea de producción real, las placas marcadas con defecto o como dudosas van a la cola de revisión de un operador.",
+        )}{" "}
+        <Link href="/operations" className="text-action underline underline-offset-2">
+          {t("See Operations", "Ver Operación")}
+        </Link>
+      </p>
       {children}
     </section>
   );

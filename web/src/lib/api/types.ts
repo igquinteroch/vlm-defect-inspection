@@ -2,7 +2,10 @@ import type { components } from "./schema";
 
 type Schemas = components["schemas"];
 
-export type Inspection = Schemas["InspectionOut"];
+export type Inspection = Schemas["InspectionOut"] & {
+  /** Only in the stored data: written next to the original by scripts/translate_reports.py. */
+  report_es?: { description: string | null; location: string | null };
+};
 export type InspectionPage = Schemas["InspectionPage"];
 export type ProductLine = Schemas["ProductLineOut"];
 export type ProductLineUpdate = Schemas["ProductLineUpdate"];

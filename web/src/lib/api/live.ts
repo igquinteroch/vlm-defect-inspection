@@ -49,7 +49,7 @@ function errorMessage(error: unknown): string {
   if (Array.isArray(detail) && detail.length > 0) {
     return detail.map((d: { msg?: string }) => d.msg ?? "Invalid value").join(". ");
   }
-  return "The backend returned an error.";
+  return "The live system returned an error.";
 }
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
@@ -59,7 +59,7 @@ async function send<T>(request: Promise<Result<T>>): Promise<T> {
   try {
     result = await request;
   } catch {
-    throw new ApiError("The backend did not respond.", 0);
+    throw new ApiError("The live system did not respond.", 0);
   }
   if (!result.response.ok) throw new ApiError(errorMessage(result.error), result.response.status);
   return result.data as T;

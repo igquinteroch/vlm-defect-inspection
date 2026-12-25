@@ -2,13 +2,14 @@
 
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { useCallback, useState } from "react";
+import { type ReactNode, useCallback, useState } from "react";
 
 import { BoardImage } from "@/components/board-image";
 import { QueryState } from "@/components/query-state";
 import { Field, FieldGrid, Report, TechnicalDetails } from "@/components/report";
 import { buttonClass } from "@/components/ui";
 import { VerdictBadge } from "@/components/verdict";
+import { WithPhoto } from "@/components/with-photo";
 import type { Inspection } from "@/lib/api/types";
 import { useDataMode } from "@/lib/data-mode";
 import { boardName, capitalize, formatDateTime, lineName, typeName } from "@/lib/format";
@@ -17,6 +18,11 @@ import { useHeatmap } from "@/lib/use-heatmap";
 import { useQuery } from "@/lib/use-query";
 
 import { DecisionForm } from "./decision-form";
+
+/** Written by scripts/import_demo.py in every simulated decision. */
+const COMMENTS_ES: Record<string, string> = {
+  "Simulated from the VisA label.": "Simulado a partir de la etiqueta de VisA.",
+};
 
 function Decision({
   inspection: i,
@@ -41,14 +47,22 @@ function Decision({
       </div>
       <div className="border-t">
         <FieldGrid>
-          <Field label={t("Operator", "Operador")}>{i.review.operator}</Field>
+          <Field label={t("Operator", "Operador")}>
+            {i.review.operator === "Demo operator (simulated)"
+              ? t(i.review.operator, "Operador de demostración (simulado)")
+              : i.review.operator}
+          </Field>
           <Field label={t("Decided", "Fecha")}>{formatDateTime(i.review.created_at, lang)}</Field>
           {i.review.defect_type && (
             <Field label={t("Defect type", "Tipo de defecto")}>
               {capitalize(typeName(i.review.defect_type, t))}
             </Field>
           )}
-          <Field label={t("Comment", "Comentario")}>{i.review.comment || "–"}</Field>
+          <Field label={t("Comment", "Comentario")}>
+            {COMMENTS_ES[i.review.comment ?? ""]
+              ? t(i.review.comment, COMMENTS_ES[i.review.comment ?? ""]!)
+              : i.review.comment || "–"}
+          </Field>
         </FieldGrid>
       </div>
       {fresh && (
@@ -74,14 +88,19 @@ function Decision({
   );
 }
 
-/** With the technical details below, because the score arrives with the heatmap. */
-function Photo({ inspection }: { inspection: Inspection }) {
+/** The decision goes under the report. The technical details are last: they are not needed for it. */
+function Board({ inspection, children }: { inspection: Inspection; children: ReactNode }) {
   const { inspection: i, generating, failed, retry } = useHeatmap(inspection);
   return (
-    <div className="space-y-4">
-      <BoardImage inspection={i} generating={generating} onRetry={failed ? retry : undefined} />
+    <WithPhoto
+      report={<Report inspection={i} />}
+      photo={
+        <BoardImage inspection={i} generating={generating} onRetry={failed ? retry : undefined} />
+      }
+    >
+      {children}
       <TechnicalDetails inspection={i} />
-    </div>
+    </WithPhoto>
   );
 }
 
@@ -123,21 +142,17 @@ export function ReviewScreen({ id }: { id: string }) {
                   `Placa ${boardName(board)} de ${lineName(board.product_line_id)}`,
                 )}
               </h1>
-              <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
-                <Photo inspection={board} />
-                <div className="space-y-6">
-                  <Report inspection={board} />
-                  {board.review ? (
-                    <Decision inspection={board} next={next} fresh={saved !== null} />
-                  ) : (
-                    <DecisionForm
-                      inspection={board}
-                      defectTypes={line?.defect_types ?? []}
-                      onSaved={setSaved}
-                    />
-                  )}
-                </div>
-              </div>
+              <Board inspection={board}>
+                {board.review ? (
+                  <Decision inspection={board} next={next} fresh={saved !== null} />
+                ) : (
+                  <DecisionForm
+                    inspection={board}
+                    defectTypes={line?.defect_types ?? []}
+                    onSaved={setSaved}
+                  />
+                )}
+              </Board>
             </>
           );
         }}

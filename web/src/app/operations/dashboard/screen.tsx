@@ -5,6 +5,7 @@ import { ToggleGroup } from "radix-ui";
 import { useCallback, useState } from "react";
 
 import { DefectTypesChart } from "@/components/defect-types-chart";
+import { Help } from "@/components/help";
 import { LineChart } from "@/components/line-chart";
 import { LinePicker } from "@/components/line-picker";
 import { QueryState } from "@/components/query-state";
@@ -19,7 +20,7 @@ import { useQuery } from "@/lib/use-query";
 const trends = (t: T) =>
   ({
     review: {
-      label: t("Sent to review", "Enviadas a revisión"),
+      label: t("Sent to a person", "Enviadas a una persona"),
       value: (s: Stats) => s.review_rate,
       format: "percent",
     },
@@ -55,7 +56,7 @@ function details(s: Stats, demo: boolean, t: T) {
   return [
     [t("Boards without a result", "Placas sin resultado"), formatCount(s.failed)],
     [
-      t("Boards sent to review", "Placas enviadas a revisión"),
+      t("Boards sent to a person", "Placas enviadas a una persona"),
       `${s.sent_to_review}, ${s.pending_review} ${t("still waiting", "todavía en espera")}`,
     ],
     [
@@ -63,12 +64,12 @@ function details(s: Stats, demo: boolean, t: T) {
       formatCount(s.operator_defects),
     ],
     [
-      t("Flags confirmed by operator", "Marcas confirmadas por el operador"),
-      `${formatPercent(s.flags_confirmed_rate)} ${t(`(${s.confirmed_defects} of ${s.flags_reviewed} reviewed flags, ${s.false_alarms} false alarms)`, `(${s.confirmed_defects} de ${s.flags_reviewed} marcas revisadas, ${s.false_alarms} falsas alarmas)`)}`,
+      t("The operator agreed with the AI", "El operador estuvo de acuerdo con la IA"),
+      `${formatPercent(s.flags_confirmed_rate)} ${t(`(${s.confirmed_defects} of the ${s.flags_reviewed} boards it called defective and somebody reviewed; ${s.false_alarms} were false alarms)`, `(${s.confirmed_defects} de las ${s.flags_reviewed} placas que llamó defectuosas y alguien revisó; ${s.false_alarms} fueron falsas alarmas)`)}`,
     ],
     [
       t("Cost per board", "Costo por placa"),
-      `${formatCost(s.cost_per_board_usd)}${demo ? t(", average of this demo sample and not of the 562-board evaluation", ", promedio de esta muestra y no de la evaluación con 562 placas") : ""}`,
+      `${formatCost(s.cost_per_board_usd)}${demo ? t(" on average for these demo boards, not for the 562 of the evaluation", " en promedio en estas placas de demostración, no en las 562 de la evaluación") : ""}`,
     ],
     [t("Total cost", "Costo total"), formatCost(s.cost_usd, 2)],
   ];
@@ -128,8 +129,8 @@ export function DashboardScreen() {
               "Cerca de 1 de cada 10 de estas placas tiene defecto, mucho más que en una línea real.",
             )
           : t(
-              "Everything the backend has inspected, demo boards included.",
-              "Todo lo que ha inspeccionado el servidor, incluidas las placas de demostración.",
+              "Every board inspected so far, demo boards included.",
+              "Todas las placas inspeccionadas hasta ahora, incluidas las de demostración.",
             )}
       </PageHeader>
       <QueryState query={query}>
@@ -152,8 +153,8 @@ export function DashboardScreen() {
                 note={
                   trendKey === "confirmed"
                     ? t(
-                        "Boards still waiting are not confirmed, so the latest weeks look lower than they are.",
-                        "Las placas en espera no están confirmadas, así que las últimas semanas se ven más bajas de lo que son.",
+                        "Some boards of the latest weeks still wait for a person, so their number can go up.",
+                        "Algunas placas de las últimas semanas aún esperan a una persona, así que su número puede subir.",
                       )
                     : t(
                         "Weeks start on Monday, in the plant's time zone. The last one may be incomplete.",
@@ -195,8 +196,8 @@ export function DashboardScreen() {
               <Sheet
                 title={t("Defects by type", "Defectos por tipo")}
                 note={t(
-                  "Uses the operator's decision, or the system's for boards still waiting.",
-                  "Usa la decisión del operador, o la del sistema si la placa sigue en espera.",
+                  "What the operator decided, or what the AI said if the board is still waiting.",
+                  "Lo que decidió el operador, o lo que dijo la IA si la placa sigue en espera.",
                 )}
               >
                 <DefectTypesChart rows={metrics.defect_types} allLines={lines} line={shown} />
@@ -206,8 +207,8 @@ export function DashboardScreen() {
             <Fold
               title={t("All the numbers", "Todos los números")}
               note={t(
-                "Cost, flags confirmed and each product line",
-                "Costo, marcas confirmadas y cada línea de producto",
+                "Cost, false alarms and each model of board",
+                "Costo, falsas alarmas y cada modelo de placa",
               )}
             >
               <dl className="mb-6 grid gap-x-8 gap-y-3 sm:grid-cols-2">
@@ -218,17 +219,25 @@ export function DashboardScreen() {
                   </div>
                 ))}
               </dl>
-              <TableScroll label={t("Metrics by product line", "Métricas por línea de producto")}>
+              <TableScroll
+                label={t("Numbers of each model of board", "Números de cada modelo de placa")}
+              >
                 <table className={tableClass}>
                   <thead>
                     <tr>
-                      <th scope="col">{t("Line", "Línea")}</th>
+                      <th scope="col">{t("Board model", "Modelo de placa")}</th>
                       <th scope="col">{t("Boards", "Placas")}</th>
-                      <th scope="col">{t("Sent to review", "Enviadas a revisión")}</th>
+                      <th scope="col">{t("Sent to a person", "Enviadas a una persona")}</th>
                       <th scope="col">{t("Confirmed defects", "Defectos confirmados")}</th>
-                      <th scope="col">{t("False alarms", "Falsas alarmas")}</th>
-                      <th scope="col">{t("Flags confirmed", "Marcas confirmadas")}</th>
-                      <th scope="col">{t("Cost per board", "Costo por placa")}</th>
+                      <th scope="col">
+                        {t("False alarms", "Falsas alarmas")}
+                        <Help term="falseAlarm" />
+                      </th>
+                      <th scope="col">{t("Operator agreed", "Operador de acuerdo")}</th>
+                      <th scope="col">
+                        {t("Cost per board", "Costo por placa")}
+                        <Help term="cost" />
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -248,8 +257,8 @@ export function DashboardScreen() {
               </TableScroll>
               <p className="mt-3 max-w-2xl text-sm text-ink-2">
                 {t(
-                  "Flags confirmed is the share of reviewed defect flags that the operator confirmed. It is not the system's accuracy.",
-                  "Marcas confirmadas es la parte de las marcas revisadas que el operador confirmó. No es la exactitud del sistema.",
+                  "“Operator agreed” only counts boards that the AI called defective and a person has already reviewed. It does not say how many defects it missed.",
+                  "“Operador de acuerdo” solo cuenta las placas que la IA llamó defectuosas y que una persona ya revisó. No dice cuántos defectos se le escaparon.",
                 )}
               </p>
             </Fold>

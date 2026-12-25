@@ -29,20 +29,20 @@ export const formatSeconds = (ms: number | null) =>
 export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 export const lineName = (id: string) => id.toUpperCase();
 
-/** Defect types are ids of the catalog, in English. Types added in Settings have no translation. */
-const TYPES_ES: Record<string, string> = {
-  bent: "doblado",
-  melt: "exceso de soldadura",
-  scratch: "rayón",
-  missing: "faltante",
-  burnt: "quemado",
-  damage: "daño",
-  extra: "sobrante",
-  "wrong place": "mal colocado",
-  dirt: "suciedad",
-  other: "otro",
+/** Defect types are ids of the catalog, too short on their own. Those added in Settings stay as they are. */
+const TYPES: Record<string, [string, string]> = {
+  bent: ["bent part", "pieza doblada"],
+  melt: ["excess solder", "exceso de soldadura"],
+  scratch: ["scratch", "rayón"],
+  missing: ["missing part", "pieza faltante"],
+  burnt: ["burnt area", "zona quemada"],
+  damage: ["damaged part", "pieza dañada"],
+  extra: ["foreign object", "objeto extraño"],
+  "wrong place": ["misplaced part", "pieza mal colocada"],
+  dirt: ["dirt", "suciedad"],
+  other: ["other defect", "otro defecto"],
 };
-export const typeName = (id: string, t: T) => t(id, TYPES_ES[id] ?? id);
+export const typeName = (id: string, t: T) => t(...(TYPES[id] ?? [id, id]));
 
 const SEVERITY_ES: Record<string, string> = {
   none: "ninguna",

@@ -4,6 +4,7 @@ import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
 import type { Inspection } from "@/lib/api/types";
+import type { Term } from "@/lib/glossary";
 import { errorText } from "@/lib/errors";
 import {
   capitalize,
@@ -12,28 +13,36 @@ import {
   formatDateTime,
   formatPercent,
   formatSeconds,
+  modeLabel,
   MODEL_NAMES,
   severityName,
   typeName,
 } from "@/lib/format";
 import { usePreferences } from "@/lib/preferences";
+import { useReportText } from "@/lib/use-report-text";
 
+import { Help } from "./help";
 import { VerdictBadge } from "./verdict";
 
 export function Field({
   label,
+  help,
   children,
   mono = false,
   wide = false,
 }: {
   label: string;
+  help?: Term;
   children: ReactNode;
   mono?: boolean;
   wide?: boolean;
 }) {
   return (
     <div className={`min-w-0 bg-sheet px-4 py-2.5 ${wide ? "col-span-2" : ""}`}>
-      <dt className="text-sm text-ink-2">{label}</dt>
+      <dt className="text-sm text-ink-2">
+        {label}
+        {help && <Help term={help} className="ml-0.5" />}
+      </dt>
       <dd className={`break-words ${mono ? "font-mono text-sm" : ""}`}>{children}</dd>
     </div>
   );
@@ -44,39 +53,33 @@ export function FieldGrid({ children }: { children: ReactNode }) {
   return <dl className="grid grid-cols-2 gap-px bg-rule">{children}</dl>;
 }
 
-/** Only in Spanish: why the model's own text is not translated. See docs/decisions.md #39. */
-export function ReportLanguageNote({ className = "" }: { className?: string }) {
-  const { lang } = usePreferences();
-  if (lang === "en") return null;
-  return (
-    <p className={`text-sm text-ink-2 ${className}`}>
-      El modelo escribe sus reportes en inglés: así se evaluó y sus instrucciones no se cambian.
-    </p>
-  );
-}
-
 /** What the system said about the board. It is never edited: an operator's decision goes beside it. */
 export function Report({ inspection: i }: { inspection: Inspection }) {
   const { t } = usePreferences();
   const failed = i.status === "failed";
+  const { read, note } = useReportText([i]);
+  const { description, location, lang } = read(i);
 
   return (
     <section
-      aria-label={t("System report", "Reporte del sistema")}
+      aria-label={t("What the AI says", "Lo que dice la IA")}
       className="overflow-hidden rounded-md border bg-sheet"
     >
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5">
-        <h2 className="font-semibold">{t("System report", "Reporte del sistema")}</h2>
-        <VerdictBadge verdict={i.verdict} size="lg" />
+        <h2 className="font-semibold">{t("What the AI says", "Lo que dice la IA")}</h2>
+        <span className="flex items-center gap-1">
+          <VerdictBadge verdict={i.verdict} size="lg" />
+          {i.verdict === "uncertain" && <Help term="uncertain" />}
+        </span>
       </div>
       <p className="border-t px-4 py-3.5">
         {failed ? (
-          `${t("The system gave no result, so a person has to look at this board.", "El sistema no dio resultado, así que una persona tiene que ver esta placa.")} ${errorText(i.error ?? "", t)}`
+          `${t("There is no result, so a person has to look at this board.", "No hay resultado, así que una persona tiene que ver esta placa.")} ${errorText(i.error ?? "", t)}`
         ) : (
-          <span lang="en">{i.description}</span>
+          <span lang={lang}>{description}</span>
         )}
       </p>
-      {!failed && <ReportLanguageNote className="px-4 pb-3.5" />}
+      {!failed && note && <p className="px-4 pb-3.5 text-sm text-ink-2">{note}</p>}
       {i.verdict === "defect" && (
         <div className="border-t">
           <FieldGrid>
@@ -87,7 +90,7 @@ export function Report({ inspection: i }: { inspection: Inspection }) {
               {i.severity ? capitalize(severityName(i.severity, t)) : "–"}
             </Field>
             <Field label={t("Location", "Ubicación")} wide>
-              <span lang="en">{i.location ?? "–"}</span>
+              <span lang={lang}>{location ?? "–"}</span>
             </Field>
           </FieldGrid>
         </div>
@@ -114,24 +117,31 @@ export function TechnicalDetails({ inspection: i }: { inspection: Inspection }) 
       </summary>
       <div className="border-t">
         <FieldGrid>
-          <Field label={t("Cost", "Costo")} mono>
+          <Field label={t("Cost of this board", "Costo de esta placa")} help="cost" mono>
             {formatCost(i.cost_usd)}
           </Field>
           <Field label={t("Time to verdict", "Tiempo hasta el veredicto")} mono>
             {formatSeconds(i.latency_ms)}
           </Field>
-          <Field label={t("Model", "Modelo")}>
+          <Field label={t("AI model", "Modelo de IA")}>
             {i.vlm_called
               ? (MODEL_NAMES[i.vlm_model] ?? i.vlm_model)
-              : t("Claude was not needed", "No hizo falta Claude")}
+              : t("The AI was not needed", "No hizo falta la IA")}
           </Field>
-          <Field label="Tokens" mono>
+          <Field label={t("Data processed (tokens)", "Datos procesados (tokens)")} mono>
             {formatCount(tokens)}
           </Field>
-          <Field label={t("Confidence (not calibrated)", "Confianza (sin calibrar)")} mono>
+          <Field label={t("How sure the AI says it is", "Qué tan segura dice estar la IA")} mono>
             {formatPercent(i.vlm_confidence, 0)}
           </Field>
-          <Field label={t("PatchCore score", "Puntuación de PatchCore")} mono>
+          <Field
+            label={t(
+              "Difference from good boards (PatchCore)",
+              "Diferencia con placas buenas (PatchCore)",
+            )}
+            help="patchcore"
+            mono
+          >
             {i.anomaly_score == null
               ? "–"
               : i.mode === "hybrid"
@@ -141,8 +151,8 @@ export function TechnicalDetails({ inspection: i }: { inspection: Inspection }) 
           <Field label={t("Severity", "Severidad")}>
             {i.severity ? capitalize(severityName(i.severity, t)) : "–"}
           </Field>
-          <Field label={t("Mode", "Modo")} mono>
-            {i.mode}
+          <Field label={t("How it was inspected", "Cómo se inspeccionó")}>
+            {modeLabel(i.mode, t)}
           </Field>
           <Field label={t("Inspected", "Inspeccionada")} wide>
             {formatDateTime(i.created_at, lang)}

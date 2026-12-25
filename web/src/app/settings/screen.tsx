@@ -24,27 +24,29 @@ export function SettingsScreen() {
   if (mode === "demo") {
     return (
       <>
-        <PageHeader title={t("Product line settings", "Configuración de las líneas")}>
+        <PageHeader
+          title={t("Settings of each board model", "Configuración de cada modelo de placa")}
+        >
           {t(
-            "Inspection mode, threshold, defect catalog and reference photos of each line.",
-            "Modo de inspección, umbral, catálogo de defectos y fotos de referencia de cada línea.",
+            "How each model of board is inspected, which defects are looked for, and the photos of good boards to compare with.",
+            "Cómo se inspecciona cada modelo de placa, qué defectos se buscan y las fotos de placas buenas para comparar.",
           )}
         </PageHeader>
         {backend === "online" ? (
           <AdminAccess title={t("For administrators", "Para administradores")}>
             {t(
-              "Changing a line affects everybody who uses this demo. The evaluated configuration is also in How it was evaluated.",
-              "Cambiar una línea afecta a todos los que usan esta demo. La configuración evaluada está en Cómo se evaluó.",
+              "Changing the settings affects everybody who uses this demo. Anyone can read them in How it was evaluated.",
+              "Cambiar los ajustes afecta a todos los que usan esta demo. Cualquiera puede leerlos en Cómo se evaluó.",
             )}
           </AdminAccess>
         ) : (
           <p role="status" className="text-ink-2">
             {backend === "offline"
               ? t(
-                  "The live backend is off, and settings need it. Reload the page to try again.",
-                  "El servidor está apagado y la configuración lo necesita. Recarga la página para reintentar.",
+                  "The live system is off, and the settings need it. Reload the page to try again.",
+                  "El sistema en vivo está apagado y la configuración lo necesita. Recarga la página para reintentar.",
                 )
-              : t("Starting the live backend…", "Encendiendo el servidor…")}
+              : t("Starting the live system…", "Encendiendo el sistema en vivo…")}
           </p>
         )}
       </>
@@ -53,10 +55,12 @@ export function SettingsScreen() {
 
   return (
     <>
-      <PageHeader title={t("Product line settings", "Configuración de las líneas")}>
+      <PageHeader
+        title={t("Settings of each board model", "Configuración de cada modelo de placa")}
+      >
         {t(
-          "Inspection mode, threshold, defect catalog and reference photos of each line.",
-          "Modo de inspección, umbral, catálogo de defectos y fotos de referencia de cada línea.",
+          "How each model of board is inspected, which defects are looked for, and the photos of good boards to compare with.",
+          "Cómo se inspecciona cada modelo de placa, qué defectos se buscan y las fotos de placas buenas para comparar.",
         )}
       </PageHeader>
       <QueryState query={query}>

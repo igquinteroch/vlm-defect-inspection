@@ -100,7 +100,9 @@ export function DefectTypesChart({
         })}
       </ul>
       <DataTable>
-        <TableScroll label={t("Defects by type and line", "Defectos por tipo y línea")}>
+        <TableScroll
+          label={t("Defects by type and model of board", "Defectos por tipo y modelo de placa")}
+        >
           <table className={tableClass}>
             <thead>
               <tr>

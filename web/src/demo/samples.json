@@ -42,103 +42,67 @@
     "cache_write_tokens": 0
    },
    "cost_usd": 0.0076511,
-   "latency_ms": 3012.6
+   "latency_ms": 3012.6,
+   "report_es": {
+    "description": "Los pines Vcc y Trig del conector están doblados y fuera de línea, desviados en ángulo y se ven más cortos en comparación con los pines Echo y Gnd, que están rectos. Rechace o retrabaje el conector de pines y revise los puntos de soldadura después de enderezarlo.",
+    "location": "Pines Vcc y Trig del conector (borde inferior de la placa como se ve en la foto, los dos pines de la izquierda)"
+   }
   }
  },
  {
-  "name": "board-02-pcb1",
-  "thumb_url": "/samples/board-02-pcb1-thumb.webp",
-  "original": "/samples/board-02-pcb1.jpg",
-  "product_line_id": "pcb1",
-  "true_types": [],
-  "inspection": {
-   "id": "cd7c2f27-0654-51b3-9920-2ae5c7c102f3",
-   "product_line_id": "pcb1",
-   "batch_id": null,
-   "board_ref": "pcb1/test/good/0552.JPG",
-   "source": "demo",
-   "created_at": "2026-12-24T15:36:53Z",
-   "status": "completed",
-   "error": null,
-   "mode": "vlm_fewshot",
-   "vlm_model": "claude-sonnet-5-6",
-   "anomaly_threshold": 0.499,
-   "verdict": "ok",
-   "defect_type": null,
-   "location": null,
-   "severity": "none",
-   "description": "Board matches the good references: both transducers with mesh covers, the crystal, and four straight parallel header pins with separate solder joints are present. No solder bridges or scratches are visible; only minor lint fibres at the board edge.",
-   "vlm_confidence": 0.9,
-   "review_status": "not_required",
-   "review": null,
-   "final_verdict": "ok",
-   "final_defect_type": null,
-   "image_url": "/samples/board-02-pcb1.webp",
-   "heatmap_status": "not_needed",
-   "heatmap_url": null,
-   "anomaly_score": null,
-   "bbox": null,
-   "vlm_called": true,
-   "usage": {
-    "input_tokens": 2524,
-    "output_tokens": 115,
-    "cache_read_tokens": 4531,
-    "cache_write_tokens": 0
-   },
-   "cost_usd": 0.0066511,
-   "latency_ms": 1734.5
-  }
- },
- {
-  "name": "board-03-pcb4",
-  "thumb_url": "/samples/board-03-pcb4-thumb.webp",
-  "original": "/samples/board-03-pcb4.jpg",
-  "product_line_id": "pcb4",
+  "name": "board-02-pcb2",
+  "thumb_url": "/samples/board-02-pcb2-thumb.webp",
+  "original": "/samples/board-02-pcb2.jpg",
+  "product_line_id": "pcb2",
   "true_types": [
-   "burnt"
+   "missing"
   ],
   "inspection": {
-   "id": "04268177-3099-53df-a46c-ce665d399e2b",
-   "product_line_id": "pcb4",
+   "id": "44bef353-0ea6-559e-a52b-c7df5f988896",
+   "product_line_id": "pcb2",
    "batch_id": null,
-   "board_ref": "pcb4/test/bad/027.JPG",
+   "board_ref": "pcb2/test/bad/050.JPG",
    "source": "demo",
    "created_at": "2026-12-24T15:36:53Z",
    "status": "completed",
    "error": null,
    "mode": "vlm_fewshot",
    "vlm_model": "claude-sonnet-5-6",
-   "anomaly_threshold": 0.336,
+   "anomaly_threshold": 0.421,
    "verdict": "defect",
-   "defect_type": "extra",
-   "location": "bottom edge of the board, just below the 8-pin chip (lower pins, second and third from left)",
+   "defect_type": "missing",
+   "location": "J1 header, Vcc pin position (top centre of board)",
    "severity": "high",
-   "description": "A black lump of foreign or charred material sits at the bottom pins of the 8-pin chip, covering the lower end of the second and third pins and reaching the board edge. Remove it and check the pins and board underneath for burning or solder damage.",
-   "vlm_confidence": 0.95,
+   "description": "The leftmost header pin (Vcc) on J1 is missing; only the empty socket in the black header remains, while Trig, Echo and Gnd pins are present. Reject or rework by replacing the header.",
+   "vlm_confidence": 0.99,
    "review_status": "pending",
    "review": null,
    "final_verdict": "defect",
-   "final_defect_type": "extra",
-   "image_url": "/samples/board-03-pcb4.webp",
+   "final_defect_type": "missing",
+   "image_url": "/samples/board-02-pcb2.webp",
    "heatmap_status": "ready",
-   "heatmap_url": "/samples/board-03-pcb4-heatmap.webp",
-   "anomaly_score": 1.0,
+   "heatmap_url": "/samples/board-02-pcb2-heatmap.webp",
+   "anomaly_score": 0.41804346442222595,
    "bbox": null,
    "vlm_called": true,
    "usage": {
-    "input_tokens": 2590,
-    "output_tokens": 150,
-    "cache_read_tokens": 4495,
+    "input_tokens": 2522,
+    "output_tokens": 128,
+    "cache_read_tokens": 4531,
     "cache_write_tokens": 0
    },
-   "cost_usd": 0.0071295,
-   "latency_ms": 1990.3
+   "cost_usd": 0.0067771,
+   "latency_ms": 1633.3,
+   "report_es": {
+    "description": "Falta el pin del extremo izquierdo (Vcc) del conector J1; solo queda el hueco vacío en el conector de pines negro, mientras que los pines Trig, Echo y Gnd están presentes. Rechace o retrabaje reemplazando el conector de pines.",
+    "location": "Conector de pines J1, posición del pin Vcc (parte superior central de la placa)"
+   }
   }
  },
  {
-  "name": "board-04-pcb3",
-  "thumb_url": "/samples/board-04-pcb3-thumb.webp",
-  "original": "/samples/board-04-pcb3.jpg",
+  "name": "board-03-pcb3",
+  "thumb_url": "/samples/board-03-pcb3-thumb.webp",
+  "original": "/samples/board-03-pcb3.jpg",
   "product_line_id": "pcb3",
   "true_types": [
    "scratch"
@@ -165,9 +129,9 @@
    "review": null,
    "final_verdict": "defect",
    "final_defect_type": "scratch",
-   "image_url": "/samples/board-04-pcb3.webp",
+   "image_url": "/samples/board-03-pcb3.webp",
    "heatmap_status": "ready",
-   "heatmap_url": "/samples/board-04-pcb3-heatmap.webp",
+   "heatmap_url": "/samples/board-03-pcb3-heatmap.webp",
    "anomaly_score": 0.5138230323791504,
    "bbox": null,
    "vlm_called": true,
@@ -178,66 +142,26 @@
     "cache_write_tokens": 0
    },
    "cost_usd": 0.0075753,
-   "latency_ms": 2437.3
+   "latency_ms": 2437.3,
+   "report_es": {
+    "description": "Un rayón con vetas expuestas de color cobre atraviesa la superficie de la placa debajo del LED inferior, entre la marca MH-B y el texto de la serigrafía. Rechace o envíe a revisión y verifique que no haya pistas dañadas.",
+    "location": "Parte inferior izquierda de la placa, cerca de la marca MH-B y debajo del LED indicador inferior, junto al pin VCC"
+   }
   }
  },
  {
-  "name": "board-05-pcb2",
-  "thumb_url": "/samples/board-05-pcb2-thumb.webp",
-  "original": "/samples/board-05-pcb2.jpg",
-  "product_line_id": "pcb2",
-  "true_types": [],
-  "inspection": {
-   "id": "5afecea2-d0ed-528e-a2ca-497d639e155c",
-   "product_line_id": "pcb2",
-   "batch_id": null,
-   "board_ref": "pcb2/test/good/0705.JPG",
-   "source": "demo",
-   "created_at": "2026-12-24T15:36:53Z",
-   "status": "completed",
-   "error": null,
-   "mode": "vlm_fewshot",
-   "vlm_model": "claude-sonnet-5-6",
-   "anomaly_threshold": 0.421,
-   "verdict": "ok",
-   "defect_type": null,
-   "location": null,
-   "severity": "none",
-   "description": "Board is fully assembled: U1, U2, U3, all twelve small components and the four straight header pins are present. Only minor flux glints near Y1 and a tiny light fleck beside the C6 label, consistent with normal residue or lint.",
-   "vlm_confidence": 0.83,
-   "review_status": "not_required",
-   "review": null,
-   "final_verdict": "ok",
-   "final_defect_type": null,
-   "image_url": "/samples/board-05-pcb2.webp",
-   "heatmap_status": "not_needed",
-   "heatmap_url": null,
-   "anomaly_score": null,
-   "bbox": null,
-   "vlm_called": true,
-   "usage": {
-    "input_tokens": 2522,
-    "output_tokens": 279,
-    "cache_read_tokens": 4531,
-    "cache_write_tokens": 0
-   },
-   "cost_usd": 0.0082871,
-   "latency_ms": 2837.5
-  }
- },
- {
-  "name": "board-06-pcb4",
-  "thumb_url": "/samples/board-06-pcb4-thumb.webp",
-  "original": "/samples/board-06-pcb4.jpg",
+  "name": "board-04-pcb4",
+  "thumb_url": "/samples/board-04-pcb4-thumb.webp",
+  "original": "/samples/board-04-pcb4.jpg",
   "product_line_id": "pcb4",
   "true_types": [
-   "wrong place"
+   "extra"
   ],
   "inspection": {
-   "id": "e7caec03-9118-5a72-a2da-246d184f0deb",
+   "id": "0226032a-bb4d-5163-915d-21fff8100257",
    "product_line_id": "pcb4",
    "batch_id": null,
-   "board_ref": "pcb4/test/bad/096.JPG",
+   "board_ref": "pcb4/test/bad/094.JPG",
    "source": "demo",
    "created_at": "2026-12-24T15:36:53Z",
    "status": "completed",
@@ -246,35 +170,39 @@
    "vlm_model": "claude-sonnet-5-6",
    "anomaly_threshold": 0.336,
    "verdict": "defect",
-   "defect_type": "wrong place",
-   "location": "top edge, right-hand LED outline just left of the BAT+ pad",
+   "defect_type": "extra",
+   "location": "Between the USB connector and the middle capacitor, over the FC-75 silkscreen",
    "severity": "high",
-   "description": "The right-hand LED position next to BAT+ holds a large R400 resistor instead of an LED, so the wrong part is fitted and the LED is absent. Replace it with the correct LED, and also check the residue on the BAT+ pad and the dark mark on the USB solder pad near IN-.",
-   "vlm_confidence": 0.97,
+   "description": "An extra brown capacitor sits across the two unused small pads beside the USB connector, over the FC-75 marking, where good boards have nothing fitted. The USB connector shell also has rust-like brown spots; remove the extra part and clean or replace the connector.",
+   "vlm_confidence": 0.98,
    "review_status": "pending",
    "review": null,
    "final_verdict": "defect",
-   "final_defect_type": "wrong place",
-   "image_url": "/samples/board-06-pcb4.webp",
+   "final_defect_type": "extra",
+   "image_url": "/samples/board-04-pcb4.webp",
    "heatmap_status": "ready",
-   "heatmap_url": "/samples/board-06-pcb4-heatmap.webp",
-   "anomaly_score": 0.5924310684204102,
+   "heatmap_url": "/samples/board-04-pcb4-heatmap.webp",
+   "anomaly_score": 0.5882183909416199,
    "bbox": null,
    "vlm_called": true,
    "usage": {
     "input_tokens": 2590,
-    "output_tokens": 344,
+    "output_tokens": 154,
     "cache_read_tokens": 4495,
     "cache_write_tokens": 0
    },
-   "cost_usd": 0.0090695,
-   "latency_ms": 3514.9
+   "cost_usd": 0.0071695,
+   "latency_ms": 1659.4,
+   "report_es": {
+    "description": "Hay un capacitor café de más colocado sobre los dos pads pequeños sin usar junto al conector USB, encima de la marca FC-75, donde las placas buenas no llevan nada montado. La carcasa del conector USB también tiene manchas cafés parecidas a óxido; retire el componente de más y limpie o reemplace el conector.",
+    "location": "Entre el conector USB y el capacitor de en medio, sobre la serigrafía FC-75"
+   }
   }
  },
  {
-  "name": "board-07-pcb4",
-  "thumb_url": "/samples/board-07-pcb4-thumb.webp",
-  "original": "/samples/board-07-pcb4.jpg",
+  "name": "board-05-pcb4",
+  "thumb_url": "/samples/board-05-pcb4-thumb.webp",
+  "original": "/samples/board-05-pcb4.jpg",
   "product_line_id": "pcb4",
   "true_types": [
    "wrong place",
@@ -302,9 +230,9 @@
    "review": null,
    "final_verdict": "defect",
    "final_defect_type": "wrong place",
-   "image_url": "/samples/board-07-pcb4.webp",
+   "image_url": "/samples/board-05-pcb4.webp",
    "heatmap_status": "ready",
-   "heatmap_url": "/samples/board-07-pcb4-heatmap.webp",
+   "heatmap_url": "/samples/board-05-pcb4-heatmap.webp",
    "anomaly_score": 0.6160755157470703,
    "bbox": null,
    "vlm_called": true,
@@ -315,13 +243,65 @@
     "cache_write_tokens": 0
    },
    "cost_usd": 0.0090695,
-   "latency_ms": 3200.3
+   "latency_ms": 3200.3,
+   "report_es": {
+    "description": "La posición de la resistencia de detección R400, junto a IN+, tiene montado un capacitor color beige en lugar de la resistencia; reemplácelo por una R400 y revise la placa eléctricamente. El conector USB también tiene manchas cafés parecidas a óxido, así que límpielo o reemplácelo.",
+    "location": "Contorno de componente grande en la parte superior central (posición R400), a la derecha de IN+; también la parte superior del conector USB en el borde izquierdo"
+   }
   }
  },
  {
-  "name": "board-08-pcb3",
-  "thumb_url": "/samples/board-08-pcb3-thumb.webp",
-  "original": "/samples/board-08-pcb3.jpg",
+  "name": "board-06-pcb1",
+  "thumb_url": "/samples/board-06-pcb1-thumb.webp",
+  "original": "/samples/board-06-pcb1.jpg",
+  "product_line_id": "pcb1",
+  "true_types": [],
+  "inspection": {
+   "id": "cd7c2f27-0654-51b3-9920-2ae5c7c102f3",
+   "product_line_id": "pcb1",
+   "batch_id": null,
+   "board_ref": "pcb1/test/good/0552.JPG",
+   "source": "demo",
+   "created_at": "2026-12-24T15:36:53Z",
+   "status": "completed",
+   "error": null,
+   "mode": "vlm_fewshot",
+   "vlm_model": "claude-sonnet-5-6",
+   "anomaly_threshold": 0.499,
+   "verdict": "ok",
+   "defect_type": null,
+   "location": null,
+   "severity": "none",
+   "description": "Board matches the good references: both transducers with mesh covers, the crystal, and four straight parallel header pins with separate solder joints are present. No solder bridges or scratches are visible; only minor lint fibres at the board edge.",
+   "vlm_confidence": 0.9,
+   "review_status": "not_required",
+   "review": null,
+   "final_verdict": "ok",
+   "final_defect_type": null,
+   "image_url": "/samples/board-06-pcb1.webp",
+   "heatmap_status": "not_needed",
+   "heatmap_url": null,
+   "anomaly_score": null,
+   "bbox": null,
+   "vlm_called": true,
+   "usage": {
+    "input_tokens": 2524,
+    "output_tokens": 115,
+    "cache_read_tokens": 4531,
+    "cache_write_tokens": 0
+   },
+   "cost_usd": 0.0066511,
+   "latency_ms": 1734.5,
+   "report_es": {
+    "description": "La placa coincide con las placas de referencia buenas: están presentes ambos transductores con cubiertas de malla, el cristal y cuatro pines rectos y paralelos del conector con puntos de soldadura separados. No se ven puentes de soldadura ni rayones; solo pequeñas fibras de pelusa en el borde de la placa.",
+    "location": null
+   }
+  }
+ },
+ {
+  "name": "board-07-pcb3",
+  "thumb_url": "/samples/board-07-pcb3-thumb.webp",
+  "original": "/samples/board-07-pcb3.jpg",
   "product_line_id": "pcb3",
   "true_types": [],
   "inspection": {
@@ -346,9 +326,9 @@
    "review": null,
    "final_verdict": "defect",
    "final_defect_type": "bent",
-   "image_url": "/samples/board-08-pcb3.webp",
+   "image_url": "/samples/board-07-pcb3.webp",
    "heatmap_status": "ready",
-   "heatmap_url": "/samples/board-08-pcb3-heatmap.webp",
+   "heatmap_url": "/samples/board-07-pcb3-heatmap.webp",
    "anomaly_score": 0.44544366002082825,
    "bbox": null,
    "vlm_called": true,
@@ -359,151 +339,17 @@
     "cache_write_tokens": 0
    },
    "cost_usd": 0.0097953,
-   "latency_ms": 4589.2
+   "latency_ms": 4589.2,
+   "report_es": {
+    "description": "El LED transparente está unos 45 px hacia adentro en comparación con las placas buenas, cubre sus pads de soldadura y termina antes que el LED negro, lo que sugiere que sus terminales están dobladas (probablemente está levantado o doblado hacia atrás). Revise el LED transparente de lado y vuelva a darle forma o reemplácelo para que quede plano y sobresalga del borde de la placa como en las placas de referencia.",
+    "location": "LED transparente en el borde superior derecho de la placa"
+   }
   }
  },
  {
-  "name": "board-09-pcb4",
-  "thumb_url": "/samples/board-09-pcb4-thumb.webp",
-  "original": "/samples/board-09-pcb4.jpg",
-  "product_line_id": "pcb4",
-  "true_types": [
-   "extra"
-  ],
-  "inspection": {
-   "id": "0226032a-bb4d-5163-915d-21fff8100257",
-   "product_line_id": "pcb4",
-   "batch_id": null,
-   "board_ref": "pcb4/test/bad/094.JPG",
-   "source": "demo",
-   "created_at": "2026-12-24T15:36:53Z",
-   "status": "completed",
-   "error": null,
-   "mode": "vlm_fewshot",
-   "vlm_model": "claude-sonnet-5-6",
-   "anomaly_threshold": 0.336,
-   "verdict": "defect",
-   "defect_type": "extra",
-   "location": "Between the USB connector and the middle capacitor, over the FC-75 silkscreen",
-   "severity": "high",
-   "description": "An extra brown capacitor sits across the two unused small pads beside the USB connector, over the FC-75 marking, where good boards have nothing fitted. The USB connector shell also has rust-like brown spots; remove the extra part and clean or replace the connector.",
-   "vlm_confidence": 0.98,
-   "review_status": "pending",
-   "review": null,
-   "final_verdict": "defect",
-   "final_defect_type": "extra",
-   "image_url": "/samples/board-09-pcb4.webp",
-   "heatmap_status": "ready",
-   "heatmap_url": "/samples/board-09-pcb4-heatmap.webp",
-   "anomaly_score": 0.5882183909416199,
-   "bbox": null,
-   "vlm_called": true,
-   "usage": {
-    "input_tokens": 2590,
-    "output_tokens": 154,
-    "cache_read_tokens": 4495,
-    "cache_write_tokens": 0
-   },
-   "cost_usd": 0.0071695,
-   "latency_ms": 1659.4
-  }
- },
- {
-  "name": "board-10-pcb2",
-  "thumb_url": "/samples/board-10-pcb2-thumb.webp",
-  "original": "/samples/board-10-pcb2.jpg",
-  "product_line_id": "pcb2",
-  "true_types": [
-   "melt"
-  ],
-  "inspection": {
-   "id": "c62bbaa5-ca6d-5988-9742-a2eda61c7c85",
-   "product_line_id": "pcb2",
-   "batch_id": null,
-   "board_ref": "pcb2/test/bad/065.JPG",
-   "source": "demo",
-   "created_at": "2026-12-24T15:36:53Z",
-   "status": "completed",
-   "error": null,
-   "mode": "vlm_fewshot",
-   "vlm_model": "claude-sonnet-5-6",
-   "anomaly_threshold": 0.421,
-   "verdict": "defect",
-   "defect_type": "melt",
-   "location": "Lower through-hole solder joint left of U1, just right of R2, extending toward the bottom edge",
-   "severity": "medium",
-   "description": "Excess solder forms a large blob and tail running down and left from the through-hole joint below R2/U1 side, spilling across the board traces. Rework by removing the excess solder and check for shorts to nearby traces.",
-   "vlm_confidence": 0.98,
-   "review_status": "pending",
-   "review": null,
-   "final_verdict": "defect",
-   "final_defect_type": "melt",
-   "image_url": "/samples/board-10-pcb2.webp",
-   "heatmap_status": "ready",
-   "heatmap_url": "/samples/board-10-pcb2-heatmap.webp",
-   "anomaly_score": 0.6284652948379517,
-   "bbox": null,
-   "vlm_called": true,
-   "usage": {
-    "input_tokens": 2522,
-    "output_tokens": 144,
-    "cache_read_tokens": 4531,
-    "cache_write_tokens": 0
-   },
-   "cost_usd": 0.006937100000000001,
-   "latency_ms": 2142.2
-  }
- },
- {
-  "name": "board-11-pcb2",
-  "thumb_url": "/samples/board-11-pcb2-thumb.webp",
-  "original": "/samples/board-11-pcb2.jpg",
-  "product_line_id": "pcb2",
-  "true_types": [
-   "missing"
-  ],
-  "inspection": {
-   "id": "44bef353-0ea6-559e-a52b-c7df5f988896",
-   "product_line_id": "pcb2",
-   "batch_id": null,
-   "board_ref": "pcb2/test/bad/050.JPG",
-   "source": "demo",
-   "created_at": "2026-12-24T15:36:53Z",
-   "status": "completed",
-   "error": null,
-   "mode": "vlm_fewshot",
-   "vlm_model": "claude-sonnet-5-6",
-   "anomaly_threshold": 0.421,
-   "verdict": "defect",
-   "defect_type": "missing",
-   "location": "J1 header, Vcc pin position (top centre of board)",
-   "severity": "high",
-   "description": "The leftmost header pin (Vcc) on J1 is missing; only the empty socket in the black header remains, while Trig, Echo and Gnd pins are present. Reject or rework by replacing the header.",
-   "vlm_confidence": 0.99,
-   "review_status": "pending",
-   "review": null,
-   "final_verdict": "defect",
-   "final_defect_type": "missing",
-   "image_url": "/samples/board-11-pcb2.webp",
-   "heatmap_status": "ready",
-   "heatmap_url": "/samples/board-11-pcb2-heatmap.webp",
-   "anomaly_score": 0.41804346442222595,
-   "bbox": null,
-   "vlm_called": true,
-   "usage": {
-    "input_tokens": 2522,
-    "output_tokens": 128,
-    "cache_read_tokens": 4531,
-    "cache_write_tokens": 0
-   },
-   "cost_usd": 0.0067771,
-   "latency_ms": 1633.3
-  }
- },
- {
-  "name": "board-12-pcb1",
-  "thumb_url": "/samples/board-12-pcb1-thumb.webp",
-  "original": "/samples/board-12-pcb1.jpg",
+  "name": "board-08-pcb1",
+  "thumb_url": "/samples/board-08-pcb1-thumb.webp",
+  "original": "/samples/board-08-pcb1.jpg",
   "product_line_id": "pcb1",
   "true_types": [
    "melt"
@@ -530,7 +376,7 @@
    "review": null,
    "final_verdict": "ok",
    "final_defect_type": null,
-   "image_url": "/samples/board-12-pcb1.webp",
+   "image_url": "/samples/board-08-pcb1.webp",
    "heatmap_status": "not_needed",
    "heatmap_url": null,
    "anomaly_score": null,
@@ -543,7 +389,209 @@
     "cache_write_tokens": 0
    },
    "cost_usd": 0.0089011,
-   "latency_ms": 3611.8
+   "latency_ms": 3611.8,
+   "report_es": {
+    "description": "La placa está girada 180° en comparación con las placas de referencia; están presentes ambos transductores con malla, el cristal y cuatro pines rectos, con puntos de soldadura separados. El brillo irregular en el cristal y las fibras claras a lo largo del borde de la placa parecen reflejo y pelusa, no un defecto.",
+    "location": null
+   }
+  }
+ },
+ {
+  "name": "board-09-pcb4",
+  "thumb_url": "/samples/board-09-pcb4-thumb.webp",
+  "original": "/samples/board-09-pcb4.jpg",
+  "product_line_id": "pcb4",
+  "true_types": [
+   "wrong place"
+  ],
+  "inspection": {
+   "id": "e7caec03-9118-5a72-a2da-246d184f0deb",
+   "product_line_id": "pcb4",
+   "batch_id": null,
+   "board_ref": "pcb4/test/bad/096.JPG",
+   "source": "demo",
+   "created_at": "2026-12-24T15:36:53Z",
+   "status": "completed",
+   "error": null,
+   "mode": "vlm_fewshot",
+   "vlm_model": "claude-sonnet-5-6",
+   "anomaly_threshold": 0.336,
+   "verdict": "defect",
+   "defect_type": "wrong place",
+   "location": "top edge, right-hand LED outline just left of the BAT+ pad",
+   "severity": "high",
+   "description": "The right-hand LED position next to BAT+ holds a large R400 resistor instead of an LED, so the wrong part is fitted and the LED is absent. Replace it with the correct LED, and also check the residue on the BAT+ pad and the dark mark on the USB solder pad near IN-.",
+   "vlm_confidence": 0.97,
+   "review_status": "pending",
+   "review": null,
+   "final_verdict": "defect",
+   "final_defect_type": "wrong place",
+   "image_url": "/samples/board-09-pcb4.webp",
+   "heatmap_status": "ready",
+   "heatmap_url": "/samples/board-09-pcb4-heatmap.webp",
+   "anomaly_score": 0.5924310684204102,
+   "bbox": null,
+   "vlm_called": true,
+   "usage": {
+    "input_tokens": 2590,
+    "output_tokens": 344,
+    "cache_read_tokens": 4495,
+    "cache_write_tokens": 0
+   },
+   "cost_usd": 0.0090695,
+   "latency_ms": 3514.9,
+   "report_es": {
+    "description": "La posición del LED de la derecha, junto a BAT+, tiene una resistencia R400 grande en lugar de un LED, por lo que está montado el componente equivocado y falta el LED. Reemplácela por el LED correcto y revise también el residuo en el pad BAT+ y la marca oscura en el pad de soldadura del USB cerca de IN-.",
+    "location": "borde superior, contorno del LED de la derecha, justo a la izquierda del pad BAT+"
+   }
+  }
+ },
+ {
+  "name": "board-10-pcb2",
+  "thumb_url": "/samples/board-10-pcb2-thumb.webp",
+  "original": "/samples/board-10-pcb2.jpg",
+  "product_line_id": "pcb2",
+  "true_types": [],
+  "inspection": {
+   "id": "5afecea2-d0ed-528e-a2ca-497d639e155c",
+   "product_line_id": "pcb2",
+   "batch_id": null,
+   "board_ref": "pcb2/test/good/0705.JPG",
+   "source": "demo",
+   "created_at": "2026-12-24T15:36:53Z",
+   "status": "completed",
+   "error": null,
+   "mode": "vlm_fewshot",
+   "vlm_model": "claude-sonnet-5-6",
+   "anomaly_threshold": 0.421,
+   "verdict": "ok",
+   "defect_type": null,
+   "location": null,
+   "severity": "none",
+   "description": "Board is fully assembled: U1, U2, U3, all twelve small components and the four straight header pins are present. Only minor flux glints near Y1 and a tiny light fleck beside the C6 label, consistent with normal residue or lint.",
+   "vlm_confidence": 0.83,
+   "review_status": "not_required",
+   "review": null,
+   "final_verdict": "ok",
+   "final_defect_type": null,
+   "image_url": "/samples/board-10-pcb2.webp",
+   "heatmap_status": "not_needed",
+   "heatmap_url": null,
+   "anomaly_score": null,
+   "bbox": null,
+   "vlm_called": true,
+   "usage": {
+    "input_tokens": 2522,
+    "output_tokens": 279,
+    "cache_read_tokens": 4531,
+    "cache_write_tokens": 0
+   },
+   "cost_usd": 0.0082871,
+   "latency_ms": 2837.5,
+   "report_es": {
+    "description": "La placa está completamente ensamblada: están presentes U1, U2, U3, los doce componentes pequeños y los cuatro pines rectos del conector. Solo hay pequeños destellos de flux cerca de Y1 y una diminuta mota clara junto a la etiqueta C6, lo que es congruente con residuo normal o pelusa.",
+    "location": null
+   }
+  }
+ },
+ {
+  "name": "board-11-pcb2",
+  "thumb_url": "/samples/board-11-pcb2-thumb.webp",
+  "original": "/samples/board-11-pcb2.jpg",
+  "product_line_id": "pcb2",
+  "true_types": [
+   "melt"
+  ],
+  "inspection": {
+   "id": "c62bbaa5-ca6d-5988-9742-a2eda61c7c85",
+   "product_line_id": "pcb2",
+   "batch_id": null,
+   "board_ref": "pcb2/test/bad/065.JPG",
+   "source": "demo",
+   "created_at": "2026-12-24T15:36:53Z",
+   "status": "completed",
+   "error": null,
+   "mode": "vlm_fewshot",
+   "vlm_model": "claude-sonnet-5-6",
+   "anomaly_threshold": 0.421,
+   "verdict": "defect",
+   "defect_type": "melt",
+   "location": "Lower through-hole solder joint left of U1, just right of R2, extending toward the bottom edge",
+   "severity": "medium",
+   "description": "Excess solder forms a large blob and tail running down and left from the through-hole joint below R2/U1 side, spilling across the board traces. Rework by removing the excess solder and check for shorts to nearby traces.",
+   "vlm_confidence": 0.98,
+   "review_status": "pending",
+   "review": null,
+   "final_verdict": "defect",
+   "final_defect_type": "melt",
+   "image_url": "/samples/board-11-pcb2.webp",
+   "heatmap_status": "ready",
+   "heatmap_url": "/samples/board-11-pcb2-heatmap.webp",
+   "anomaly_score": 0.6284652948379517,
+   "bbox": null,
+   "vlm_called": true,
+   "usage": {
+    "input_tokens": 2522,
+    "output_tokens": 144,
+    "cache_read_tokens": 4531,
+    "cache_write_tokens": 0
+   },
+   "cost_usd": 0.006937100000000001,
+   "latency_ms": 2142.2,
+   "report_es": {
+    "description": "El exceso de soldadura forma una gota grande y una cola que baja hacia la izquierda desde el punto de soldadura de orificio pasante debajo de R2/lado de U1, y se derrama sobre las pistas de la placa. Retrabaje retirando el exceso de soldadura y revise que no haya cortos con las pistas cercanas.",
+    "location": "Punto de soldadura de orificio pasante inferior a la izquierda de U1, justo a la derecha de R2, que se extiende hacia el borde inferior"
+   }
+  }
+ },
+ {
+  "name": "board-12-pcb4",
+  "thumb_url": "/samples/board-12-pcb4-thumb.webp",
+  "original": "/samples/board-12-pcb4.jpg",
+  "product_line_id": "pcb4",
+  "true_types": [
+   "burnt"
+  ],
+  "inspection": {
+   "id": "04268177-3099-53df-a46c-ce665d399e2b",
+   "product_line_id": "pcb4",
+   "batch_id": null,
+   "board_ref": "pcb4/test/bad/027.JPG",
+   "source": "demo",
+   "created_at": "2026-12-24T15:36:53Z",
+   "status": "completed",
+   "error": null,
+   "mode": "vlm_fewshot",
+   "vlm_model": "claude-sonnet-5-6",
+   "anomaly_threshold": 0.336,
+   "verdict": "defect",
+   "defect_type": "extra",
+   "location": "bottom edge of the board, just below the 8-pin chip (lower pins, second and third from left)",
+   "severity": "high",
+   "description": "A black lump of foreign or charred material sits at the bottom pins of the 8-pin chip, covering the lower end of the second and third pins and reaching the board edge. Remove it and check the pins and board underneath for burning or solder damage.",
+   "vlm_confidence": 0.95,
+   "review_status": "pending",
+   "review": null,
+   "final_verdict": "defect",
+   "final_defect_type": "extra",
+   "image_url": "/samples/board-12-pcb4.webp",
+   "heatmap_status": "ready",
+   "heatmap_url": "/samples/board-12-pcb4-heatmap.webp",
+   "anomaly_score": 1.0,
+   "bbox": null,
+   "vlm_called": true,
+   "usage": {
+    "input_tokens": 2590,
+    "output_tokens": 150,
+    "cache_read_tokens": 4495,
+    "cache_write_tokens": 0
+   },
+   "cost_usd": 0.0071295,
+   "latency_ms": 1990.3,
+   "report_es": {
+    "description": "Hay un grumo negro de material extraño o carbonizado en los pines inferiores del chip de 8 pines, que cubre el extremo inferior del segundo y tercer pin y llega al borde de la placa. Retírelo y revise si los pines y la placa debajo tienen quemaduras o daños en la soldadura.",
+    "location": "borde inferior de la placa, justo debajo del chip de 8 pines (pines inferiores, segundo y tercero desde la izquierda)"
+   }
   }
  }
 ]

@@ -3,13 +3,16 @@ import { readFileSync } from "node:fs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
 
+import inspections from "../src/demo/inspections.json" with { type: "json" };
+import samples from "../src/demo/samples.json" with { type: "json" };
+
 const SCREENS = ["/", "/operations", "/operations/dashboard", "/evaluation", "/settings"];
 
 const loaded = (page: Page) => expect(page.getByText(/^(Loading|Cargando)…$/)).toHaveCount(0);
 const sample = (page: Page, number: number) =>
   page
     .getByRole("group", { name: "Sample boards" })
-    .getByRole("button", { name: new RegExp(`^Board ${number},`) });
+    .getByRole("button", { name: new RegExp(`· Board ${number}$`) });
 
 async function openFirstPending(page: Page) {
   await page.goto("/operations");
@@ -107,20 +110,25 @@ test("the theme follows the system until the visitor chooses one", async ({ page
   await expect(page.getByRole("button", { name: "Use the dark theme" })).toBeVisible();
 });
 
-test("Spanish is kept on every page, and the model's report stays in English", async ({ page }) => {
+test("Spanish is kept on every page, with the stored reports translated", async ({ page }) => {
   await page.goto("/");
-  const stored = page.locator("p > span[lang=en]").first();
-  const report = await stored.textContent();
+  const report = samples[0]!.inspection;
+  const card = page.getByRole("region", { name: /^(Stored result|Resultado guardado)/ });
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
-  await expect(page.getByText(/El modelo escribe sus reportes en inglés/)).toHaveCount(0);
+  await expect(card.locator("span[lang=en]")).toHaveText(report.description!);
+  await expect(page.getByText("Traducción automática")).toHaveCount(0);
 
   await page.getByRole("button", { name: "Español" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^La IA inspecciona/);
-  await expect(page.getByText("Doblado", { exact: true })).toBeVisible();
-  await expect(stored).toHaveText(report!);
-  await expect(page.getByText(/El modelo escribe sus reportes en inglés/)).toHaveCount(1);
+  await expect(page.getByText("Pieza doblada", { exact: true })).toBeVisible();
+  await expect(card.locator("span[lang=es]")).toHaveText(report.report_es.description!);
+  await expect(card.getByText("Traducción automática del reporte original")).toBeVisible();
+  await card.getByRole("button", { name: "Ver el original" }).click();
+  await expect(card.locator("span[lang=en]")).toHaveText(report.description!);
+  await card.getByRole("button", { name: "Ver la traducción" }).click();
+  await expect(card.locator("span[lang=es]")).toHaveText(report.report_es.description!);
 
-  await page.getByRole("link", { name: "Operación" }).click();
+  await page.getByRole("banner").getByRole("link", { name: "Operación" }).click();
   await expect(page).toHaveTitle("Cola de revisión · VLM Defect Inspection");
   await page.reload();
   await expect(page.getByRole("heading", { name: "Cola de revisión" })).toBeVisible();
@@ -141,7 +149,7 @@ test("the first screen already shows a result, and the gallery changes it in pla
   const result = page.getByRole("region", { name: "Stored result from the evaluation" });
   await expect(sample(page, 1)).toHaveAttribute("aria-pressed", "true");
   await expect(result.getByText("Defect", { exact: true })).toBeVisible();
-  await expect(result.getByText("Bent", { exact: true })).toBeVisible();
+  await expect(result.getByText("Bent part", { exact: true })).toBeVisible();
   await expect(result.getByText("Correct", { exact: true })).toBeVisible();
   await expect(page.getByRole("img", { name: /^Heatmap over the photo/ })).toBeVisible();
 
@@ -155,10 +163,13 @@ test("the first screen already shows a result, and the gallery changes it in pla
     await sample(page, n).click();
     await expect(sample(page, n)).toHaveAttribute("aria-pressed", "true");
     const label = result.getByText(
-      /^(Correct|Right to flag it, wrong type|False alarm|Missed defect)$/,
+      /^(Correct|Right to stop it, wrong defect named|False alarm|Missed defect)$/,
     );
     outcomes.push((await label.textContent())!);
   }
+  expect(new Set(outcomes.slice(0, 4)), "the first row is all correct").toEqual(
+    new Set(["Correct"]),
+  );
   await expect(page).toHaveURL(/\/$/);
   expect(outcomes.filter((o) => o === "Correct")).toHaveLength(9);
   expect(new Set(outcomes).size).toBe(4);
@@ -182,12 +193,12 @@ test("without a backend, live inspection says it is off and the samples still wo
   await page.clock.install();
   await page.goto("/");
   // At first it is only starting, which is what a backend that was asleep looks like.
-  await expect(page.getByText("Starting the live backend…").first()).toBeVisible();
+  await expect(page.getByText("Starting the live system…").first()).toBeVisible();
   for (let i = 0; i < 40; i++) await page.clock.runFor(3_000);
   await expect(page.getByText("Live inspection is off right now.").first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Run it live" })).toBeDisabled();
-  await sample(page, 2).click();
-  await expect(page.getByText("No heatmap: only flagged boards get one.")).toBeVisible();
+  await sample(page, 6).click(); // a good board
+  await expect(page.getByText(/^No heatmap: only boards with a possible problem/)).toBeVisible();
 });
 
 test("the sample photos can be downloaded with their labels", async ({ page }) => {
@@ -246,8 +257,8 @@ test("the dashboard filters by line and exports the same boards", async ({ page 
   await page.goto("/operations/dashboard");
   await expect(page.getByRole("definition").filter({ hasText: /^312$/ })).toBeVisible();
   await page.getByText("All the numbers").click();
-  await expect(page.getByText("Flags confirmed by operator")).toBeVisible();
-  await expect(page.getByText(/average of this demo sample/)).toBeVisible();
+  await expect(page.getByText("The operator agreed with the AI")).toBeVisible();
+  await expect(page.getByText(/on average for these demo boards/)).toBeVisible();
   await page.getByRole("radio", { name: "PCB2" }).click();
   await expect(page.getByRole("definition").filter({ hasText: /^80$/ })).toBeVisible();
 
@@ -266,11 +277,13 @@ test("the dashboard filters by line and exports the same boards", async ({ page 
 test("the evaluation shows the conclusions first and keeps every table", async ({ page }) => {
   await page.goto("/evaluation");
   await expect(page.getByRole("region", { name: "Conclusions" })).toContainText("279 of 280");
-  const table = page.getByRole("region", { name: "Results by mode" });
+  const table = page.getByRole("region", { name: "Results of each way of inspecting" });
   await expect(table).toBeHidden();
-  await page.getByText("Results by mode", { exact: true }).click();
+  await page.getByText("Results of each way of inspecting", { exact: true }).click();
   const row = table.getByRole("row", { name: /vlm_fewshot/ });
   await expect(row).toContainText("99.6%");
+  await expect(row).toContainText("279 of 280");
+  await expect(row).toContainText("34 of 282");
   await expect(row).toContainText("12.1%");
   await expect(row).toContainText("$0.0078");
   await expect(page.getByRole("link", { name: /decisions\.md/ })).toHaveAttribute(
@@ -302,4 +315,81 @@ test("the old addresses still work", async ({ page }) => {
     await page.goto(from!);
     expect(new URL(page.url()).pathname).toBe(to);
   }
+});
+
+test("a technical term is explained with the keyboard, the mouse and a tap", async ({ page }) => {
+  await page.goto("/");
+  const help = page.getByRole("banner").getByRole("button", { name: "What is: VLM" });
+  const text = page.getByRole("dialog", { name: "VLM" });
+  // A screen reader has the explanation without opening it.
+  await expect(help).toHaveAccessibleDescription(/^Vision-language model: an AI that looks/);
+
+  await page.getByRole("banner").getByRole("link").first().focus();
+  for (let i = 0; i < 4 && !(await text.isVisible()); i++) await page.keyboard.press("Tab");
+  await expect(help).toBeFocused();
+  await expect(text).toBeVisible();
+  expect(await violations(page)).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(text).toHaveCount(0);
+  await expect(help).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(text).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(text).toHaveCount(0);
+
+  await help.hover();
+  await expect(text).toBeVisible();
+  await text.hover(); // it stays while it is being read
+  await page.waitForTimeout(300);
+  await expect(text).toBeVisible();
+  await page.mouse.move(400, 700);
+  await expect(text).toHaveCount(0);
+});
+
+test.describe("on a touch screen", () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+
+  test("a tap opens the explanation and another one closes it", async ({ page }) => {
+    await page.goto("/");
+    const help = page.getByRole("banner").getByRole("button", { name: "What is: VLM" });
+    const text = page.getByRole("dialog", { name: "VLM" });
+    await help.tap();
+    await expect(text).toBeVisible();
+    await help.tap();
+    await expect(text).toHaveCount(0);
+    await help.tap();
+    await page.getByRole("heading", { level: 1 }).tap();
+    await expect(text).toHaveCount(0);
+  });
+
+  test("the verdict comes before the photo", async ({ page }) => {
+    await page.goto("/");
+    const card = page.getByRole("region", { name: "Stored result from the evaluation" });
+    const photo = page.getByRole("img", { name: /^Board .*, line PCB1$/ });
+    expect((await card.boundingBox())!.y).toBeLessThan((await photo.boundingBox())!.y);
+  });
+});
+
+test("the queue says what the problem is, not only its category", async ({ page }) => {
+  await page.goto("/operations");
+  const cards = page.getByRole("tabpanel").getByRole("link");
+  const pending = inspections.filter((i) => i.review_status === "pending");
+  await expect(cards).toHaveCount(pending.length);
+  for (const i of pending) {
+    await expect(cards.filter({ hasText: i.description! })).toHaveCount(1);
+  }
+  await page.getByRole("button", { name: "Español" }).click();
+  for (const i of pending) {
+    await expect(cards.filter({ hasText: i.report_es.description! })).toHaveCount(1);
+  }
+  await page.getByRole("button", { name: "Ver el original" }).click();
+  await expect(cards.filter({ hasText: pending[0]!.description! })).toHaveCount(1);
+});
+
+test("the headline result links to how it was measured", async ({ page }) => {
+  await page.goto("/");
+  await page
+    .getByRole("link", { name: "Caught 279 of 280 defects in a 562-board evaluation" })
+    .click();
+  await expect(page).toHaveURL(/\/evaluation$/);
 });

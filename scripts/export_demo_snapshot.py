@@ -110,6 +110,31 @@ def write_json(name: str, value) -> None:
     (DATA_DIR / name).write_text(text + "\n", "utf-8")
 
 
+def report_of(record: dict) -> dict:
+    """The inspection inside a record: samples.json wraps it, inspections.json does not."""
+    return record.get("inspection", record)
+
+
+def keep_translations(name: str, records: list[dict]) -> list[dict]:
+    """Carry over the Spanish of the reports that did not change (scripts/translate_reports.py)."""
+
+    def key(i: dict) -> tuple:
+        return i["description"], i["location"]
+
+    path = DATA_DIR / name
+    old = map(report_of, json.loads(path.read_text("utf-8"))) if path.exists() else []
+    known = {key(i): i["report_es"] for i in old if "report_es" in i}
+    missing = 0
+    for i in map(report_of, records):
+        if key(i) in known:
+            i["report_es"] = known[key(i)]
+        else:
+            missing += 1
+    if missing:
+        print(f"{name}: {missing} reports have no Spanish. Run python -m scripts.translate_reports")
+    return records
+
+
 def export_boards(client: httpx.Client, workers: int = 4) -> None:
     boards = fetch_inspections(client)
     if not boards:
@@ -152,7 +177,7 @@ def export_boards(client: httpx.Client, workers: int = 4) -> None:
         }
         (exports / f"{key}.csv").write_bytes(get("/inspections/export.csv").content)
 
-    write_json("inspections.json", frozen)
+    write_json("inspections.json", keep_translations("inspections.json", frozen))
     write_json("product-lines.json", lines)
     write_json("metrics.json", metrics)
     size = sum(f.stat().st_size for f in PUBLIC_DIR.rglob("*") if f.is_file())

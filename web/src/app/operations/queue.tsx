@@ -6,7 +6,6 @@ import { useCallback, useState } from "react";
 
 import { LinePicker } from "@/components/line-picker";
 import { QueryState } from "@/components/query-state";
-import { ReportLanguageNote } from "@/components/report";
 import { Button, PageHeader } from "@/components/ui";
 import { VerdictBadge } from "@/components/verdict";
 import { clearVisitorDecisions, hasVisitorDecisions } from "@/lib/api/demo";
@@ -15,12 +14,14 @@ import { useDataMode } from "@/lib/data-mode";
 import { boardName, capitalize, formatDateTime, lineName, typeName } from "@/lib/format";
 import { usePreferences } from "@/lib/preferences";
 import { useQuery } from "@/lib/use-query";
+import { useReportText } from "@/lib/use-report-text";
 
 function BoardList({ boards, total }: { boards: Inspection[]; total: number }) {
   const { t, lang } = usePreferences();
+  const { read, note } = useReportText(boards);
   return (
     <>
-      <ReportLanguageNote className="mb-3" />
+      {note && <p className="mb-3 text-sm text-ink-2">{note}</p>}
       <ul className="divide-y rounded-md border bg-sheet">
         {boards.map((i) => (
           <li key={i.id}>
@@ -42,22 +43,28 @@ function BoardList({ boards, total }: { boards: Inspection[]; total: number }) {
                   </span>
                   <span className="text-sm text-ink-2">{formatDateTime(i.created_at, lang)}</span>
                 </span>
-                <span className="mt-0.5 block font-medium">
+                <span
+                  lang={i.status === "failed" ? undefined : read(i).lang}
+                  className="mt-0.5 line-clamp-5 font-medium sm:line-clamp-3"
+                >
                   {i.status === "failed"
-                    ? t("The system gave no result", "El sistema no dio resultado")
-                    : i.defect_type
-                      ? capitalize(typeName(i.defect_type, t))
-                      : t("Not sure", "Con dudas")}
-                </span>
-                <span lang="en" className="line-clamp-2 text-sm text-ink-2">
-                  {i.location ?? i.description}
+                    ? t(
+                        "The system gave no result for this board.",
+                        "El sistema no dio resultado para esta placa.",
+                      )
+                    : read(i).description}
                 </span>
               </span>
               <span className="col-span-2 flex flex-wrap gap-x-5 gap-y-1 text-sm sm:col-span-1 sm:flex-col sm:items-end">
                 <span className="flex items-center gap-2">
-                  <span className="text-ink-2">{t("System", "Sistema")}</span>{" "}
+                  <span className="text-ink-2">{t("AI", "IA")}</span>{" "}
                   <VerdictBadge verdict={i.verdict} />
                 </span>
+                {i.defect_type && (
+                  <span className="rounded-sm border px-2 py-0.5 text-ink-2">
+                    {capitalize(typeName(i.defect_type, t))}
+                  </span>
+                )}
                 {i.review && (
                   <span className="flex items-center gap-2">
                     <span className="text-ink-2">{t("Operator", "Operador")}</span>{" "}
@@ -96,8 +103,8 @@ export function ReviewQueueScreen() {
     <>
       <PageHeader title={t("Review queue", "Cola de revisión")}>
         {t(
-          "Every board the system flags waits here. An operator has the last word.",
-          "Aquí espera cada placa que el sistema marca. Un operador tiene la última palabra.",
+          "A board waits here when the AI sees a defect in it or cannot decide (“uncertain”). An operator looks at it and has the last word.",
+          "Aquí espera cada placa en la que la IA ve un defecto o no puede decidir (“dudoso”). Un operador la revisa y tiene la última palabra.",
         )}
       </PageHeader>
       <QueryState query={query}>
@@ -133,8 +140,8 @@ export function ReviewQueueScreen() {
               ) : (
                 <p className="rounded-md border bg-sheet p-8 text-center">
                   {t(
-                    "No boards are waiting. New ones appear here when the system flags them.",
-                    "No hay placas en espera. Las nuevas aparecen aquí cuando el sistema las marca.",
+                    "No boards are waiting. New ones appear here when the AI finds something.",
+                    "No hay placas en espera. Las nuevas aparecen aquí cuando la IA encuentra algo.",
                   )}
                 </p>
               )}
@@ -145,7 +152,7 @@ export function ReviewQueueScreen() {
                   <p className="mb-3 text-sm text-ink-2">
                     {t("Newest first.", "Primero las más recientes.")}
                     {mode === "demo" &&
-                      ` ${t("Past operators are simulated: they copy the dataset's labels.", "Los operadores anteriores son simulados: copian las etiquetas del dataset.")}`}
+                      ` ${t("Past operators are simulated: they always give the right answer.", "Los operadores anteriores son simulados: siempre dan la respuesta correcta.")}`}
                   </p>
                   <BoardList boards={reviewed.items} total={reviewed.total} />
                 </>

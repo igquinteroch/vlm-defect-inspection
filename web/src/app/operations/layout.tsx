@@ -49,8 +49,8 @@ export default function OperationsLayout({ children }: { children: ReactNode }) 
               {t("Demo data, fictional client.", "Datos de demostración, cliente ficticio.")}
             </strong>{" "}
             {t(
-              "Photos and system results are real. Dates and past operator decisions are simulated.",
-              "Las fotos y los resultados del sistema son reales. Las fechas y las decisiones pasadas de los operadores son simuladas.",
+              "The photos and what the AI said are real. The dates and past decisions of operators are simulated.",
+              "Las fotos y lo que dijo la IA son reales. Las fechas y las decisiones pasadas de los operadores son simuladas.",
             )}
           </>
         ) : (
@@ -60,13 +60,10 @@ export default function OperationsLayout({ children }: { children: ReactNode }) 
             </strong>{" "}
             {health?.vlm_backend === "mock"
               ? t(
-                  "The backend runs a mock model, so new results are placeholders.",
-                  "El servidor usa un modelo simulado, así que los resultados nuevos no son reales.",
+                  "The AI is turned off and replaced by a test program, so new results are not real.",
+                  "La IA está apagada y la sustituye un programa de prueba, así que los resultados nuevos no son reales.",
                 )
-              : t(
-                  "New inspections call a paid model.",
-                  "Cada inspección nueva usa un modelo de pago.",
-                )}
+              : t("Each new inspection costs money.", "Cada inspección nueva cuesta dinero.")}
           </>
         )}
       </p>

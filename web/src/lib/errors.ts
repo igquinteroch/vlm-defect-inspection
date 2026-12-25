@@ -12,11 +12,11 @@ const SPANISH: [RegExp, string][] = [
     "$1 se quedaron fuera: un lote tiene $2 placas como máximo",
   ],
   [/^Choose Defect or OK first\.$/, "Primero elige Defecto o Está bien."],
-  [/^The backend did not respond\.$/, "El servidor no respondió."],
-  [/^The backend returned an error\.$/, "El servidor respondió con un error."],
+  [/^The live system did not respond\.$/, "El sistema en vivo no respondió."],
+  [/^The live system returned an error\.$/, "El sistema en vivo respondió con un error."],
   [
-    /^The live backend is not responding\. The stored results still work\.$/,
-    "El servidor no responde. Los resultados guardados siguen funcionando.",
+    /^The live system is not responding\. The stored results still work\.$/,
+    "El sistema en vivo no responde. Los resultados guardados siguen funcionando.",
   ],
   [
     /^You have used today's (\d+) live inspections\..*/,

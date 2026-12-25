@@ -8,6 +8,8 @@ import type { Inspection } from "@/lib/api/types";
 import { boardName, lineName } from "@/lib/format";
 import { usePreferences } from "@/lib/preferences";
 
+import { Help } from "./help";
+
 const ZOOMS = [1, 2, 3];
 
 /**
@@ -78,8 +80,8 @@ export function BoardImage({
               <img
                 src={layer}
                 alt={t(
-                  "Heatmap over the photo: red is a strong anomaly, yellow a weak one",
-                  "Mapa de calor sobre la foto: rojo es una anomalía fuerte, amarillo una débil",
+                  "Heatmap over the photo: red looks very different from a good board, yellow a little",
+                  "Mapa de calor sobre la foto: rojo se ve muy distinto de una placa buena, amarillo un poco",
                 )}
                 className="absolute inset-0 size-full"
               />
@@ -89,7 +91,7 @@ export function BoardImage({
                 viewBox={`0 0 ${size.width} ${size.height}`}
                 className="absolute inset-0 size-full"
                 role="img"
-                aria-label={t("Region sent to the VLM", "Región enviada al VLM")}
+                aria-label={t("Area the AI looked at closely", "Zona que la IA miró de cerca")}
               >
                 <rect
                   x={region.x0}
@@ -122,30 +124,38 @@ export function BoardImage({
               <label htmlFor={switchId} className="font-medium">
                 {t("Heatmap", "Mapa de calor")}
               </label>
+              <Help term="heatmap" className="-ml-2" />
             </div>
           ) : (
-            <p role="status" className="flex items-center gap-2 text-ink-2">
-              {generating ? (
-                <>
-                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                  {t("Generating heatmap…", "Generando mapa de calor…")}
-                </>
-              ) : onRetry ? (
-                <>
-                  {t("The heatmap could not be made.", "No se pudo generar el mapa de calor.")}
-                  <button type="button" onClick={onRetry} className="underline underline-offset-2">
-                    {t("Try again", "Reintentar")}
-                  </button>
-                </>
-              ) : i.heatmap_status === "not_needed" ? (
-                t(
-                  "No heatmap: only flagged boards get one.",
-                  "Sin mapa de calor: solo se genera para placas marcadas.",
-                )
-              ) : (
-                t("No heatmap for this board.", "Esta placa no tiene mapa de calor.")
-              )}
-            </p>
+            <div className="flex items-center gap-1 text-ink-2">
+              <p role="status" className="flex items-center gap-2">
+                {generating ? (
+                  <>
+                    <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                    {t("Generating heatmap…", "Generando mapa de calor…")}
+                  </>
+                ) : onRetry ? (
+                  <>
+                    {t("The heatmap could not be made.", "No se pudo generar el mapa de calor.")}
+                    <button
+                      type="button"
+                      onClick={onRetry}
+                      className="underline underline-offset-2"
+                    >
+                      {t("Try again", "Reintentar")}
+                    </button>
+                  </>
+                ) : i.heatmap_status === "not_needed" ? (
+                  t(
+                    "No heatmap: only boards with a possible problem get one.",
+                    "Sin mapa de calor: solo se genera si hay un posible problema.",
+                  )
+                ) : (
+                  t("No heatmap for this board.", "Esta placa no tiene mapa de calor.")
+                )}
+              </p>
+              <Help term="heatmap" />
+            </div>
           )}
           <div role="group" aria-label="Zoom" className="flex overflow-hidden rounded-md border">
             {ZOOMS.map((level) => (
