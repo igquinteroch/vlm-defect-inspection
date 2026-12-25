@@ -587,7 +587,12 @@ Fill these in as the project evolves; they are the material for interview questi
   hybrid line needs it first and waits.
 - **Alternatives:** loading everything before answering makes every visitor wait, including those who only read; one
   permanent instance costs about $39 a month even when idle; a GPU is not needed at 0.7 s per image on CPU.
-- **Pending:** cold start and memory on Cloud Run itself. The numbers above are from other machines.
+- **Measured on Cloud Run (2026-12-24, few samples):** a new instance starts in 4.0 to 7.0 s and uses about 100 MB. With one
+  model loaded it uses 27% of the 4 GiB, about 1.1 GiB; all four together have not been measured there.
+- **The first inspection of a new instance took 89 s** (one sample); the next one, 5.2 s. About 78 s passed before
+  anomalib was imported and 11 s went to loading the model and the prediction. The likely cause is the streaming: the
+  image does not slow the start, but torch's files are fetched when they are first read. On a Mac the import takes
+  2.7 s. Entry 35 is the answer to this.
 
 ## 33. A public demo that cannot be used to spend money or publish images
 
@@ -626,3 +631,20 @@ Fill these in as the project evolves; they are the material for interview questi
 - **Trade-off:** the check after the deploy (`deploy/smoke.sh`) finds problems when the new version already has traffic.
   Rolling back is one command in `docs/deploy.md`.
 - **Alternatives:** Cloud Build adds another place to configure; a JSON key is a permanent password that can leak.
+
+## 35. The models load before the first photo arrives
+
+- **Problem:** the first inspection of a sleeping service took 89 s, almost all of it importing torch and anomalib (#32).
+- **Decision, in two parts:** a thread starts loading Claude's client, torch, anomalib and the four models when the
+  container starts, without delaying the API. And the web app sends `POST /warmup` once per session, when the visitor
+  changes to live mode. That request stays open until the models are ready, and the screen says so.
+- **Why the thread is not enough:** with request-based billing, Cloud Run gives almost no CPU to an instance without open
+  requests. The open request is what keeps the thread working.
+- **What it does not do:** it never calls Claude and does not count towards the daily limit. An inspection sent before the
+  end waits for its model.
+- **Cost:** no more than the time the load takes, from the 25 free hours a month, each time the service wakes up.
+- **Alternatives:** one permanent instance costs about $39 a month; CPU always assigned bills the idle minutes too;
+  answering before the heatmap is ready would shorten the wait for the verdict, but needs a second request per board.
+- **Later:** exporting PatchCore to OpenVINO would remove torch from production. It has to give the same
+  scores before replacing it, because the thresholds belong to these models (#14).
+- **Pending:** at least three cold starts with and without the preload (`deploy/measure_cold_start.sh`).

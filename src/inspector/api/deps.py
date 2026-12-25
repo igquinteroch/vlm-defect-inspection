@@ -1,4 +1,5 @@
 import secrets
+import threading
 from collections.abc import Iterator
 from dataclasses import replace
 from functools import cache, lru_cache
@@ -32,9 +33,13 @@ def _inspector() -> BoardInspector:
     )
 
 
-async def get_inspector() -> BoardInspector:
-    """Async so that it runs on the event loop: two first requests cannot build two detectors."""
-    return _inspector()
+_building = threading.Lock()
+
+
+def get_inspector() -> BoardInspector:
+    """One for the process: the lock keeps the warm-up and a first request from building two."""
+    with _building:
+        return _inspector()
 
 
 def get_storage(inspector: Annotated[BoardInspector, Depends(get_inspector)]) -> ImageStorage:

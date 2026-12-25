@@ -1,3 +1,7 @@
+import logging
+import threading
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Literal
 
 from fastapi import APIRouter, FastAPI, Request
@@ -6,7 +10,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from inspector import __version__
-from inspector.api.routes import access, batches, inspections, metrics, product_lines
+from inspector.api.deps import get_inspector
+from inspector.api.routes import access, batches, inspections, metrics, product_lines, warmup
 from inspector.api.schemas import PREFIX
 from inspector.config import get_settings
 from inspector.services.errors import Conflict, LimitReached, NotFound
@@ -42,7 +47,26 @@ TAGS = [
     {"name": "System", "description": "Service status."},
 ]
 
+logger = logging.getLogger(__name__)
+
+
+def _warm_up() -> None:
+    try:
+        get_inspector().warmup.start()
+    except Exception:  # the API still answers, and the first inspection reports the error
+        logger.exception("Could not start the warm-up")
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+    if get_settings().preload_on_start:
+        # In a thread from the first line: building the inspector already imports libraries.
+        threading.Thread(target=_warm_up, daemon=True).start()
+    yield
+
+
 app = FastAPI(
+    lifespan=lifespan,
     title="VLM Defect Inspection",
     version=__version__,
     description=DESCRIPTION,
@@ -106,6 +130,7 @@ for router in (
     metrics.router,
     product_lines.router,
     access.router,
+    warmup.router,
 ):
     api.include_router(router)
 app.include_router(api)

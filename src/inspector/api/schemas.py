@@ -44,6 +44,14 @@ class AccessOut(BaseModel):
     )
 
 
+class WarmUpOut(BaseModel):
+    status: Literal["ready", "loading", "failed"] = Field(
+        description="`ready`: the next inspection does not wait for the models. `loading`: still "
+        "not ready after 4 minutes. `failed`: they could not load; asking again tries again."
+    )
+    seconds: float | None = Field(description="What the load took. Null unless it is ready.")
+
+
 # --- product lines ------------------------------------------------------------------------
 
 

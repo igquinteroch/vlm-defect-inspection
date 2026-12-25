@@ -33,6 +33,7 @@ from inspector.schemas import InspectionReport, Mode, Verdict
 from inspector.services.errors import Conflict, NotFound
 from inspector.services.filters import is_processing
 from inspector.services.visitors import Visitor, count_inspection
+from inspector.services.warmup import WarmUp
 from inspector.storage import ImageStorage
 from inspector.vlm.base import VLMClient
 
@@ -56,6 +57,7 @@ class BoardInspector:
         self.vlm_for = vlm_for
         # Keys are never reused, so a cached reference cannot be out of date.
         self._reference = lru_cache(maxsize=16)(self._load_reference)
+        self.warmup = WarmUp(self._load_models)
 
     # --- entry points ---------------------------------------------------------------------
 
@@ -213,6 +215,10 @@ class BoardInspector:
         if inspection.needs_review:
             self._add_heatmap(inspection, image, detection)
             session.commit()
+
+    def _load_models(self) -> None:
+        self.vlm_for(self.settings.vlm_model)  # imports its client; calls nothing
+        self.detector.preload_all()
 
     def _preload(self, category: str) -> None:
         """Loads PatchCore while the VLM answers, in case the board needs a heatmap. The API starts

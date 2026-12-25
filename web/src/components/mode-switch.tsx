@@ -7,7 +7,7 @@ import { useDataMode } from "@/lib/data-mode";
 
 /** Demo or live data. Live can only be chosen while the backend answers. */
 export function ModeSwitch() {
-  const { mode, setMode, backend, checkAgain, access, signOut } = useDataMode();
+  const { mode, setMode, backend, checkAgain, access, signOut, preparing } = useDataMode();
   const label = useId();
   const status = {
     checking: "Looking for the live backend…",
@@ -39,7 +39,7 @@ export function ModeSwitch() {
         ))}
       </RadioGroup.Root>
       <p className="mt-2 text-silk-dim" role="status">
-        {status}
+        {preparing ? "Backend connected. Preparing the analysis…" : status}
       </p>
       {backend === "offline" && (
         <button type="button" onClick={checkAgain} className="mt-1 underline underline-offset-2">

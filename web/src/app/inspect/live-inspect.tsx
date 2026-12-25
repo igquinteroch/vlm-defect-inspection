@@ -60,6 +60,17 @@ function VisitorNotice({ left }: { left: number }) {
   );
 }
 
+function PreparingNotice() {
+  return (
+    <div role="status">
+      <Notice title="Preparing the analysis…">
+        The backend was asleep and is loading its models. This can take a minute or two. You can
+        already choose and send your photos: the first result waits until it is ready.
+      </Notice>
+    </div>
+  );
+}
+
 export function LiveInspect({
   line,
   onBusy,
@@ -67,7 +78,7 @@ export function LiveInspect({
   line: ProductLine;
   onBusy: (busy: boolean) => void;
 }) {
-  const { access, refreshAccess } = useDataMode();
+  const { access, refreshAccess, preparing } = useDataMode();
   const batch = useBatch(line.id, onBusy, refreshAccess);
   const left = access?.remaining_today ?? null; // null: no limit
   const most = Math.min(MAX_BOARDS, left ?? MAX_BOARDS);
@@ -105,6 +116,7 @@ export function LiveInspect({
   if (items.length === 0) {
     return (
       <div className="max-w-2xl space-y-4">
+        {preparing && <PreparingNotice />}
         {line.mode === "vlm_fewshot" && line.references.length === 0 && (
           <Notice tone="error" title="This line has no reference photos">
             Add at least one in Settings before inspecting.
@@ -229,6 +241,8 @@ export function LiveInspect({
       </Sheet>
       {shown ? (
         <InspectionDetail inspection={shown} />
+      ) : preparing ? (
+        <PreparingNotice />
       ) : (
         <p className="py-10 text-ink-2">The first result will appear here in a few seconds.</p>
       )}

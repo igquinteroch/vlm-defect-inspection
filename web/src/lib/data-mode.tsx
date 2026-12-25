@@ -12,7 +12,15 @@ import {
 } from "react";
 
 import { demoSource } from "./api/demo";
-import { API_URL, ApiError, checkHealth, fetchAccess, liveSource, setAdminToken } from "./api/live";
+import {
+  API_URL,
+  ApiError,
+  checkHealth,
+  fetchAccess,
+  liveSource,
+  setAdminToken,
+  warmUp,
+} from "./api/live";
 import type { Access, DataSource, Health } from "./api/types";
 
 /** `starting`: no answer yet, and a backend that was asleep needs a while. Not a failure. */
@@ -30,6 +38,8 @@ type DataMode = {
   signIn: (token: string) => Promise<void>;
   signOut: () => void;
   refreshAccess: () => void;
+  /** The backend was asleep and is still loading its models: a first inspection has to wait. */
+  preparing: boolean;
   /** Why live inspection is not available, in a sentence. */
   offlineReason: string;
   setMode: (mode: "demo" | "live") => void;
@@ -41,35 +51,41 @@ const Context = createContext<DataMode | null>(null);
 const FIRST_CHECK_MS = 5_000;
 const RETRY_MS = 3_000;
 const COLD_START_MS = 90_000; // a backend that scaled to zero has to start again
+const PREPARING_NOTICE_MS = 700; // models already loaded answer sooner: no notice then
+const WARM_KEY = "vlm-inspection-warmed-up";
 const TOKEN_KEY = "vlm-inspection-admin-token";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Only for this tab: closing it forgets the token. */
-const storedToken = {
+/** Only for this tab: closing it forgets the value. */
+const stored = (key: string) => ({
   read() {
     try {
-      return sessionStorage.getItem(TOKEN_KEY);
+      return sessionStorage.getItem(key);
     } catch {
       return null; // storage blocked
     }
   },
-  write(token: string | null) {
+  write(value: string | null) {
     try {
-      if (token) sessionStorage.setItem(TOKEN_KEY, token);
-      else sessionStorage.removeItem(TOKEN_KEY);
+      if (value) sessionStorage.setItem(key, value);
+      else sessionStorage.removeItem(key);
     } catch {
       // It still works until the page is reloaded.
     }
   },
-};
+});
+const storedToken = stored(TOKEN_KEY);
+const storedWarmUp = stored(WARM_KEY);
 
 export function DataModeProvider({ children }: { children: ReactNode }) {
   const [wanted, setWanted] = useState<"demo" | "live">("demo");
   const [backend, setBackend] = useState<Backend>("checking");
   const [health, setHealth] = useState<Health | null>(null);
   const [access, setAccess] = useState<Access | null>(null);
+  const [preparing, setPreparing] = useState(false);
   const checks = useRef(0);
+  const warming = useRef(false);
 
   const cancelChecks = useCallback(() => {
     checks.current++;
@@ -118,6 +134,22 @@ export function DataModeProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  /** Once per session. Repeated only if the request was lost, or the page was closed during it. */
+  const prepare = useCallback(async () => {
+    if (warming.current || storedWarmUp.read()) return;
+    warming.current = true;
+    const notice = setTimeout(() => setPreparing(true), PREPARING_NOTICE_MS);
+    try {
+      await warmUp();
+      storedWarmUp.write("done");
+    } catch {
+      warming.current = false; // inspections still work, only slower
+    } finally {
+      clearTimeout(notice);
+      setPreparing(false);
+    }
+  }, []);
+
   const value = useMemo<DataMode>(() => {
     const mode = wanted === "live" && backend === "online" ? "live" : "demo";
     return {
@@ -144,6 +176,7 @@ export function DataModeProvider({ children }: { children: ReactNode }) {
         void refreshAccess();
       },
       refreshAccess: () => void refreshAccess(),
+      preparing: mode === "live" && preparing,
       offlineReason: API_URL
         ? "The inspection backend is not responding right now."
         : "This site has no inspection backend connected.",
@@ -152,6 +185,7 @@ export function DataModeProvider({ children }: { children: ReactNode }) {
         if (next === "live") {
           setAdminToken(storedToken.read());
           void refreshAccess();
+          void prepare();
         }
       },
       checkAgain() {
@@ -159,7 +193,7 @@ export function DataModeProvider({ children }: { children: ReactNode }) {
         void check();
       },
     };
-  }, [wanted, backend, health, access, check, refreshAccess]);
+  }, [wanted, backend, health, access, preparing, check, refreshAccess, prepare]);
 
   return <Context value={value}>{children}</Context>;
 }

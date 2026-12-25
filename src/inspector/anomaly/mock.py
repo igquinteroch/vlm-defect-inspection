@@ -14,6 +14,9 @@ class MockDetector:
     def preload(self, category: str) -> None:
         pass
 
+    def preload_all(self) -> None:
+        pass
+
     def predict(self, image: Image.Image, category: str) -> AnomalyResult:
         gray = np.asarray(image.convert("L"), dtype=np.float32) / 255.0
         inverted = 1.0 - gray

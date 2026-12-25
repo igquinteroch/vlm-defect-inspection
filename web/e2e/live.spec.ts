@@ -37,14 +37,19 @@ async function startLive(
   isMobile: boolean,
   api: (route: Route, path: string) => unknown,
   access: (route: Route) => object | null = () => OWNER,
+  warmUp: () => Promise<void> | void = () => {},
 ) {
-  await page.route(`${API}/**`, (route) => {
+  await page.route(`${API}/**`, async (route) => {
     const path = new URL(route.request().url()).pathname;
     if (route.request().method() === "OPTIONS") {
       return route.fulfill({
         status: 204,
         headers: { ...cors, "access-control-allow-methods": "*" },
       });
+    }
+    if (path === "/api/v1/warmup") {
+      await warmUp();
+      return json(route, { status: "ready", seconds: 1 });
     }
     if (path === "/health") {
       return json(route, {
@@ -239,4 +244,39 @@ test("live mode turns on by itself when the backend wakes up", async ({ page }) 
   await expect(page.getByRole("main").getByText("Activating live mode…")).toBeVisible();
   awake = true;
   await expect(page.getByRole("button", { name: "Switch to live" })).toBeVisible();
+});
+
+test("the analysis is prepared once per session, and the screen says it", async ({
+  page,
+  isMobile,
+}) => {
+  let signals = 0;
+  let ready = () => {};
+  const loaded = new Promise<void>((resolve) => (ready = resolve));
+  const start = () =>
+    startLive(
+      page,
+      isMobile,
+      (route) => route.abort(),
+      () => visitor(5),
+      () => {
+        signals++;
+        return loaded;
+      },
+    );
+  await start();
+  const notice = page.getByRole("main").getByText("Preparing the analysis…");
+  await expect(notice).toBeVisible();
+  await expect(page.locator("input[type=file]")).toBeEnabled(); // no need to wait to choose
+  await expect(page.getByText("You can inspect 5 more boards today.")).toBeVisible();
+  ready();
+  await expect(notice).toHaveCount(0);
+
+  if (isMobile) await page.getByRole("button", { name: "Open menu" }).click();
+  await page.getByRole("radio", { name: "Demo" }).click();
+  await page.getByRole("radio", { name: "Live" }).click();
+  await page.unrouteAll();
+  await start(); // the page loads again in the same tab
+  await expect(page.getByText("You can inspect 5 more boards today.")).toBeVisible();
+  expect(signals).toBe(1);
 });

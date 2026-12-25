@@ -2146,6 +2146,28 @@
           }
         ]
       }
+    },
+    "/api/v1/warmup": {
+      "post": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Prepare the first inspection",
+        "description": "Loads the models, if they are not loaded yet, and answers when they are ready. It inspects\nnothing, calls no external model and does not count towards the daily limit.\n\nAn inspection does not need it: without it, the first one after a pause takes longer.",
+        "operationId": "warm_up",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarmUpOut"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4000,6 +4022,38 @@
           "uncertain"
         ],
         "title": "Verdict"
+      },
+      "WarmUpOut": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "ready",
+              "loading",
+              "failed"
+            ],
+            "title": "Status",
+            "description": "`ready`: the next inspection does not wait for the models. `loading`: still not ready after 4 minutes. `failed`: they could not load; asking again tries again."
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seconds",
+            "description": "What the load took. Null unless it is ready."
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "seconds"
+        ],
+        "title": "WarmUpOut"
       }
     },
     "securitySchemes": {

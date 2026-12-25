@@ -118,6 +118,7 @@ def test_no_other_operation_changes_data_without_the_token(client):
         ("post", "/inspections"),
         ("post", "/inspections/{inspection_id}/retry"),
         ("post", "/batches"),
+        ("post", "/warmup"),  # loads the models once; changes no data
     }
     admin_only = {
         ("patch", "/product-lines/{product_line_id}"),

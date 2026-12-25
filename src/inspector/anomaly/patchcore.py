@@ -85,6 +85,13 @@ class PatchCoreDetector:
     def preload(self, category: str) -> None:
         self._get_inferencer(category)
 
+    def preload_all(self) -> None:
+        categories = sorted(p.parent.name for p in self.models_dir.glob("*/model.pt"))
+        for i, category in enumerate(categories):
+            self.preload(category)
+            if i == 0:  # the first prediction reads more of torch from disk
+                self.predict(Image.new("RGB", (256, 256)), category)
+
     def predict(self, image: Image.Image, category: str) -> AnomalyResult:
         inferencer = self._get_inferencer(category)
         rgb = image.convert("RGB")

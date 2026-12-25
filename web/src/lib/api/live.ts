@@ -8,6 +8,7 @@ import type {
   Inspection,
   ProductLine,
   ProductLineUpdate,
+  WarmUp,
 } from "./types";
 
 /** Empty when the site was built without a backend: then only the demo is available. */
@@ -92,6 +93,10 @@ export async function checkHealth(timeoutMs: number): Promise<Health | null> {
 }
 
 export const fetchAccess = (): Promise<Access> => send(client.GET("/api/v1/access"));
+
+/** Loads the models before the first photo. Answers when they are ready: a minute or more if the
+ * backend was asleep. */
+export const warmUp = (): Promise<WarmUp> => send(client.POST("/api/v1/warmup"));
 
 export const liveSource: DataSource = {
   async lines() {

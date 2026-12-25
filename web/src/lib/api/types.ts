@@ -13,6 +13,7 @@ export type DefectTypeCount = Schemas["DefectTypeCount"];
 export type Trend = Schemas["TrendOut"];
 export type Batch = Schemas["BatchOut"];
 export type Access = Schemas["AccessOut"];
+export type WarmUp = Schemas["WarmUpOut"];
 export type Health = Schemas["Health"];
 
 export type Metrics = { summary: Summary; defect_types: DefectTypeCount[]; trend: Trend };

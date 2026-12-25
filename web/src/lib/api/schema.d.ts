@@ -439,6 +439,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/warmup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare the first inspection
+         * @description Loads the models, if they are not loaded yet, and answers when they are ready. It inspects
+         *     nothing, calls no external model and does not count towards the daily limit.
+         *
+         *     An inspection does not need it: without it, the first one after a pause takes longer.
+         */
+        post: operations["warm_up"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1344,6 +1367,20 @@ export interface components {
          * @enum {string}
          */
         Verdict: "ok" | "defect" | "uncertain";
+        /** WarmUpOut */
+        WarmUpOut: {
+            /**
+             * Status
+             * @description `ready`: the next inspection does not wait for the models. `loading`: still not ready after 4 minutes. `failed`: they could not load; asking again tries again.
+             * @enum {string}
+             */
+            status: "ready" | "loading" | "failed";
+            /**
+             * Seconds
+             * @description What the load took. Null unless it is ready.
+             */
+            seconds: number | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -2488,6 +2525,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorOut"];
+                };
+            };
+        };
+    };
+    warm_up: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarmUpOut"];
                 };
             };
         };

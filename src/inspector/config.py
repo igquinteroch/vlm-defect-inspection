@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     # The region sent to the VLM: pixels above this share of the heatmap's own maximum.
     heatmap_peak_fraction: float = 0.7
     crop_padding: int = 24
+    # Load the models in a thread when the API starts, instead of in the first inspection.
+    preload_on_start: bool = False
 
     # Persistence. Same user, password and database as docker-compose.yml.
     database_url: str = "postgresql+psycopg://inspector:inspector@localhost:5439/inspector"

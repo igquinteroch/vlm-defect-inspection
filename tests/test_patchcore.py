@@ -131,3 +131,15 @@ def test_models_trained_on_python_313_can_be_unpickled(fake_anomalib, models_dir
     PatchCoreDetector(models_dir).predict(image, "screw")
     pickled = b"cpathlib._local\nPurePosixPath\n(S'models'\ntR."
     assert pickle.loads(pickled) == pathlib.PurePosixPath("models")
+
+
+def test_preload_all_loads_each_model_once(fake_anomalib, tmp_path, monkeypatch):
+    monkeypatch.setenv("TRUST_REMOTE_CODE", "1")
+    for category in ("pcb1", "pcb2"):
+        (tmp_path / category).mkdir()
+        (tmp_path / category / "model.pt").write_bytes(b"")
+    (tmp_path / "pcb3").mkdir()  # no model
+    detector = PatchCoreDetector(tmp_path)
+    detector.preload_all()
+    detector.preload_all()
+    assert sorted(detector._inferencers) == ["pcb1", "pcb2"]
