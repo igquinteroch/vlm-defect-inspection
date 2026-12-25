@@ -14,6 +14,7 @@ The photos in `boards/` and `references/`, and those in `../samples/`, come from
 - Renamed: file names are the inspection ids of this project.
 - In `../samples/`, the `.jpg` files are the original photos, unchanged except for their names. The `.webp` files are
   reduced copies (960 and 320 px).
+- The images in `docs/assets/` are recordings of the web app that show some of these photos.
 
 Files ending in `-heatmap.webp` are not part of VisA. This project generated them from the photos with
 its PatchCore models.

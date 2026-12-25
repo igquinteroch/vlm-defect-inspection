@@ -793,5 +793,5 @@ Fill these in as the project evolves; they are the material for interview questi
   takes two lines at most, and the whole text is on the page of the board.
 - **The internal names stay** (`vlm_fewshot`, `hybrid`), in small print in the evaluation table, because the code and this
   document use them.
-- **Trade-off:** "exam" is less exact than "evaluation split", and the page is longer. The exact terms are in the README and
-  here. The wording has not been tested with real users.
+- **Trade-off:** "exam" is less exact than "evaluation split", and the page is longer. The exact terms are in
+  this document. The wording has not been tested with real users.
