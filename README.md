@@ -281,6 +281,10 @@ docs/          decisions, client brief and deploy guide
 - Evaluated on VisA, a clean lab dataset. Real lines bring lighting changes, motion blur
   and part variation.
 - One anomaly model per product category; a new product needs a few dozen good images first.
+- The first live inspection can take almost two minutes if the backend was asleep. It scales to zero to cost nothing, and a
+  new instance needs 5.5 to 7.1 s to start and 85 to 97 s to load PatchCore (6 cold starts). The load begins when
+  the visitor opens live mode, so the wait is shorter for whoever takes a while to choose a photo. Later inspections take
+  a few seconds, and the demo data never waits ([decision 35](docs/decisions.md)).
 - VLM output is not repeatable: 1 of 69 replies changed its verdict when repeated
   ([decision 16](docs/decisions.md)). Reported numbers come from a single run.
 

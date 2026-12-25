@@ -4,7 +4,8 @@
 #
 # It runs the deployed image in two temporary private services and deletes them at the end.
 # They get no secrets and a false API key, so they cannot call Claude or touch the database.
-# Each run is a new revision that starts with its first request (--no-deploy-health-check).
+# Each run is a new revision, so a new instance with nothing loaded. Cloud Run may start it a few
+# seconds before the first request: only then is the time of the API not the one of a cold start.
 set -euo pipefail
 runs=${1:-3}
 region=us-central1

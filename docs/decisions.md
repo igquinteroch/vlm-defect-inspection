@@ -647,4 +647,20 @@ Fill these in as the project evolves; they are the material for interview questi
   answering before the heatmap is ready would shorten the wait for the verdict, but needs a second request per board.
 - **Later:** exporting PatchCore to OpenVINO would remove torch from production. It has to give the same
   scores before replacing it, because the thresholds belong to these models (#14).
-- **Pending:** at least three cold starts with and without the preload (`deploy/measure_cold_start.sh`).
+- **Measured on Cloud Run (2026-12-25),** three new instances each way, without calling Claude
+  (`deploy/measure_cold_start.sh`). Seconds the request waited until PatchCore was ready, once the API answered:
+
+  | Instance | Thread at start | No thread |
+  |---|---|---|
+  | 1 | 96.1 | 96.9 |
+  | 2 | 87.2 | 87.5 |
+  | 3 | 85.2 | 85.0 |
+
+- **The thread alone gains nothing.** In runs 2 and 3 it had 8 to 9 s of advantage before the request, and the wait was the
+  same: without an open request it does not advance. It stays because it costs nothing and helps where the CPU is
+  always available.
+- **What helps is the signal from the web app.** The load is not shorter: it happens while the visitor reads the notice
+  and chooses a photo. Somebody who takes 40 s waits 40 s less. In the worst case, a photo sent at once to a sleeping
+  service, the start (5.5 to 7.1 s) and the load (85 to 97 s) add up to about 105 s, plus the inspection.
+- **Limits of the measurement:** six instances on one day. Both ways load the four models, while before this change the
+  first inspection loaded only its own. In runs 2 and 3 Cloud Run started the instance just before the first request.
