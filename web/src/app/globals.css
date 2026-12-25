@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
-/* Solder-mask green and gold pads for the frame; neutral sheets for the work. */
+/*
+ * Solder-mask green and gold pads for the frame; neutral sheets for the work. The second colour of
+ * each pair is the dark theme, chosen by `color-scheme` below. The frame and the photos keep theirs.
+ */
 @theme {
   --font-sans: "IBM Plex Sans", system-ui, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
@@ -12,31 +15,40 @@
   --color-silk-dim: #a9c4b8;
   --color-pad: #e3b85c;
 
-  --color-plane: #eef1f0;
-  --color-sheet: #ffffff;
-  --color-well: #f5f7f6;
-  --color-ink: #16211d;
-  --color-ink-2: #4d5b55;
-  --color-rule: #d3dbd7;
-  --color-rule-strong: #8b9a93;
-  --color-action: #0f5a41;
-  --color-action-hover: #0b4632;
+  --color-plane: light-dark(#eef1f0, #0f1613);
+  --color-sheet: light-dark(#ffffff, #18211d);
+  --color-well: light-dark(#f5f7f6, #212c27);
+  --color-ink: light-dark(#16211d, #e6ece9);
+  --color-ink-2: light-dark(#4d5b55, #a6b4ad);
+  --color-rule: light-dark(#d3dbd7, #31403a);
+  --color-rule-strong: light-dark(#8b9a93, #6f8078);
+  --color-action: light-dark(#0f5a41, #62c79e);
+  --color-action-hover: light-dark(#0b4632, #7fd6b2);
 
-  --color-ok: #17692f;
-  --color-ok-bg: #e4f3e7;
-  --color-defect: #ad1f24;
-  --color-defect-bg: #fbe9e8;
-  --color-uncertain: #7a4f00;
-  --color-uncertain-bg: #fdf1d6;
-  --color-failed: #4a4f63;
-  --color-failed-bg: #e9ebf2;
+  /* Text over the action colour, which is a light green in the dark theme. */
+  --color-on-action: light-dark(#ffffff, #06251a);
+  --color-focus: light-dark(#1b64be, #7ab8ff);
 
-  /* Chart series: the validated order of the default data palette, one per product line. */
-  --color-series-1: #257de0;
-  --color-series-2: #f47230;
-  --color-series-3: #00b894;
-  --color-series-4: #f2a600;
-  --color-grid: #e4e9e6;
+  --color-ok: light-dark(#17692f, #74d08d);
+  --color-ok-bg: light-dark(#e4f3e7, #15301e);
+  --color-defect: light-dark(#ad1f24, #ff9d97);
+  --color-defect-bg: light-dark(#fbe9e8, #3d1b1b);
+  --color-uncertain: light-dark(#7a4f00, #f0c265);
+  --color-uncertain-bg: light-dark(#fdf1d6, #372b10);
+  --color-failed: light-dark(#4a4f63, #bcc3dd);
+  --color-failed-bg: light-dark(#e9ebf2, #272c3b);
+
+  /* Chart series: the validated order of the default data palette, in both themes, one per product line. */
+  --color-series-1: light-dark(#257de0, #338ced);
+  --color-series-2: light-dark(#f47230, #e76624);
+  --color-series-3: light-dark(#00b894, #00a888);
+  --color-series-4: light-dark(#f2a600, #d28e05);
+  /* Two parts of one total: steps of the same blue. */
+  --color-part-1: light-dark(#1757ac, #338ced);
+  --color-on-part-1: light-dark(#ffffff, #0b0b0b);
+  --color-part-2: #84b9f3;
+
+  --color-grid: light-dark(#e4e9e6, #26322d);
 
   --radius-sm: 2px;
   --radius-md: 3px;
@@ -44,8 +56,17 @@
 
 @layer base {
   html {
-    color-scheme: light;
+    color-scheme: light dark;
     scroll-padding-top: 5rem;
+  }
+  html[data-theme="light"] {
+    color-scheme: light;
+  }
+  html[data-theme="dark"] {
+    color-scheme: dark;
+  }
+  html[data-translating] body {
+    visibility: hidden;
   }
   body {
     background: var(--color-plane);
@@ -60,8 +81,11 @@
     text-wrap: balance;
   }
   :focus-visible {
-    outline: 2px solid #1b64be;
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+  header :focus-visible {
+    outline-color: var(--color-pad);
   }
   button:not(:disabled),
   summary,

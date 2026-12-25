@@ -319,7 +319,7 @@ Run the last workflow on `main` again from the **Actions** tab, so the API gets 
 ## Day to day
 
 **Measure the cold start** without calling Claude, in two temporary services that it deletes at the end:
-`bash deploy/measure_cold_start.sh`.
+`bash deploy/measure_cold_start.sh`. `deploy/measure_first_inspection.sh` does the same with real inspections, about $0.01 each.
 
 **Roll back** to the previous revision. A migration is not undone, so migrations must work with the previous code too.
 

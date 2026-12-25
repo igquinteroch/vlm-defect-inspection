@@ -1,6 +1,7 @@
 "use client";
 
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { usePreferences } from "@/lib/preferences";
 
 /** The width of the element, so text in a chart keeps its size on any screen. */
 export function useWidth<T extends HTMLElement>(initial: number) {
@@ -42,9 +43,12 @@ export function Tooltip({
 }
 
 export function DataTable({ children }: { children: ReactNode }) {
+  const { t } = usePreferences();
   return (
     <details className="mt-4 border-t pt-3 text-sm">
-      <summary className="w-fit text-action underline underline-offset-2">Show as a table</summary>
+      <summary className="w-fit text-action underline underline-offset-2">
+        {t("Show as a table", "Ver como tabla")}
+      </summary>
       <div className="mt-3">{children}</div>
     </details>
   );

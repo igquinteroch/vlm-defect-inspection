@@ -6,20 +6,29 @@ import { type FormEvent, useId, useState } from "react";
 import { Button, inputClass, Notice, Sheet } from "@/components/ui";
 import { updateLine } from "@/lib/api/live";
 import type { ProductLine } from "@/lib/api/types";
+import { errorText } from "@/lib/errors";
 import { MODEL_NAMES } from "@/lib/format";
+import { type T, usePreferences } from "@/lib/preferences";
 
-const MODES = [
-  {
-    id: "vlm_fewshot",
-    name: "Compare with good boards",
-    text: "Claude sees every board next to the reference photos. Misses the fewest defects; sends more good boards to review.",
-  },
-  {
-    id: "hybrid",
-    name: "Filter first",
-    text: "PatchCore passes the boards that look normal and Claude sees the rest. Fewer false alarms and lower cost; misses more defects.",
-  },
-] as const;
+const modes = (t: T) =>
+  [
+    {
+      id: "vlm_fewshot",
+      name: t("Compare with good boards", "Comparar con placas buenas"),
+      text: t(
+        "Claude sees every board next to the reference photos. Misses the fewest defects; sends more good boards to review.",
+        "Claude ve cada placa junto a las fotos de referencia. Es el que menos defectos deja escapar, y envía más placas buenas a revisión.",
+      ),
+    },
+    {
+      id: "hybrid",
+      name: t("Filter first", "Filtrar primero"),
+      text: t(
+        "PatchCore passes the boards that look normal and Claude sees the rest. Fewer false alarms and lower cost; misses more defects.",
+        "PatchCore aprueba las placas que se ven normales y Claude ve las demás. Menos falsas alarmas y menor costo, pero deja escapar más defectos.",
+      ),
+    },
+  ] as const;
 
 type Row = { key: number; id: string; description: string };
 
@@ -30,6 +39,7 @@ export function LineForm({
   line: ProductLine;
   onSaved: (line: ProductLine) => void;
 }) {
+  const { t } = usePreferences();
   const id = useId();
   const [mode, setMode] = useState(line.mode);
   const [threshold, setThreshold] = useState(String(line.anomaly_threshold));
@@ -47,7 +57,7 @@ export function LineForm({
         await updateLine(line.id, {
           mode,
           anomaly_threshold: Number(threshold),
-          defect_types: types.map((t) => ({ id: t.id.trim(), description: t.description.trim() })),
+          defect_types: types.map((d) => ({ id: d.id.trim(), description: d.description.trim() })),
         }),
       );
     } catch (reason) {
@@ -58,16 +68,18 @@ export function LineForm({
   return (
     <form onSubmit={save}>
       <fieldset disabled={state.saving} className="min-w-0 space-y-6">
-        <legend className="sr-only">Configuration of {line.name}</legend>
+        <legend className="sr-only">
+          {t("Configuration of", "Configuración de")} {line.name}
+        </legend>
         <Sheet
-          title="Inspection mode"
-          note={`Model: ${MODEL_NAMES[line.vlm_model] ?? line.vlm_model}`}
+          title={t("Inspection mode", "Modo de inspección")}
+          note={`${t("Model:", "Modelo:")} ${MODEL_NAMES[line.vlm_model] ?? line.vlm_model}`}
         >
           <div className="grid gap-3 md:grid-cols-2">
-            {MODES.map((m) => (
+            {modes(t).map((m) => (
               <label
                 key={m.id}
-                className="flex gap-3 rounded-md border border-rule-strong p-4 has-checked:border-action has-checked:bg-ok-bg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#1b64be]"
+                className="flex gap-3 rounded-md border border-rule-strong p-4 has-checked:border-action has-checked:bg-ok-bg has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus"
               >
                 <input
                   type="radio"
@@ -90,7 +102,7 @@ export function LineForm({
           </div>
           <div className="mt-5 max-w-md">
             <label htmlFor={`${id}-threshold`} className="mb-1.5 block font-medium">
-              PatchCore threshold
+              {t("PatchCore threshold", "Umbral de PatchCore")}
             </label>
             <input
               id={`${id}-threshold`}
@@ -105,46 +117,60 @@ export function LineForm({
               className={`${inputClass} max-w-32 font-mono`}
             />
             <p id={`${id}-threshold-note`} className="mt-1.5 text-sm text-ink-2">
-              From 0 to 1. Boards that score at or above it go to Claude, so a lower value misses
-              fewer defects and costs more. Only the <span className="font-mono">hybrid</span> mode
-              uses it.
+              {t(
+                "From 0 to 1. Boards that score at or above it go to Claude, so a lower value misses fewer defects and costs more. Only this mode uses it:",
+                "De 0 a 1. Las placas con esa puntuación o más pasan a Claude, así que un valor menor deja escapar menos defectos y cuesta más. Solo lo usa este modo:",
+              )}{" "}
+              <span className="font-mono">hybrid</span>.
             </p>
           </div>
         </Sheet>
 
         <Sheet
-          title="Defect catalog"
-          note='Claude reads these descriptions to name the defect. "Other" is always available.'
+          title={t("Defect catalog", "Catálogo de defectos")}
+          note={t(
+            'Claude reads these descriptions to name the defect. "Other" is always available. Write them in English, like the rest of its instructions.',
+            'Claude lee estas descripciones para nombrar el defecto. "Otro" siempre está disponible. Escríbelas en inglés, como el resto de sus instrucciones.',
+          )}
         >
           <ul className="divide-y">
-            {types.map((t, i) => (
+            {types.map((d, i) => (
               <li
-                key={t.key}
+                key={d.key}
                 className={`grid gap-2 py-3 first:pt-0 last:pb-0 sm:gap-3 sm:grid-cols-[10rem_minmax(0,1fr)_auto]`}
               >
                 <input
-                  aria-label={`Id of defect type ${i + 1}`}
+                  aria-label={t(`Id of defect type ${i + 1}`, `Id del tipo de defecto ${i + 1}`)}
                   required
                   maxLength={50}
                   pattern="[a-z0-9][a-z0-9 _\-]*"
-                  title="Lowercase letters, numbers, spaces, - and _"
-                  value={t.id}
-                  onChange={(e) => edit(t.key, { id: e.target.value })}
+                  title={t(
+                    "Lowercase letters, numbers, spaces, - and _",
+                    "Letras minúsculas, números, espacios, - y _",
+                  )}
+                  value={d.id}
+                  onChange={(e) => edit(d.key, { id: e.target.value })}
                   className={`${inputClass} font-mono text-sm`}
                 />
                 <textarea
-                  aria-label={`Description of defect type ${i + 1}`}
+                  aria-label={t(
+                    `Description of defect type ${i + 1}`,
+                    `Descripción del tipo de defecto ${i + 1}`,
+                  )}
                   required
                   rows={2}
                   maxLength={2000}
-                  value={t.description}
-                  onChange={(e) => edit(t.key, { description: e.target.value })}
+                  value={d.description}
+                  onChange={(e) => edit(d.key, { description: e.target.value })}
                   className={`${inputClass} disabled:resize-none`}
                 />
                 <button
                   type="button"
-                  aria-label={`Remove ${t.id || "this defect type"}`}
-                  onClick={() => setTypes((all) => all.filter((x) => x.key !== t.key))}
+                  aria-label={t(
+                    `Remove ${d.id || "this defect type"}`,
+                    `Quitar ${d.id || "este tipo de defecto"}`,
+                  )}
+                  onClick={() => setTypes((all) => all.filter((x) => x.key !== d.key))}
                   className="grid size-11 place-items-center rounded-md text-defect hover:bg-defect-bg"
                 >
                   <Trash2 className="size-4" aria-hidden="true" />
@@ -163,13 +189,15 @@ export function LineForm({
             }
           >
             <Plus className="size-4" aria-hidden="true" />
-            Add a defect type
+            {t("Add a defect type", "Agregar un tipo de defecto")}
           </Button>
         </Sheet>
 
         <div className="space-y-3">
-          {state.error && <Notice tone="error" title={state.error} />}
-          <Button type="submit">{state.saving ? "Saving…" : "Save changes"}</Button>
+          {state.error && <Notice tone="error" title={errorText(state.error, t)} />}
+          <Button type="submit">
+            {state.saving ? t("Saving…", "Guardando…") : t("Save changes", "Guardar cambios")}
+          </Button>
         </div>
       </fieldset>
     </form>

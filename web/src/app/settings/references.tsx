@@ -5,6 +5,8 @@ import { useId, useState } from "react";
 import { Button, Notice, Sheet } from "@/components/ui";
 import { addReference, deleteReference } from "@/lib/api/live";
 import type { ProductLine } from "@/lib/api/types";
+import { errorText } from "@/lib/errors";
+import { usePreferences } from "@/lib/preferences";
 
 const MAX_REFERENCES = 5;
 
@@ -15,6 +17,7 @@ export function References({
   line: ProductLine;
   onChange: (line: ProductLine) => void;
 }) {
+  const { t } = usePreferences();
   const inputId = useId();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -41,12 +44,18 @@ export function References({
 
   return (
     <Sheet
-      title="Reference photos"
-      note={`Good boards that Claude sees with every inspection. Up to ${MAX_REFERENCES}; each one adds cost.`}
+      title={t("Reference photos", "Fotos de referencia")}
+      note={t(
+        `Good boards that Claude sees with every inspection. Up to ${MAX_REFERENCES}; each one adds cost.`,
+        `Placas buenas que Claude ve en cada inspección. Hasta ${MAX_REFERENCES}; cada una suma costo.`,
+      )}
     >
       {line.references.length === 0 && (
         <p className="text-ink-2">
-          No reference photos. The line cannot compare with good boards until it has one.
+          {t(
+            "No reference photos. The line cannot compare with good boards until it has one.",
+            "Sin fotos de referencia. La línea no puede comparar con placas buenas hasta que tenga una.",
+          )}
         </p>
       )}
       <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
@@ -55,28 +64,33 @@ export function References({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={r.url}
-              alt={`Good ${line.name} board, reference ${i + 1}`}
+              alt={t(
+                `Good ${line.name} board, reference ${i + 1}`,
+                `Placa ${line.name} buena, referencia ${i + 1}`,
+              )}
               className="aspect-[4/3] w-full rounded-sm bg-[#1c2421] object-contain"
             />
             <div className="flex min-h-11 flex-wrap items-center justify-between gap-2 px-1 pt-2">
-              <span className="text-sm">Reference {i + 1}</span>
+              <span className="text-sm">
+                {t("Reference", "Referencia")} {i + 1}
+              </span>
               {removing === r.id ? (
                 <span className="flex gap-2">
                   <Button variant="danger" disabled={busy} onClick={() => void remove(r.id)}>
-                    Delete photo
+                    {t("Delete photo", "Borrar foto")}
                   </Button>
                   <Button variant="secondary" disabled={busy} onClick={() => setRemoving(null)}>
-                    Keep
+                    {t("Keep", "Conservar")}
                   </Button>
                 </span>
               ) : (
                 <button
                   type="button"
-                  aria-label={`Delete reference ${i + 1}`}
+                  aria-label={t(`Delete reference ${i + 1}`, `Borrar referencia ${i + 1}`)}
                   onClick={() => setRemoving(r.id)}
                   className="min-h-11 px-2 text-sm text-defect underline underline-offset-2"
                 >
-                  Delete
+                  {t("Delete", "Borrar")}
                 </button>
               )}
             </div>
@@ -85,13 +99,13 @@ export function References({
       </ul>
       {error && (
         <div className="mt-4">
-          <Notice tone="error" title={error} />
+          <Notice tone="error" title={errorText(error, t)} />
         </div>
       )}
       {line.references.length < MAX_REFERENCES && (
         <div className="mt-5">
           <label htmlFor={inputId} className="mb-1.5 block font-medium">
-            Add a photo of a good board
+            {t("Add a photo of a good board", "Agregar la foto de una placa buena")}
           </label>
           <input
             id={inputId}

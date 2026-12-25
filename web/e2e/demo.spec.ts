@@ -5,7 +5,7 @@ import { expect, type Page, test } from "@playwright/test";
 
 const SCREENS = ["/", "/operations", "/operations/dashboard", "/evaluation", "/settings"];
 
-const loaded = (page: Page) => expect(page.getByText("Loading…")).toHaveCount(0);
+const loaded = (page: Page) => expect(page.getByText(/^(Loading|Cargando)…$/)).toHaveCount(0);
 const sample = (page: Page, number: number) =>
   page
     .getByRole("group", { name: "Sample boards" })
@@ -22,36 +22,116 @@ async function violations(page: Page) {
   return found.map((v) => `${v.id}: ${v.nodes.map((n) => n.target).join(" ")}`);
 }
 
-test.describe("every screen", () => {
-  for (const path of SCREENS) {
-    test(`${path} works without a backend`, async ({ page }) => {
-      const errors: string[] = [];
-      page.on("pageerror", (e) => errors.push(e.message));
-      await page.goto(path);
-      await loaded(page);
-      const footer = page.getByRole("contentinfo");
-      await expect(footer.getByText(/fictional client/)).toBeVisible();
-      await expect(footer.getByRole("link", { name: "CC BY 4.0" })).toBeVisible();
+/** Between the two, every colour and every text is checked. */
+const LOOKS = [
+  { lang: "en", colorScheme: "light", client: /fictional client/ },
+  { lang: "es", colorScheme: "dark", client: /cliente ficticio/ },
+] as const;
 
-      const width = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
-      expect(width[0], "nothing is wider than the screen").toBeLessThanOrEqual(width[1]!);
-      expect(await violations(page)).toEqual([]);
+for (const { lang, colorScheme, client } of LOOKS) {
+  test.describe(`every screen, ${lang} and ${colorScheme}`, () => {
+    test.use({ colorScheme });
+    test.beforeEach(({ page }) =>
+      page.addInitScript((l) => localStorage.setItem("vlm-inspection-lang", l), lang),
+    );
+    for (const path of SCREENS) {
+      test(`${path} works without a backend`, async ({ page }) => {
+        const errors: string[] = [];
+        page.on("pageerror", (e) => errors.push(e.message));
+        await page.goto(path);
+        await loaded(page);
+        const footer = page.getByRole("contentinfo");
+        await expect(footer.getByText(client)).toBeVisible();
+        await expect(footer.getByRole("link", { name: "CC BY 4.0" })).toBeVisible();
 
-      // What is folded has to be right too.
-      await page.evaluate(() =>
-        document.querySelectorAll("details").forEach((d) => (d.open = true)),
-      );
-      const open = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
-      expect(open[0], "nor when everything is open").toBeLessThanOrEqual(open[1]!);
+        const width = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+        expect(width[0], "nothing is wider than the screen").toBeLessThanOrEqual(width[1]!);
+        expect(await violations(page)).toEqual([]);
+
+        // What is folded has to be right too.
+        await page.evaluate(() =>
+          document.querySelectorAll("details").forEach((d) => (d.open = true)),
+        );
+        const open = await page.evaluate(() => [document.documentElement.scrollWidth, innerWidth]);
+        expect(open[0], "nor when everything is open").toBeLessThanOrEqual(open[1]!);
+        expect(await violations(page)).toEqual([]);
+        expect(errors).toEqual([]);
+      });
+    }
+
+    test("a board in review is accessible too", async ({ page }) => {
+      await page.goto("/operations");
+      await page.getByRole("tabpanel").getByRole("link").first().click();
+      await expect(page.locator("form")).toBeVisible();
       expect(await violations(page)).toEqual([]);
-      expect(errors).toEqual([]);
+      await page.locator("input[value=defect]").check();
+      expect(await violations(page)).toEqual([]);
     });
-  }
 
-  test("a board in review is accessible too", async ({ page }) => {
-    await openFirstPending(page);
-    expect(await violations(page)).toEqual([]);
+    test("the sample results are accessible too", async ({ page }) => {
+      await page.goto("/");
+      // One of each: right, no defect, missed, false alarm and wrong type.
+      for (const board of await page.locator("[role=group] button[aria-label*=PCB]").all()) {
+        await board.click();
+        expect(await violations(page)).toEqual([]);
+      }
+    });
   });
+}
+
+test("the signature links to the author's site", async ({ page }) => {
+  await page.goto("/");
+  const signature = page.getByRole("banner").getByRole("link", { name: "by Ignacio Quintero" });
+  await expect(signature).toHaveAttribute("href", "https://igquinteroch.com");
+});
+
+test("the theme follows the system until the visitor chooses one", async ({ page }) => {
+  const dark = () =>
+    page.evaluate(() => getComputedStyle(document.body).backgroundColor === "rgb(15, 22, 19)");
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.goto("/");
+  expect(await dark()).toBe(false);
+  await page.emulateMedia({ colorScheme: "dark" });
+  await expect.poll(dark).toBe(true);
+
+  await page.getByRole("button", { name: "Use the light theme" }).click();
+  await expect.poll(dark).toBe(false);
+  await page.reload();
+  expect(await dark()).toBe(false);
+
+  // Back to what the system uses: from here it follows the system again.
+  await page.getByRole("button", { name: "Use the dark theme" }).click();
+  await expect.poll(dark).toBe(true);
+  await page.emulateMedia({ colorScheme: "light" });
+  await expect.poll(dark).toBe(false);
+  await expect(page.getByRole("button", { name: "Use the dark theme" })).toBeVisible();
+});
+
+test("Spanish is kept on every page, and the model's report stays in English", async ({ page }) => {
+  await page.goto("/");
+  const stored = page.locator("p > span[lang=en]").first();
+  const report = await stored.textContent();
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.getByText(/El modelo escribe sus reportes en inglés/)).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Español" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^La IA inspecciona/);
+  await expect(page.getByText("Doblado", { exact: true })).toBeVisible();
+  await expect(stored).toHaveText(report!);
+  await expect(page.getByText(/El modelo escribe sus reportes en inglés/)).toHaveCount(1);
+
+  await page.getByRole("link", { name: "Operación" }).click();
+  await expect(page).toHaveTitle("Cola de revisión · VLM Defect Inspection");
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "Cola de revisión" })).toBeVisible();
+  await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  await page.getByRole("tabpanel").getByRole("link").first().click();
+  await page.getByRole("button", { name: "Guardar decisión" }).click();
+  await expect(page.getByText("Primero elige Defecto o Está bien.")).toBeVisible();
+
+  await page.getByRole("button", { name: "English" }).click();
+  await expect(page.getByRole("button", { name: "Save decision" })).toBeVisible();
+  await expect(page).toHaveTitle("Review a board · VLM Defect Inspection");
 });
 
 test("the first screen already shows a result, and the gallery changes it in place", async ({
@@ -105,7 +185,7 @@ test("without a backend, live inspection says it is off and the samples still wo
   await expect(page.getByText("Starting the live backend…").first()).toBeVisible();
   for (let i = 0; i < 40; i++) await page.clock.runFor(3_000);
   await expect(page.getByText("Live inspection is off right now.").first()).toBeVisible();
-  await expect(page.getByRole("button", { name: "Run it live with Claude" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Run it live" })).toBeDisabled();
   await sample(page, 2).click();
   await expect(page.getByText("No heatmap: only flagged boards get one.")).toBeVisible();
 });

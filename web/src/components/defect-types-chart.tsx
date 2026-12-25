@@ -3,7 +3,8 @@
 import { useState } from "react";
 
 import type { DefectTypeCount } from "@/lib/api/types";
-import { capitalize, lineName } from "@/lib/format";
+import { capitalize, lineName, typeName } from "@/lib/format";
+import { usePreferences } from "@/lib/preferences";
 
 import { DataTable, Legend } from "./chart-parts";
 import { tableClass, TableScroll } from "./ui";
@@ -25,7 +26,9 @@ export function DefectTypesChart({
   allLines: string[];
   line: string | null;
 }) {
+  const { t } = usePreferences();
   const [active, setActive] = useState<string | null>(null);
+  const name = (type: string) => capitalize(typeName(type, t));
   const lines = line ? [line] : allLines;
   // More lines than validated colours: the bars stay whole and the table has the split.
   const split = allLines.length <= COLORS.length;
@@ -38,7 +41,12 @@ export function DefectTypesChart({
     .sort((a, b) => b.total - a.total || a.type.localeCompare(b.type));
   const max = Math.max(1, ...types.map((t) => t.total));
 
-  if (types.length === 0) return <p className="text-ink-2">No defects in this selection.</p>;
+  if (types.length === 0)
+    return (
+      <p className="text-ink-2">
+        {t("No defects in this selection.", "No hay defectos en esta selección.")}
+      </p>
+    );
 
   return (
     <div>
@@ -55,14 +63,14 @@ export function DefectTypesChart({
             <li key={type} className="relative">
               <button
                 type="button"
-                aria-label={`${capitalize(type)}: ${total} boards. ${detail}`}
+                aria-label={`${name(type)}: ${total} ${t("boards", "placas")}. ${detail}`}
                 onPointerEnter={() => setActive(type)}
                 onPointerLeave={() => setActive(null)}
                 onFocus={() => setActive(type)}
                 onBlur={() => setActive(null)}
-                className="grid w-full grid-cols-[4.5rem_minmax(0,1fr)] items-center gap-3 py-1.5 text-left hover:bg-well"
+                className="grid w-full grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-3 py-1.5 text-left hover:bg-well"
               >
-                <span className="text-sm">{capitalize(type)}</span>
+                <span className="text-sm">{name(type)}</span>
                 <span className="flex items-center gap-2">
                   <span className="flex h-5 gap-0.5" style={{ width: `${(total / max) * 88}%` }}>
                     {(split ? parts : [{ id: "all", boards: total }]).map((p, i, shown) => (
@@ -77,8 +85,8 @@ export function DefectTypesChart({
                 </span>
               </button>
               {active === type && (
-                <div className="pointer-events-none absolute top-full left-20 z-10 rounded-md border border-rule-strong bg-sheet px-3 py-2 text-sm shadow-md">
-                  <p className="text-ink-2">{capitalize(type)}</p>
+                <div className="pointer-events-none absolute top-full left-28 z-10 rounded-md border border-rule-strong bg-sheet px-3 py-2 text-sm shadow-md">
+                  <p className="text-ink-2">{name(type)}</p>
                   {parts.map((p) => (
                     <p key={p.id}>
                       <strong className="font-semibold">{p.boards}</strong>{" "}
@@ -92,11 +100,11 @@ export function DefectTypesChart({
         })}
       </ul>
       <DataTable>
-        <TableScroll label="Defects by type and line">
+        <TableScroll label={t("Defects by type and line", "Defectos por tipo y línea")}>
           <table className={tableClass}>
             <thead>
               <tr>
-                <th scope="col">Type</th>
+                <th scope="col">{t("Type", "Tipo")}</th>
                 {lines.map((id) => (
                   <th key={id} scope="col">
                     {lineName(id)}
@@ -108,7 +116,7 @@ export function DefectTypesChart({
             <tbody>
               {types.map(({ type, total }) => (
                 <tr key={type}>
-                  <th scope="row">{capitalize(type)}</th>
+                  <th scope="row">{name(type)}</th>
                   {lines.map((id) => (
                     <td key={id}>{count(type, id)}</td>
                   ))}

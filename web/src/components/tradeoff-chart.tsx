@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { formatPercent } from "@/lib/format";
+import { usePreferences } from "@/lib/preferences";
 
 import { Tooltip, useWidth } from "./chart-parts";
 
@@ -21,17 +22,15 @@ export function TradeoffChart({
   points: TradeoffPoint[];
   targets: { recall: number; false_alarm_rate: number };
 }) {
+  const { t } = usePreferences();
   const [ref, width] = useWidth<HTMLDivElement>(560);
   const [active, setActive] = useState<TradeoffPoint | null>(null);
   const x = (v: number) => PAD.left + (v / X.max) * (width - PAD.left - PAD.right);
   const y = (v: number) =>
     PAD.top + ((Y.max - v) / (Y.max - Y.min)) * (HEIGHT - PAD.top - PAD.bottom);
-  const summary = points
-    .map(
-      (p) =>
-        `${p.name}: recall ${formatPercent(p.recall)}, false alarms ${formatPercent(p.falseAlarms)}`,
-    )
-    .join("; ");
+  const describe = (p: TradeoffPoint) =>
+    `${p.name}: recall ${formatPercent(p.recall)}, ${t("false alarms", "falsas alarmas")} ${formatPercent(p.falseAlarms)}`;
+  const summary = points.map((p) => describe(p)).join("; ");
 
   return (
     <div ref={ref} className="relative">
@@ -39,7 +38,7 @@ export function TradeoffChart({
         width={width}
         height={HEIGHT}
         role="group"
-        aria-label={`Recall against false alarms. ${summary}`}
+        aria-label={`${t("Recall against false alarms", "Recall contra falsas alarmas")}. ${summary}`}
         className="block"
       >
         <rect
@@ -80,10 +79,10 @@ export function TradeoffChart({
           </text>
         ))}
         <text x={x(X.max)} y={HEIGHT - 6} textAnchor="end" className="fill-ink-2 text-xs">
-          Good boards flagged (false alarms)
+          {t("Good boards flagged (false alarms)", "Placas buenas marcadas (falsas alarmas)")}
         </text>
         <text x={4} y={12} className="fill-ink-2 text-xs">
-          Defects caught (recall)
+          {t("Defects caught (recall)", "Defectos detectados (recall)")}
         </text>
         <g stroke="var(--color-ink-2)" strokeWidth="1.5" strokeDasharray="6 4">
           <line x1={x(0)} x2={x(X.max)} y1={y(targets.recall)} y2={y(targets.recall)} />
@@ -100,10 +99,10 @@ export function TradeoffChart({
           textAnchor="end"
           className="fill-ink-2 text-xs"
         >
-          Target: at least {formatPercent(targets.recall, 0)}
+          {t("Target: at least", "Meta: al menos")} {formatPercent(targets.recall, 0)}
         </text>
         <text x={x(targets.false_alarm_rate) + 6} y={y(0.9) - 8} className="fill-ink-2 text-xs">
-          Target: at most {formatPercent(targets.false_alarm_rate, 0)}
+          {t("Target: at most", "Meta: máximo")} {formatPercent(targets.false_alarm_rate, 0)}
         </text>
         {points.map((p) => {
           const left = p.falseAlarms > 0.3;
@@ -117,7 +116,7 @@ export function TradeoffChart({
               key={p.name}
               tabIndex={0}
               role="img"
-              aria-label={`${p.name}: recall ${formatPercent(p.recall)}, false alarms ${formatPercent(p.falseAlarms)}`}
+              aria-label={describe(p)}
               onPointerEnter={() => setActive(p)}
               onPointerLeave={() => setActive(null)}
               onFocus={() => setActive(p)}
@@ -164,7 +163,7 @@ export function TradeoffChart({
           </p>
           <p>
             <strong className="font-semibold">{formatPercent(active.falseAlarms)}</strong>{" "}
-            <span className="text-ink-2">false alarms</span>
+            <span className="text-ink-2">{t("false alarms", "falsas alarmas")}</span>
           </p>
         </Tooltip>
       )}

@@ -3,6 +3,7 @@
 import { ToggleGroup } from "radix-ui";
 
 import { lineName } from "@/lib/format";
+import { usePreferences } from "@/lib/preferences";
 
 /** Product line filter. `null` stands for all lines, offered only when `all` is set. */
 export function LinePicker({
@@ -18,11 +19,12 @@ export function LinePicker({
   all?: boolean;
   disabled?: boolean;
 }) {
+  const { t } = usePreferences();
   const options = [...(all ? ["all"] : []), ...lines];
   return (
     <ToggleGroup.Root
       type="single"
-      aria-label="Product line"
+      aria-label={t("Product line", "Línea de producto")}
       value={value ?? "all"}
       disabled={disabled}
       onValueChange={(next) => next && onChange(next === "all" ? null : next)}
@@ -32,9 +34,9 @@ export function LinePicker({
         <ToggleGroup.Item
           key={line}
           value={line}
-          className="min-h-11 border-r px-3.5 last:border-r-0 hover:bg-well disabled:opacity-60 data-[state=on]:bg-ink data-[state=on]:text-white sm:px-4"
+          className="min-h-11 border-r px-3.5 last:border-r-0 hover:bg-well disabled:opacity-60 data-[state=on]:bg-ink data-[state=on]:text-sheet sm:px-4"
         >
-          {line === "all" ? "All lines" : lineName(line)}
+          {line === "all" ? t("All lines", "Todas") : lineName(line)}
         </ToggleGroup.Item>
       ))}
     </ToggleGroup.Root>

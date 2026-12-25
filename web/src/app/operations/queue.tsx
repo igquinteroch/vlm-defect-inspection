@@ -6,17 +6,21 @@ import { useCallback, useState } from "react";
 
 import { LinePicker } from "@/components/line-picker";
 import { QueryState } from "@/components/query-state";
+import { ReportLanguageNote } from "@/components/report";
 import { Button, PageHeader } from "@/components/ui";
 import { VerdictBadge } from "@/components/verdict";
 import { clearVisitorDecisions, hasVisitorDecisions } from "@/lib/api/demo";
 import type { Inspection } from "@/lib/api/types";
 import { useDataMode } from "@/lib/data-mode";
-import { boardName, capitalize, formatDateTime, lineName } from "@/lib/format";
+import { boardName, capitalize, formatDateTime, lineName, typeName } from "@/lib/format";
+import { usePreferences } from "@/lib/preferences";
 import { useQuery } from "@/lib/use-query";
 
 function BoardList({ boards, total }: { boards: Inspection[]; total: number }) {
+  const { t, lang } = usePreferences();
   return (
     <>
+      <ReportLanguageNote className="mb-3" />
       <ul className="divide-y rounded-md border bg-sheet">
         {boards.map((i) => (
           <li key={i.id}>
@@ -36,24 +40,27 @@ function BoardList({ boards, total }: { boards: Inspection[]; total: number }) {
                   <span className="font-mono text-sm font-medium break-all">
                     {lineName(i.product_line_id)} {boardName(i)}
                   </span>
-                  <span className="text-sm text-ink-2">{formatDateTime(i.created_at)}</span>
+                  <span className="text-sm text-ink-2">{formatDateTime(i.created_at, lang)}</span>
                 </span>
                 <span className="mt-0.5 block font-medium">
                   {i.status === "failed"
-                    ? "The system gave no result"
-                    : capitalize(i.defect_type ?? "Not sure")}
+                    ? t("The system gave no result", "El sistema no dio resultado")
+                    : i.defect_type
+                      ? capitalize(typeName(i.defect_type, t))
+                      : t("Not sure", "Con dudas")}
                 </span>
-                <span className="line-clamp-2 text-sm text-ink-2">
+                <span lang="en" className="line-clamp-2 text-sm text-ink-2">
                   {i.location ?? i.description}
                 </span>
               </span>
               <span className="col-span-2 flex flex-wrap gap-x-5 gap-y-1 text-sm sm:col-span-1 sm:flex-col sm:items-end">
                 <span className="flex items-center gap-2">
-                  <span className="text-ink-2">System</span> <VerdictBadge verdict={i.verdict} />
+                  <span className="text-ink-2">{t("System", "Sistema")}</span>{" "}
+                  <VerdictBadge verdict={i.verdict} />
                 </span>
                 {i.review && (
                   <span className="flex items-center gap-2">
-                    <span className="text-ink-2">Operator</span>{" "}
+                    <span className="text-ink-2">{t("Operator", "Operador")}</span>{" "}
                     <VerdictBadge verdict={i.review.verdict} />
                   </span>
                 )}
@@ -64,7 +71,7 @@ function BoardList({ boards, total }: { boards: Inspection[]; total: number }) {
       </ul>
       {total > boards.length && (
         <p className="mt-3 text-sm text-ink-2">
-          Showing {boards.length} of {total}.
+          {t(`Showing ${boards.length} of ${total}.`, `Se muestran ${boards.length} de ${total}.`)}
         </p>
       )}
     </>
@@ -72,6 +79,7 @@ function BoardList({ boards, total }: { boards: Inspection[]; total: number }) {
 }
 
 export function ReviewQueueScreen() {
+  const { t } = usePreferences();
   const { mode, source } = useDataMode();
   const [line, setLine] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -86,19 +94,22 @@ export function ReviewQueueScreen() {
 
   return (
     <>
-      <PageHeader title="Review queue">
-        Every board the system flags waits here. An operator has the last word.
+      <PageHeader title={t("Review queue", "Cola de revisión")}>
+        {t(
+          "Every board the system flags waits here. An operator has the last word.",
+          "Aquí espera cada placa que el sistema marca. Un operador tiene la última palabra.",
+        )}
       </PageHeader>
       <QueryState query={query}>
         {({ lines, pending, reviewed, changed }) => (
           <Tabs.Root defaultValue="pending">
             <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
               <LinePicker all lines={lines.map((l) => l.id)} value={line} onChange={setLine} />
-              <Tabs.List aria-label="Boards" className="flex gap-6">
+              <Tabs.List aria-label={t("Boards", "Placas")} className="flex gap-6">
                 {(
                   [
-                    ["pending", "Waiting", pending.total],
-                    ["reviewed", "Reviewed", reviewed.total],
+                    ["pending", t("Waiting", "En espera"), pending.total],
+                    ["reviewed", t("Reviewed", "Revisadas"), reviewed.total],
                   ] as const
                 ).map(([value, label, total]) => (
                   <Tabs.Trigger
@@ -114,12 +125,17 @@ export function ReviewQueueScreen() {
             <Tabs.Content value="pending">
               {pending.items.length > 0 ? (
                 <>
-                  <p className="mb-3 text-sm text-ink-2">Oldest first.</p>
+                  <p className="mb-3 text-sm text-ink-2">
+                    {t("Oldest first.", "Primero las más antiguas.")}
+                  </p>
                   <BoardList boards={pending.items} total={pending.total} />
                 </>
               ) : (
                 <p className="rounded-md border bg-sheet p-8 text-center">
-                  No boards are waiting. New ones appear here when the system flags them.
+                  {t(
+                    "No boards are waiting. New ones appear here when the system flags them.",
+                    "No hay placas en espera. Las nuevas aparecen aquí cuando el sistema las marca.",
+                  )}
                 </p>
               )}
             </Tabs.Content>
@@ -127,20 +143,25 @@ export function ReviewQueueScreen() {
               {reviewed.items.length > 0 ? (
                 <>
                   <p className="mb-3 text-sm text-ink-2">
-                    Newest first.
+                    {t("Newest first.", "Primero las más recientes.")}
                     {mode === "demo" &&
-                      " Past operators are simulated: they copy the dataset's labels."}
+                      ` ${t("Past operators are simulated: they copy the dataset's labels.", "Los operadores anteriores son simulados: copian las etiquetas del dataset.")}`}
                   </p>
                   <BoardList boards={reviewed.items} total={reviewed.total} />
                 </>
               ) : (
-                <p className="rounded-md border bg-sheet p-8 text-center">No decisions yet.</p>
+                <p className="rounded-md border bg-sheet p-8 text-center">
+                  {t("No decisions yet.", "Todavía no hay decisiones.")}
+                </p>
               )}
             </Tabs.Content>
             {changed && (
               <div className="mt-6 flex flex-wrap items-center gap-4 text-sm text-ink-2">
                 <p>
-                  Your decisions are stored only in this browser and do not change the dashboard.
+                  {t(
+                    "Your decisions are stored only in this browser and do not change the dashboard.",
+                    "Tus decisiones se guardan solo en este navegador y no cambian los indicadores.",
+                  )}
                 </p>
                 <Button
                   variant="secondary"
@@ -149,7 +170,7 @@ export function ReviewQueueScreen() {
                     query.reload();
                   }}
                 >
-                  Undo my decisions
+                  {t("Undo my decisions", "Deshacer mis decisiones")}
                 </Button>
               </div>
             )}

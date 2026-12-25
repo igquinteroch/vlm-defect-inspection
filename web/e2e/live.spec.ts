@@ -95,7 +95,7 @@ test("a sample runs live: the verdict comes first, then the heatmap", async ({ p
     () => visitor(left),
   );
   await expect(page.getByText("5 live inspections left today.").first()).toBeVisible();
-  await page.getByRole("button", { name: "Run it live with Claude" }).click();
+  await page.getByRole("button", { name: "Run it live" }).click();
 
   const result = page.getByRole("region", { name: "Live result, just now" });
   await expect(result.getByText("Defect", { exact: true })).toBeVisible();
@@ -124,7 +124,7 @@ test("a heatmap that fails can be asked for again, and the verdict stays", async
         : json(route, heatmap("live-1"))
       : json(route, board({ id: "live-1" }), 201),
   );
-  await page.getByRole("button", { name: "Run it live with Claude" }).click();
+  await page.getByRole("button", { name: "Run it live" }).click();
   await expect(page.getByText("The heatmap could not be made.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Live result, just now" })).toBeVisible();
   await page.getByRole("button", { name: "Try again" }).click();
@@ -145,8 +145,8 @@ test("a line in hybrid mode says that the verdict waits for PatchCore", async ({
       lines.map((l) => ({ ...l, mode: "hybrid" })),
     ),
   );
-  await page.getByRole("button", { name: "Run it live with Claude" }).click();
-  await expect(page.getByText("PatchCore checks the board first…")).toBeVisible();
+  await page.getByRole("button", { name: "Run it live" }).click();
+  await expect(page.getByText("An anomaly detector checks the board first…")).toBeVisible();
   answer();
   await expect(page.getByRole("region", { name: "Live result, just now" })).toBeVisible();
 });
@@ -167,7 +167,7 @@ test("a visitor uploads a photo, with the privacy notice and the limit", async (
   );
   await page.getByText("Upload your own photo").click();
   await expect(page.getByText("Do not upload private images")).toBeVisible();
-  await expect(page.getByText(/deleted after 7 days/)).toBeVisible();
+  await expect(page.getByText(/deletes it after 7 days/)).toBeVisible();
   await page.getByRole("radio", { name: "PCB3" }).click();
   const input = page.locator("input[type=file]");
   await input.setInputFiles({ name: "a.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
@@ -180,7 +180,7 @@ test("a visitor uploads a photo, with the privacy notice and the limit", async (
   await page.getByRole("button", { name: "Inspect another photo" }).click();
   await expect(page.getByText(/No live inspections left today/).first()).toBeVisible();
   await expect(page.getByRole("button", { name: "Inspect this photo" })).toBeDisabled();
-  await expect(page.getByRole("button", { name: "Run it live with Claude" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Run it live" })).toBeDisabled();
 });
 
 test("if the inspection fails, the stored result is still there", async ({ page }) => {
@@ -190,7 +190,7 @@ test("if the inspection fails, the stored result is still there", async ({ page 
     (route) => json(route, { detail: "Used up for today." }, 429),
     () => visitor(5),
   );
-  await page.getByRole("button", { name: "Run it live with Claude" }).click();
+  await page.getByRole("button", { name: "Run it live" }).click();
   await expect(page.getByText("Used up for today.")).toBeVisible();
   await expect(
     page.getByRole("region", { name: "Stored result from the evaluation" }),
@@ -237,6 +237,25 @@ test("the models are prepared once per session, when a sample is chosen", async 
   await choose(5);
   await page.getByText("Upload your own photo").click();
   expect(signals).toBe(1);
+});
+
+test("after a cold start, the wait is explained", async ({ page }) => {
+  let ready = () => {};
+  const loaded = new Promise<void>((resolve) => (ready = resolve));
+  await openLive(
+    page,
+    "/",
+    async (route) => {
+      await loaded;
+      return json(route, board({ id: "slow", heatmap_status: "ready" }), 201);
+    },
+    () => visitor(5),
+    () => loaded,
+  );
+  await page.getByRole("button", { name: "Run it live" }).click();
+  await expect(page.getByText(/this verdict can take half a minute/)).toBeVisible();
+  ready();
+  await expect(page.getByRole("region", { name: "Live result, just now" })).toBeVisible();
 });
 
 test("visitors see demo data in Operations, and no batch upload", async ({ page }) => {

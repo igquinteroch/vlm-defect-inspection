@@ -2,7 +2,7 @@ import { ArrowUpRight, ChevronRight, TriangleAlert } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 
 const BUTTON = {
-  primary: "bg-action text-white hover:bg-action-hover",
+  primary: "bg-action text-on-action hover:bg-action-hover",
   secondary: "border border-rule-strong bg-sheet text-ink hover:bg-well",
   danger: "border border-defect bg-sheet text-defect hover:bg-defect-bg",
 };

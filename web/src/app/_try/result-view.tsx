@@ -32,7 +32,7 @@ export function ResultView({
         onRetry={failed ? retry : undefined}
       />
       <div className="space-y-4">
-        <ResultCard title={title} inspection={i} trueTypes={trueTypes} />
+        <ResultCard title={title} inspection={i} trueTypes={trueTypes} languageNote />
         {after}
         <TechnicalDetails inspection={i} />
       </div>

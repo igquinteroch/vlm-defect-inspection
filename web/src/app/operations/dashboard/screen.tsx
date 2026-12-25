@@ -11,50 +11,71 @@ import { QueryState } from "@/components/query-state";
 import { Button, Fold, PageHeader, Sheet, tableClass, TableScroll } from "@/components/ui";
 import type { Stats } from "@/lib/api/types";
 import { useDataMode } from "@/lib/data-mode";
+import { errorText } from "@/lib/errors";
 import { formatCost, formatCount, formatDay, formatPercent, lineName } from "@/lib/format";
+import { type T, usePreferences } from "@/lib/preferences";
 import { useQuery } from "@/lib/use-query";
 
-const TRENDS = {
-  review: { label: "Sent to review", value: (s: Stats) => s.review_rate, format: "percent" },
-  confirmed: {
-    label: "Confirmed defects",
-    value: (s: Stats) => s.confirmed_defect_rate,
-    format: "percent",
-  },
-  cost: { label: "Cost per board", value: (s: Stats) => s.cost_per_board_usd, format: "cost" },
-  boards: {
-    label: "Boards",
-    value: (s: Stats) => s.boards,
-    format: "count",
-  },
-} as const;
-type TrendKey = keyof typeof TRENDS;
+const trends = (t: T) =>
+  ({
+    review: {
+      label: t("Sent to review", "Enviadas a revisión"),
+      value: (s: Stats) => s.review_rate,
+      format: "percent",
+    },
+    confirmed: {
+      label: t("Confirmed defects", "Defectos confirmados"),
+      value: (s: Stats) => s.confirmed_defect_rate,
+      format: "percent",
+    },
+    cost: {
+      label: t("Cost per board", "Costo por placa"),
+      value: (s: Stats) => s.cost_per_board_usd,
+      format: "cost",
+    },
+    boards: {
+      label: t("Boards", "Placas"),
+      value: (s: Stats) => s.boards,
+      format: "count",
+    },
+  }) as const;
+type TrendKey = keyof ReturnType<typeof trends>;
 
 /** The three numbers that say how the line is doing. The rest is in the table below. */
-const tiles = (s: Stats) => [
-  { label: "Boards inspected", value: formatCount(s.boards) },
-  { label: "Sent to a person", value: formatPercent(s.review_rate) },
-  { label: "Confirmed defects", value: formatPercent(s.confirmed_defect_rate) },
+const tiles = (s: Stats, t: T) => [
+  { label: t("Boards inspected", "Placas inspeccionadas"), value: formatCount(s.boards) },
+  { label: t("Sent to a person", "Enviadas a una persona"), value: formatPercent(s.review_rate) },
+  {
+    label: t("Confirmed defects", "Defectos confirmados"),
+    value: formatPercent(s.confirmed_defect_rate),
+  },
 ];
 
-function details(s: Stats, demo: boolean) {
+function details(s: Stats, demo: boolean, t: T) {
   return [
-    ["Boards without a result", formatCount(s.failed)],
-    ["Boards sent to review", `${s.sent_to_review}, ${s.pending_review} still waiting`],
-    ["Boards an operator marked as defect", formatCount(s.operator_defects)],
+    [t("Boards without a result", "Placas sin resultado"), formatCount(s.failed)],
     [
-      "Flags confirmed by operator",
-      `${formatPercent(s.flags_confirmed_rate)} (${s.confirmed_defects} of ${s.flags_reviewed} reviewed flags, ${s.false_alarms} false alarms)`,
+      t("Boards sent to review", "Placas enviadas a revisión"),
+      `${s.sent_to_review}, ${s.pending_review} ${t("still waiting", "todavía en espera")}`,
     ],
     [
-      "Cost per board",
-      `${formatCost(s.cost_per_board_usd)}${demo ? ", average of this demo sample and not of the 562-board evaluation" : ""}`,
+      t("Boards an operator marked as defect", "Placas que un operador marcó con defecto"),
+      formatCount(s.operator_defects),
     ],
-    ["Total cost", formatCost(s.cost_usd, 2)],
+    [
+      t("Flags confirmed by operator", "Marcas confirmadas por el operador"),
+      `${formatPercent(s.flags_confirmed_rate)} ${t(`(${s.confirmed_defects} of ${s.flags_reviewed} reviewed flags, ${s.false_alarms} false alarms)`, `(${s.confirmed_defects} de ${s.flags_reviewed} marcas revisadas, ${s.false_alarms} falsas alarmas)`)}`,
+    ],
+    [
+      t("Cost per board", "Costo por placa"),
+      `${formatCost(s.cost_per_board_usd)}${demo ? t(", average of this demo sample and not of the 562-board evaluation", ", promedio de esta muestra y no de la evaluación con 562 placas") : ""}`,
+    ],
+    [t("Total cost", "Costo total"), formatCost(s.cost_usd, 2)],
   ];
 }
 
 export function DashboardScreen() {
+  const { t, lang } = usePreferences();
   const { mode, source } = useDataMode();
   const onlyDemo = mode === "demo";
   const [exporting, setExporting] = useState<{ busy?: boolean; error?: string }>({});
@@ -65,7 +86,7 @@ export function DashboardScreen() {
     return { lines: lines.map((l) => l.id), metrics, line };
   }, [source, line]);
   const query = useQuery(load);
-  const trend = TRENDS[trendKey];
+  const trend = trends(t)[trendKey];
 
   /** A plain link cannot send the administration token, so the page downloads the file itself. */
   async function exportCsv() {
@@ -86,24 +107,30 @@ export function DashboardScreen() {
   return (
     <>
       <PageHeader
-        title="Dashboard"
+        title={t("Dashboard", "Indicadores")}
         actions={
           <div>
             <Button variant="secondary" disabled={exporting.busy} onClick={() => void exportCsv()}>
               <Download className="size-4" aria-hidden="true" />
-              {exporting.busy ? "Preparing…" : "Export CSV"}
+              {exporting.busy ? t("Preparing…", "Preparando…") : t("Export CSV", "Exportar CSV")}
             </Button>
             {exporting.error && (
               <p role="alert" className="mt-1 text-sm text-defect">
-                {exporting.error}
+                {errorText(exporting.error, t)}
               </p>
             )}
           </div>
         }
       >
         {onlyDemo
-          ? "About 1 in 10 of these boards is defective, far more than on a real line."
-          : "Everything the backend has inspected, demo boards included."}
+          ? t(
+              "About 1 in 10 of these boards is defective, far more than on a real line.",
+              "Cerca de 1 de cada 10 de estas placas tiene defecto, mucho más que en una línea real.",
+            )
+          : t(
+              "Everything the backend has inspected, demo boards included.",
+              "Todo lo que ha inspeccionado el servidor, incluidas las placas de demostración.",
+            )}
       </PageHeader>
       <QueryState query={query}>
         {({ lines, metrics, line: shown }) => (
@@ -111,7 +138,7 @@ export function DashboardScreen() {
             <LinePicker all lines={lines} value={line} onChange={setLine} />
 
             <dl className="grid gap-px overflow-hidden rounded-md border bg-rule sm:grid-cols-3">
-              {tiles(metrics.summary.total).map(({ label, value }) => (
+              {tiles(metrics.summary.total, t).map(({ label, value }) => (
                 <div key={label} className="flex flex-col bg-sheet px-5 py-4">
                   <dt className="order-2 text-ink-2">{label}</dt>
                   <dd className="order-1 text-4xl font-semibold">{value}</dd>
@@ -121,21 +148,27 @@ export function DashboardScreen() {
 
             <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
               <Sheet
-                title="Trend by week"
+                title={t("Trend by week", "Tendencia por semana")}
                 note={
                   trendKey === "confirmed"
-                    ? "Boards still waiting are not confirmed, so the latest weeks look lower than they are."
-                    : "Weeks start on Monday, in the plant's time zone. The last one may be incomplete."
+                    ? t(
+                        "Boards still waiting are not confirmed, so the latest weeks look lower than they are.",
+                        "Las placas en espera no están confirmadas, así que las últimas semanas se ven más bajas de lo que son.",
+                      )
+                    : t(
+                        "Weeks start on Monday, in the plant's time zone. The last one may be incomplete.",
+                        "Las semanas empiezan en lunes, en la hora de la planta. La última puede estar incompleta.",
+                      )
                 }
               >
                 <ToggleGroup.Root
                   type="single"
-                  aria-label="Metric"
+                  aria-label={t("Metric", "Métrica")}
                   value={trendKey}
                   onValueChange={(v) => v && setTrendKey(v as TrendKey)}
                   className="mb-4 flex flex-wrap gap-x-5"
                 >
-                  {Object.entries(TRENDS).map(([key, { label }]) => (
+                  {Object.entries(trends(t)).map(([key, { label }]) => (
                     <ToggleGroup.Item
                       key={key}
                       value={key}
@@ -146,9 +179,9 @@ export function DashboardScreen() {
                   ))}
                 </ToggleGroup.Root>
                 <LineChart
-                  title={`${trend.label} by week`}
-                  labelTitle="Week of"
-                  labels={metrics.trend.points.map((p) => formatDay(p.start))}
+                  title={`${trend.label} ${t("by week", "por semana")}`}
+                  labelTitle={t("Week of", "Semana del")}
+                  labels={metrics.trend.points.map((p) => formatDay(p.start, lang))}
                   series={[
                     {
                       name: trend.label,
@@ -160,33 +193,42 @@ export function DashboardScreen() {
                 />
               </Sheet>
               <Sheet
-                title="Defects by type"
-                note="Uses the operator's decision, or the system's for boards still waiting."
+                title={t("Defects by type", "Defectos por tipo")}
+                note={t(
+                  "Uses the operator's decision, or the system's for boards still waiting.",
+                  "Usa la decisión del operador, o la del sistema si la placa sigue en espera.",
+                )}
               >
                 <DefectTypesChart rows={metrics.defect_types} allLines={lines} line={shown} />
               </Sheet>
             </div>
 
-            <Fold title="All the numbers" note="Cost, flags confirmed and each product line">
+            <Fold
+              title={t("All the numbers", "Todos los números")}
+              note={t(
+                "Cost, flags confirmed and each product line",
+                "Costo, marcas confirmadas y cada línea de producto",
+              )}
+            >
               <dl className="mb-6 grid gap-x-8 gap-y-3 sm:grid-cols-2">
-                {details(metrics.summary.total, onlyDemo).map(([label, value]) => (
+                {details(metrics.summary.total, onlyDemo, t).map(([label, value]) => (
                   <div key={label}>
                     <dt className="text-sm text-ink-2">{label}</dt>
                     <dd>{value}</dd>
                   </div>
                 ))}
               </dl>
-              <TableScroll label="Metrics by product line">
+              <TableScroll label={t("Metrics by product line", "Métricas por línea de producto")}>
                 <table className={tableClass}>
                   <thead>
                     <tr>
-                      <th scope="col">Line</th>
-                      <th scope="col">Boards</th>
-                      <th scope="col">Sent to review</th>
-                      <th scope="col">Confirmed defects</th>
-                      <th scope="col">False alarms</th>
-                      <th scope="col">Flags confirmed</th>
-                      <th scope="col">Cost per board</th>
+                      <th scope="col">{t("Line", "Línea")}</th>
+                      <th scope="col">{t("Boards", "Placas")}</th>
+                      <th scope="col">{t("Sent to review", "Enviadas a revisión")}</th>
+                      <th scope="col">{t("Confirmed defects", "Defectos confirmados")}</th>
+                      <th scope="col">{t("False alarms", "Falsas alarmas")}</th>
+                      <th scope="col">{t("Flags confirmed", "Marcas confirmadas")}</th>
+                      <th scope="col">{t("Cost per board", "Costo por placa")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -205,8 +247,10 @@ export function DashboardScreen() {
                 </table>
               </TableScroll>
               <p className="mt-3 max-w-2xl text-sm text-ink-2">
-                Flags confirmed is the share of reviewed defect flags that the operator confirmed.
-                It is not the system&apos;s accuracy.
+                {t(
+                  "Flags confirmed is the share of reviewed defect flags that the operator confirmed. It is not the system's accuracy.",
+                  "Marcas confirmadas es la parte de las marcas revisadas que el operador confirmó. No es la exactitud del sistema.",
+                )}
               </p>
             </Fold>
           </div>

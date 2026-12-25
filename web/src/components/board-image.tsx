@@ -6,6 +6,7 @@ import { useId, useState } from "react";
 
 import type { Inspection } from "@/lib/api/types";
 import { boardName, lineName } from "@/lib/format";
+import { usePreferences } from "@/lib/preferences";
 
 const ZOOMS = [1, 2, 3];
 
@@ -24,6 +25,7 @@ export function BoardImage({
   /** Set when the heatmap could not be made. */
   onRetry?: () => void;
 }) {
+  const { t } = usePreferences();
   const [heatmap, setHeatmap] = useState(true);
   const [zoom, setZoom] = useState(1);
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
@@ -40,10 +42,15 @@ export function BoardImage({
         className="max-h-[60vh] overflow-auto bg-[#1c2421]"
         tabIndex={0}
         role="region"
-        aria-label="Board photo. Scroll to move around when it is enlarged."
+        aria-label={t(
+          "Board photo. Scroll to move around when it is enlarged.",
+          "Foto de la placa. Desplázate para recorrerla cuando está ampliada.",
+        )}
       >
         {broken ? (
-          <p className="p-10 text-center text-white">The photo could not be loaded.</p>
+          <p className="p-10 text-center text-white">
+            {t("The photo could not be loaded.", "No se pudo cargar la foto.")}
+          </p>
         ) : (
           <div
             className="relative mx-auto"
@@ -53,7 +60,10 @@ export function BoardImage({
             {/* eslint-disable-next-line @next/next/no-img-element -- size unknown, and it can come from the API */}
             <img
               src={i.image_url}
-              alt={`Board ${boardName(i)}, line ${lineName(i.product_line_id)}`}
+              alt={t(
+                `Board ${boardName(i)}, line ${lineName(i.product_line_id)}`,
+                `Placa ${boardName(i)}, línea ${lineName(i.product_line_id)}`,
+              )}
               className="block w-full"
               onLoad={(e) =>
                 setSize({
@@ -67,7 +77,10 @@ export function BoardImage({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={layer}
-                alt="Heatmap over the photo: red is a strong anomaly, yellow a weak one"
+                alt={t(
+                  "Heatmap over the photo: red is a strong anomaly, yellow a weak one",
+                  "Mapa de calor sobre la foto: rojo es una anomalía fuerte, amarillo una débil",
+                )}
                 className="absolute inset-0 size-full"
               />
             )}
@@ -76,7 +89,7 @@ export function BoardImage({
                 viewBox={`0 0 ${size.width} ${size.height}`}
                 className="absolute inset-0 size-full"
                 role="img"
-                aria-label="Region sent to the VLM"
+                aria-label={t("Region sent to the VLM", "Región enviada al VLM")}
               >
                 <rect
                   x={region.x0}
@@ -104,10 +117,10 @@ export function BoardImage({
                 aria-describedby={noteId}
                 className="relative h-6 w-11 shrink-0 rounded-full bg-rule-strong data-[state=checked]:bg-action"
               >
-                <Switch.Thumb className="block size-5 translate-x-0.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-[1.375rem]" />
+                <Switch.Thumb className="block size-5 translate-x-0.5 rounded-full bg-sheet transition-transform data-[state=checked]:translate-x-[1.375rem]" />
               </Switch.Root>
               <label htmlFor={switchId} className="font-medium">
-                Heatmap
+                {t("Heatmap", "Mapa de calor")}
               </label>
             </div>
           ) : (
@@ -115,19 +128,22 @@ export function BoardImage({
               {generating ? (
                 <>
                   <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
-                  Generating heatmap…
+                  {t("Generating heatmap…", "Generando mapa de calor…")}
                 </>
               ) : onRetry ? (
                 <>
-                  The heatmap could not be made.
+                  {t("The heatmap could not be made.", "No se pudo generar el mapa de calor.")}
                   <button type="button" onClick={onRetry} className="underline underline-offset-2">
-                    Try again
+                    {t("Try again", "Reintentar")}
                   </button>
                 </>
               ) : i.heatmap_status === "not_needed" ? (
-                "No heatmap: only flagged boards get one."
+                t(
+                  "No heatmap: only flagged boards get one.",
+                  "Sin mapa de calor: solo se genera para placas marcadas.",
+                )
               ) : (
-                "No heatmap for this board."
+                t("No heatmap for this board.", "Esta placa no tiene mapa de calor.")
               )}
             </p>
           )}
@@ -138,7 +154,7 @@ export function BoardImage({
                 type="button"
                 aria-pressed={zoom === level}
                 onClick={() => setZoom(level)}
-                className="min-h-9 min-w-11 border-r px-2 last:border-r-0 aria-pressed:bg-ink aria-pressed:text-white"
+                className="min-h-9 min-w-11 border-r px-2 last:border-r-0 aria-pressed:bg-ink aria-pressed:text-sheet"
               >
                 {level}×
               </button>
@@ -147,8 +163,13 @@ export function BoardImage({
         </div>
         {i.heatmap_url && (
           <p id={noteId} className="mt-2.5 text-ink-2">
-            <strong className="font-medium text-ink">Visual aid only.</strong> It can point to the
-            wrong place, or to nothing on a bad board. It never changes the verdict.
+            <strong className="font-medium text-ink">
+              {t("Visual aid only.", "Solo es una ayuda visual.")}
+            </strong>{" "}
+            {t(
+              "It can point to the wrong place, or to nothing on a bad board. It never changes the verdict.",
+              "Puede señalar el lugar equivocado, o no señalar nada en una placa mala. Nunca cambia el veredicto.",
+            )}
           </p>
         )}
       </figcaption>

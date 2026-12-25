@@ -4,8 +4,11 @@ import { type FormEvent, useId, useState } from "react";
 
 import { Button, inputClass, Notice } from "@/components/ui";
 import type { Inspection, ProductLine } from "@/lib/api/types";
+import { catalogText } from "@/lib/catalog-es";
 import { useDataMode } from "@/lib/data-mode";
-import { capitalize } from "@/lib/format";
+import { errorText } from "@/lib/errors";
+import { capitalize, typeName } from "@/lib/format";
+import { usePreferences } from "@/lib/preferences";
 
 type Verdict = "ok" | "defect";
 
@@ -18,6 +21,7 @@ export function DecisionForm({
   defectTypes: ProductLine["defect_types"];
   onSaved: (inspection: Inspection) => void;
 }) {
+  const { t } = usePreferences();
   const { mode, source } = useDataMode();
   const id = useId();
   // No verdict is chosen beforehand: the operator has to look at the board first.
@@ -26,7 +30,7 @@ export function DecisionForm({
     ? inspection.defect_type
     : "";
   const [type, setType] = useState(suggested ?? "");
-  const [operator, setOperator] = useState(mode === "demo" ? "Demo visitor" : "");
+  const [operator, setOperator] = useState(mode === "demo" ? t("Demo visitor", "Visitante") : "");
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -61,16 +65,18 @@ export function DecisionForm({
       className="rounded-md border border-rule-strong bg-sheet"
     >
       <h2 id={`${id}-title`} className="border-b px-4 py-3.5 font-semibold">
-        Your decision
+        {t("Your decision", "Tu decisión")}
       </h2>
       <div className="space-y-4 p-4">
         <fieldset>
-          <legend className="mb-1.5 font-medium">What does the board have?</legend>
+          <legend className="mb-1.5 font-medium">
+            {t("What does the board have?", "¿Qué tiene la placa?")}
+          </legend>
           <div className="grid grid-cols-2 gap-3">
             {(["defect", "ok"] as const).map((value) => (
               <label
                 key={value}
-                className={`flex min-h-12 items-center gap-2.5 rounded-md border border-rule-strong px-3.5 font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#1b64be] ${
+                className={`flex min-h-12 items-center gap-2.5 rounded-md border border-rule-strong px-3.5 font-medium has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
                   value === "defect"
                     ? "has-checked:border-defect has-checked:bg-defect-bg has-checked:text-defect"
                     : "has-checked:border-ok has-checked:bg-ok-bg has-checked:text-ok"
@@ -84,7 +90,7 @@ export function DecisionForm({
                   onChange={() => setVerdict(value)}
                   className="size-4 accent-current"
                 />
-                {value === "defect" ? "A defect" : "It is OK"}
+                {value === "defect" ? t("A defect", "Un defecto") : t("It is OK", "Está bien")}
               </label>
             ))}
           </div>
@@ -92,7 +98,7 @@ export function DecisionForm({
         {verdict === "defect" && (
           <div>
             <label htmlFor={`${id}-type`} className="mb-1.5 block font-medium">
-              Defect type
+              {t("Defect type", "Tipo de defecto")}
             </label>
             <select
               id={`${id}-type`}
@@ -102,28 +108,30 @@ export function DecisionForm({
               className={inputClass}
             >
               <option value="" disabled>
-                Choose a type
+                {t("Choose a type", "Elige un tipo")}
               </option>
-              {defectTypes.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {capitalize(t.id)}
+              {defectTypes.map(({ id: type }) => (
+                <option key={type} value={type}>
+                  {capitalize(typeName(type, t))}
                 </option>
               ))}
-              <option value="other">Other</option>
+              <option value="other">{t("Other", "Otro")}</option>
             </select>
             {type && (
               <p className="mt-1 text-sm text-ink-2">
-                {capitalize(
-                  defectTypes.find((t) => t.id === type)?.description ??
-                    "Describe it in the comment.",
-                )}
+                {type === "other"
+                  ? t("Describe it in the comment.", "Descríbelo en el comentario.")
+                  : capitalize(
+                      catalogText(defectTypes.find((d) => d.id === type)?.description ?? "", t),
+                    )}
               </p>
             )}
           </div>
         )}
         <div>
           <label htmlFor={`${id}-comment`} className="mb-1.5 block font-medium">
-            Comment <span className="font-normal text-ink-2">(optional)</span>
+            {t("Comment", "Comentario")}{" "}
+            <span className="font-normal text-ink-2">{t("(optional)", "(opcional)")}</span>
           </label>
           <textarea
             id={`${id}-comment`}
@@ -136,7 +144,7 @@ export function DecisionForm({
         </div>
         <div>
           <label htmlFor={`${id}-operator`} className="mb-1.5 block font-medium">
-            Operator
+            {t("Operator", "Operador")}
           </label>
           <input
             id={`${id}-operator`}
@@ -148,14 +156,17 @@ export function DecisionForm({
             className={inputClass}
           />
         </div>
-        {error && <Notice tone="error" title={error} />}
+        {error && <Notice tone="error" title={errorText(error, t)} />}
         <Button type="submit" disabled={saving} className="w-full">
-          {saving ? "Saving…" : "Save decision"}
+          {saving ? t("Saving…", "Guardando…") : t("Save decision", "Guardar decisión")}
         </Button>
         <p className="text-sm text-ink-2">
           {mode === "demo"
-            ? "In the demo it is saved only in this browser."
-            : "It cannot be changed later."}
+            ? t(
+                "In the demo it is saved only in this browser.",
+                "En la demo se guarda solo en este navegador.",
+              )
+            : t("It cannot be changed later.", "No se puede cambiar después.")}
         </p>
       </div>
     </form>

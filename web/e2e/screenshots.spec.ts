@@ -6,7 +6,8 @@ import { API } from "../playwright.config";
 import lines from "../src/demo/product-lines.json" with { type: "json" };
 import samples from "../src/demo/samples.json" with { type: "json" };
 
-/** `npm run screenshots` saves every screen, on desktop and on a phone, in web/screenshots/. */
+/** `npm run screenshots` saves every screen, on desktop and on a phone, in both
+ * themes and languages, in web/screenshots/. */
 
 const SCREENS = {
   "1-try-it": "/",
@@ -31,50 +32,67 @@ const photosLoaded = (page: Page, toTop = false) =>
     await Promise.all([...document.images].map((i) => i.decode().catch(() => undefined)));
   }, toTop);
 
-for (const [size, use] of Object.entries(SIZES)) {
-  test.describe(size, () => {
+const LOOKS = Object.entries(SIZES).flatMap(([size, use]) =>
+  (["light", "dark"] as const).flatMap((colorScheme) =>
+    (["en", "es"] as const).map((lang) => ({
+      folder: `${size}-${colorScheme}-${lang}`,
+      use: { ...use, colorScheme },
+      lang,
+    })),
+  ),
+);
+
+for (const { folder, use, lang } of LOOKS) {
+  const t = (en: string, es: string) => (lang === "es" ? es : en);
+  test.describe(folder, () => {
     test.use(use);
+    test.beforeEach(({ page }) =>
+      page.addInitScript((l) => localStorage.setItem("vlm-inspection-lang", l), lang),
+    );
     for (const [name, path] of Object.entries(SCREENS)) {
       test(name, async ({ page }) => {
         await page.goto(path.startsWith("/") ? path : "/operations");
         if (!path.startsWith("/")) {
           await page.getByRole("tabpanel").getByRole("link").first().click();
-          await page.getByRole("heading", { name: "Your decision" }).waitFor();
+          await page.getByRole("heading", { name: t("Your decision", "Tu decisión") }).waitFor();
         }
-        await page.getByText("Loading…").waitFor({ state: "detached" });
+        await page.getByText(t("Loading…", "Cargando…")).waitFor({ state: "detached" });
         await photosLoaded(page);
-        mkdirSync(`screenshots/${size}`, { recursive: true });
-        await page.screenshot({ path: `screenshots/${size}/${name}.png`, fullPage: true });
+        mkdirSync(`screenshots/${folder}`, { recursive: true });
+        await page.screenshot({ path: `screenshots/${folder}/${name}.png`, fullPage: true });
         if (path === "/evaluation" || path === "/operations/dashboard") {
           await page.evaluate(() =>
             document.querySelectorAll("details").forEach((d) => (d.open = true)),
           );
           await photosLoaded(page);
           await page.screenshot({
-            path: `screenshots/${size}/${name}-everything-open.png`,
+            path: `screenshots/${folder}/${name}-everything-open.png`,
             fullPage: true,
           });
         }
         if (path !== "/") return;
-        await page.screenshot({ path: `screenshots/${size}/1a-first-view.png` });
+        await page.screenshot({ path: `screenshots/${folder}/1a-first-view.png` });
         for (const [shot, label] of [
-          ["1b-false-alarm", "False alarm"],
-          ["1c-missed", "Missed defect"],
-          ["1d-wrong-type", "Right to flag it, wrong type"],
+          ["1b-false-alarm", t("False alarm", "Falsa alarma")],
+          ["1c-missed", t("Missed defect", "Defecto no detectado")],
+          [
+            "1d-wrong-type",
+            t("Right to flag it, wrong type", "Hizo bien en marcarla, pero erró el tipo"),
+          ],
         ]) {
           for (const board of await page
-            .getByRole("group", { name: "Sample boards" })
+            .getByRole("group", { name: t("Sample boards", "Placas de muestra") })
             .getByRole("button")
             .all()) {
             await board.click();
             if (await page.getByText(label!, { exact: true }).isVisible()) break;
           }
           await photosLoaded(page);
-          await page.screenshot({ path: `screenshots/${size}/${shot}.png` });
+          await page.screenshot({ path: `screenshots/${folder}/${shot}.png` });
         }
-        await page.getByText("Upload your own photo").click();
+        await page.getByText(t("Upload your own photo", "Sube tu propia foto")).click();
         await photosLoaded(page, true);
-        await page.screenshot({ path: `screenshots/${size}/1e-upload.png`, fullPage: true });
+        await page.screenshot({ path: `screenshots/${folder}/1e-upload.png`, fullPage: true });
       });
     }
 
@@ -111,10 +129,10 @@ for (const [size, use] of Object.entries(SIZES)) {
         return route.fulfill({ headers: cors, json: body });
       });
       await page.goto("/");
-      await page.getByRole("button", { name: "Run it live with Claude" }).click();
-      await page.getByText("Generating heatmap…").waitFor();
+      await page.getByRole("button", { name: t("Run it live", "Probar en vivo") }).click();
+      await page.getByText(t("Generating heatmap…", "Generando mapa de calor…")).waitFor();
       await photosLoaded(page, true);
-      await page.screenshot({ path: `screenshots/${size}/1f-live-result.png`, fullPage: true });
+      await page.screenshot({ path: `screenshots/${folder}/1f-live-result.png`, fullPage: true });
     });
   });
 }

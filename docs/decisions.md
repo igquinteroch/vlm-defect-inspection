@@ -661,9 +661,23 @@ Fill these in as the project evolves; they are the material for interview questi
 - **The thread alone gains nothing.** In runs 2 and 3 it had 8 to 9 s of advantage before the request, and the wait was the
   same: without an open request it does not advance. It stays because it costs nothing and helps where the CPU is
   always available.
-- **What helps is the signal from the web app.** The load is not shorter: it happens while the visitor reads the notice
-  and chooses a photo. Somebody who takes 40 s waits 40 s less. In the worst case, a photo sent at once to a sleeping
-  service, the start (5.5 to 7.1 s) and the load (85 to 97 s) add up to about 105 s, plus the inspection.
+- **What helps is the signal from the web app.** The load is not shorter: it happens while the visitor looks at the
+  samples. Somebody who takes 40 s waits 40 s less.
+- **Measured again with the verdict first (#38),** the same day: three new instances with one real inspection each
+  (`deploy/measure_first_inspection.sh`). It is the worst case, somebody who presses the button at once, so the
+  inspection and `/warmup` are sent together. Seconds since the inspection was sent, with the API already up:
+
+  | Instance | Verdict | Heatmap | Claude's own time |
+  |---|---|---|---|
+  | 1 | 29.3 | 85.3 | 2.4 |
+  | 2 | 32.0 | 91.9 | 2.9 |
+  | 3 | 27.2 | 81.1 | 2.6 |
+
+- **The first verdict went from 89 s to between 27 and 32 s.** With the start (5.5 to 7.1 s), a visitor waits up to about
+  40 s for the verdict and 100 s for the heatmap. The 89 s are from a single inspection.
+- **Claude is not what is slow:** it answers in less than 3 s. The rest is most likely the inspection competing with the
+  import of torch for the same two CPUs, which was not measured separately. Delaying PatchCore until the first
+  verdict might shorten it further, at the price of a later heatmap.
 - **Limits of the measurement:** six instances on one day. Both ways load the four models, while before this change the
   first inspection loaded only its own. In runs 2 and 3 Cloud Run started the instance just before the first request.
 
@@ -674,7 +688,7 @@ Fill these in as the project evolves; they are the material for interview questi
 - **Decision:** the home page is the product. One sentence, a gallery of 12 boards, and the first one already open with
   its photo, heatmap, verdict and explanation. Choosing another changes the result on the same page. The goal is that
   somebody new understands it and tries it in less than 30 seconds. It has not been tested with users.
-- **No global mode.** A sample shows its stored result at once and for free. "Run it live with Claude", or an uploaded
+- **No global mode.** A sample shows its stored result at once and for free. "Run it live", or an uploaded
   photo, is a real inspection, and says how many are left. The live result appears next to the stored one.
 - **Three places:** Try it, Operations (review queue and dashboard) and How it was evaluated. Settings and batch upload
   need the administration token, so they are not in the menu: the footer has an "Admin" link. Operations shows the
@@ -715,5 +729,29 @@ Fill these in as the project evolves; they are the material for interview questi
 - **It is safe to leave open to visitors:** it calls no paid model, runs once per board, is made one at a time and does
   not count towards the daily limit. If it fails, the verdict is already stored and the heatmap can be asked for again.
 - **`hybrid` still waits,** because there PatchCore decides whether Claude is called. The web app says so while it waits.
+- **Result:** after a cold start the verdict takes 27 to 32 s instead of 89 s (#35).
 - **Trade-off:** a client that only calls `POST /inspections` gets no heatmap for the review queue. The review screen asks
   for it when an operator opens the board.
+
+## 39. The site speaks English and Spanish, the model's reports only English
+
+- **Decision:** the whole interface is in both languages, English by default. What the model writes (the description and
+  the location, stored or live) stays in English, and in Spanish a short note next to it says why.
+- **Why the reports are not in Spanish:** the published results belong to the prompts that were evaluated (#17, #19).
+  Asking for another language changes the prompt, and its recall and false alarms would be unknown until a new
+  evaluation. The evaluation split was meant to run once.
+- **Why they are not translated afterwards:** a second model call would add cost, delay and a text that nobody evaluated.
+  An operator would decide on a translation that may say something else.
+- **What is translated:** defect types, severity and verdicts, because they are fixed values. The catalog descriptions
+  have a Spanish version for reading only: the model still receives the English ones. The known error messages of the API
+  are translated in the web app; one that is not in the list appears in English. The CSV does not change.
+- **How:** both texts are written together in the code, `t("English", "Spanish")`. TypeScript does not compile if one is
+  missing, and no library is needed. The trade-off is that every visitor downloads both, and that a third language would
+  need another approach.
+- **One address for both languages.** The choice is kept in the browser. The pages are built in English, so a visitor who
+  chose Spanish sees nothing until the text is translated, instead of a flash of English. Search engines only see English.
+- **Dark theme:** it follows the system until the visitor changes it. Choosing again what the system uses goes back to
+  following it. Each colour is a light and dark pair in `globals.css`; the chart colours were validated on both
+  backgrounds. Photos and heatmaps are never altered. The tests check contrast in both themes.
+- **Before a real rollout in the plant:** operators in Guadalajara would need the reports in Spanish. That means a Spanish
+  prompt, tuned on the calibration split and evaluated with new photos.

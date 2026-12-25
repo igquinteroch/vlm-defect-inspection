@@ -12,20 +12,25 @@ import { VerdictBadge } from "@/components/verdict";
 import type { ProductLine } from "@/lib/api/types";
 import { type Item, MAX_BOARDS, problemWith, useBatch } from "@/lib/batch";
 import { useDataMode } from "@/lib/data-mode";
+import { errorText } from "@/lib/errors";
 import { formatCost } from "@/lib/format";
+import { usePreferences } from "@/lib/preferences";
 import { useQuery } from "@/lib/use-query";
 
-const STATE = { queued: "Waiting", running: "Inspecting…", error: "Not sent" };
-
 function BoardRow({ item, open, onOpen }: { item: Item; open: boolean; onOpen: () => void }) {
+  const { t } = usePreferences();
   const name = <span className="min-w-0 flex-1 font-mono text-sm break-all">{item.ref}</span>;
   if (!item.inspection || item.state !== "done") {
     return (
       <div className="flex items-center gap-3 p-3">
         {name}
         <span className={`text-sm ${item.state === "error" ? "text-defect" : "text-ink-2"}`}>
-          {STATE[item.state as keyof typeof STATE]}
-          {item.error && <span className="block">{item.error}</span>}
+          {item.state === "queued"
+            ? t("Waiting", "En espera")
+            : item.state === "running"
+              ? t("Inspecting…", "Inspeccionando…")
+              : t("Not sent", "No enviada")}
+          {item.error && <span className="block">{errorText(item.error, t)}</span>}
         </span>
       </div>
     );
@@ -45,16 +50,19 @@ function BoardRow({ item, open, onOpen }: { item: Item; open: boolean; onOpen: (
 
 /** Many boards in a row. Only with the administration token: each one is a paid inspection. */
 export function BatchScreen() {
+  const { t } = usePreferences();
   const { mode, source } = useDataMode();
   const lines = useQuery(useCallback(() => source.lines(), [source]));
   const [chosen, setLine] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   if (mode === "demo") {
     return (
-      <Notice title="This needs the administration token">
-        To inspect one photo of your own, use{" "}
+      <Notice
+        title={t("This needs the administration token", "Esto necesita el token de administración")}
+      >
+        {t("To inspect one photo of your own, use", "Para inspeccionar una foto tuya, usa")}{" "}
         <Link href="/" className="underline underline-offset-2">
-          Try it
+          {t("Try it", "Pruébalo")}
         </Link>
         .
       </Notice>
@@ -62,14 +70,25 @@ export function BatchScreen() {
   }
   return (
     <>
-      <PageHeader title="Upload a batch">
-        Up to {MAX_BOARDS} photos of the same product line, sent one by one.
+      <PageHeader title={t("Upload a batch", "Subir un lote")}>
+        {t(
+          `Up to ${MAX_BOARDS} photos of the same product line, sent one by one.`,
+          `Hasta ${MAX_BOARDS} fotos de la misma línea, enviadas una por una.`,
+        )}
       </PageHeader>
       <QueryState query={lines}>
         {(all) => {
           const active = all.filter((l) => l.active);
           const line = active.find((l) => l.id === chosen) ?? active[0];
-          if (!line) return <p>No product line is active. Turn one on in Settings.</p>;
+          if (!line)
+            return (
+              <p>
+                {t(
+                  "No product line is active. Turn one on in Settings.",
+                  "No hay ninguna línea activa. Activa una en Configuración.",
+                )}
+              </p>
+            );
           return (
             <div className="space-y-6">
               <LinePicker
@@ -88,6 +107,7 @@ export function BatchScreen() {
 }
 
 function Batch({ line, onBusy }: { line: ProductLine; onBusy: (busy: boolean) => void }) {
+  const { t } = usePreferences();
   const batch = useBatch(line.id, onBusy);
   const [files, setFiles] = useState<File[]>([]);
   const [rejected, setRejected] = useState<string[]>([]);
@@ -123,8 +143,17 @@ function Batch({ line, onBusy }: { line: ProductLine; onBusy: (busy: boolean) =>
     return (
       <div className="max-w-2xl space-y-4">
         {line.mode === "vlm_fewshot" && line.references.length === 0 && (
-          <Notice tone="error" title="This line has no reference photos">
-            Add at least one in Settings before inspecting.
+          <Notice
+            tone="error"
+            title={t(
+              "This line has no reference photos",
+              "Esta línea no tiene fotos de referencia",
+            )}
+          >
+            {t(
+              "Add at least one in Settings before inspecting.",
+              "Agrega al menos una en Configuración antes de inspeccionar.",
+            )}
           </Notice>
         )}
         <label
@@ -135,14 +164,19 @@ function Batch({ line, onBusy }: { line: ProductLine; onBusy: (busy: boolean) =>
           }}
           onDragLeave={() => setDragging(false)}
           onDrop={drop}
-          className={`flex flex-col items-center rounded-md border-2 border-dashed px-6 py-12 text-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-[#1b64be] ${
+          className={`flex flex-col items-center rounded-md border-2 border-dashed px-6 py-12 text-center has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus ${
             dragging ? "border-action bg-ok-bg" : "border-rule-strong bg-sheet hover:bg-well"
           }`}
         >
           <Upload className="mb-3 size-7 text-action" aria-hidden="true" />
-          <span className="font-medium">Choose board photos or drop them here</span>
+          <span className="font-medium">
+            {t("Choose board photos or drop them here", "Elige fotos de placas o arrástralas aquí")}
+          </span>
           <span className="mt-1 text-sm text-ink-2">
-            JPEG or PNG, one board per photo, up to 10 MB each
+            {t(
+              "JPEG or PNG, one board per photo, up to 10 MB each",
+              "JPEG o PNG, una placa por foto, hasta 10 MB cada una",
+            )}
           </span>
           <input
             id={inputId}
@@ -154,10 +188,13 @@ function Batch({ line, onBusy }: { line: ProductLine; onBusy: (busy: boolean) =>
           />
         </label>
         {rejected.length > 0 && (
-          <Notice tone="error" title="Some photos were left out">
+          <Notice
+            tone="error"
+            title={t("Some photos were left out", "Algunas fotos se quedaron fuera")}
+          >
             <ul className="list-disc pl-5">
               {rejected.map((text) => (
-                <li key={text}>{text}</li>
+                <li key={text}>{errorText(text, t)}</li>
               ))}
             </ul>
           </Notice>
@@ -165,12 +202,17 @@ function Batch({ line, onBusy }: { line: ProductLine; onBusy: (busy: boolean) =>
         {files.length > 0 && (
           <div className="flex flex-wrap items-center gap-4">
             <Button onClick={() => void batch.start(files)}>
-              {files.length === 1 ? "Inspect 1 board" : `Inspect ${files.length} boards`}
+              {files.length === 1
+                ? t("Inspect 1 board", "Inspeccionar 1 placa")
+                : t(`Inspect ${files.length} boards`, `Inspeccionar ${files.length} placas`)}
             </Button>
             <p className="text-sm text-ink-2">
               {files.length === 1
                 ? files[0]?.name
-                : "They are sent one by one. Keep this page open."}
+                : t(
+                    "They are sent one by one. Keep this page open.",
+                    "Se envían una por una. Mantén esta página abierta.",
+                  )}
             </p>
           </div>
         )}
@@ -180,21 +222,29 @@ function Batch({ line, onBusy }: { line: ProductLine; onBusy: (busy: boolean) =>
 
   return (
     <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]">
-      <Sheet title={items.length === 1 ? "Board" : "Batch"}>
+      <Sheet title={items.length === 1 ? t("Board", "Placa") : t("Batch", "Lote")}>
         <p role="status" className="font-medium">
-          {done.length} of {items.length} inspected
+          {t(
+            `${done.length} of ${items.length} inspected`,
+            `${done.length} de ${items.length} inspeccionadas`,
+          )}
         </p>
         <progress
-          aria-label="Boards inspected"
+          aria-label={t("Boards inspected", "Placas inspeccionadas")}
           max={items.length}
           value={done.length}
           className="mt-2 h-2 w-full overflow-hidden rounded-sm accent-action"
         />
-        <p className="mt-1 text-sm text-ink-2">Cost so far: {formatCost(cost)}</p>
+        <p className="mt-1 text-sm text-ink-2">
+          {t("Cost so far:", "Costo hasta ahora:")} {formatCost(cost)}
+        </p>
         {batch.error && (
           <div className="mt-3">
-            <Notice tone="error" title="The batch could not start">
-              {batch.error}
+            <Notice
+              tone="error"
+              title={t("The batch could not start", "No se pudo iniciar el lote")}
+            >
+              {errorText(batch.error, t)}
             </Notice>
           </div>
         )}
@@ -202,7 +252,7 @@ function Batch({ line, onBusy }: { line: ProductLine; onBusy: (busy: boolean) =>
           {running ? (
             items.length > 1 && (
               <Button variant="secondary" onClick={batch.stop}>
-                Stop after this board
+                {t("Stop after this board", "Parar después de esta placa")}
               </Button>
             )
           ) : (
@@ -210,8 +260,11 @@ function Batch({ line, onBusy }: { line: ProductLine; onBusy: (busy: boolean) =>
               {unfinished.length > 0 && (
                 <Button onClick={() => void batch.resume()}>
                   {unfinished.length === 1
-                    ? "Send 1 board again"
-                    : `Send ${unfinished.length} remaining boards`}
+                    ? t("Send 1 board again", "Reenviar 1 placa")
+                    : t(
+                        `Send ${unfinished.length} remaining boards`,
+                        `Enviar las ${unfinished.length} placas restantes`,
+                      )}
                 </Button>
               )}
               <Button
@@ -223,7 +276,7 @@ function Batch({ line, onBusy }: { line: ProductLine; onBusy: (busy: boolean) =>
                   setSelected(null);
                 }}
               >
-                Inspect other boards
+                {t("Inspect other boards", "Inspeccionar otras placas")}
               </Button>
             </>
           )}
@@ -243,7 +296,12 @@ function Batch({ line, onBusy }: { line: ProductLine; onBusy: (busy: boolean) =>
       {shown ? (
         <InspectionDetail inspection={shown} />
       ) : (
-        <p className="py-10 text-ink-2">The first result will appear here in a few seconds.</p>
+        <p className="py-10 text-ink-2">
+          {t(
+            "The first result will appear here in a few seconds.",
+            "El primer resultado aparecerá aquí en unos segundos.",
+          )}
+        </p>
       )}
     </div>
   );

@@ -150,7 +150,8 @@ See [`docs/decisions.md`](docs/decisions.md) for the trade-offs behind each choi
 ## Web app
 
 Three places: **Try it** (12 sample boards, a live run with Claude, or your own photo), **Operations** (review queue
-and dashboard) and **How it was evaluated**. Everything except the live run works without a backend:
+and dashboard) and **How it was evaluated**. In English and Spanish, with a light and a dark theme. The model's reports
+are always in English, as they were evaluated. Everything except the live run works without a backend:
 
 ```bash
 cd web && npm install
@@ -165,7 +166,7 @@ and Settings (in the public demo those need the administration token). Any other
 |---|---|
 | `npm run lint`, `npm run format`, `npm run typecheck` | Static checks, also in CI |
 | `npm run test:e2e` | Playwright on desktop and phone sizes (first `npx playwright install chromium`) |
-| `npm run screenshots` | Every screen in both sizes, in `web/screenshots/` |
+| `npm run screenshots` | Every screen in both sizes, themes and languages, in `web/screenshots/` |
 | `npm run generate` | Typed client from `openapi.json` |
 
 After changing the API, run `python -m scripts.export_openapi` and `npm run generate`. To refresh the demo, run the
@@ -283,10 +284,11 @@ docs/          decisions, client brief and deploy guide
 - Evaluated on VisA, a clean lab dataset. Real lines bring lighting changes, motion blur
   and part variation.
 - One anomaly model per product category; a new product needs a few dozen good images first.
-- The first live inspection can take almost two minutes if the backend was asleep. It scales to zero to cost nothing, and a
-  new instance needs 5.5 to 7.1 s to start and 85 to 97 s to load PatchCore (6 cold starts). The load begins when
-  the visitor chooses a sample or opens the upload, so the wait is shorter for whoever takes a while. Later inspections take
-  a few seconds, and the demo data never waits ([decision 35](docs/decisions.md)).
+- If the backend was asleep, the first live verdict takes up to about 40 s and its heatmap about 100 s. It scales to zero
+  to cost nothing: a new instance needs 5.5 to 7.1 s to start, and then the verdict took 27 to 32 s and the heatmap 81 to
+  92 s (3 cold starts). The load begins when the visitor chooses a sample or opens the upload, so whoever takes a
+  while waits less. A line in `hybrid` waits for PatchCore before the verdict. Later inspections take a few
+  seconds, and the stored results never wait ([decisions 35 and 38](docs/decisions.md)).
 - VLM output is not repeatable: 1 of 69 replies changed its verdict when repeated
   ([decision 16](docs/decisions.md)). Reported numbers come from a single run.
 
