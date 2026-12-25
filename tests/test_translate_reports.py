@@ -1,4 +1,5 @@
 import json
+import re
 from types import SimpleNamespace
 
 import pytest
@@ -17,6 +18,17 @@ def test_every_published_report_has_spanish_next_to_the_original():
         for field in ("description", "location"):
             assert bool(i[field]) == bool(i["report_es"][field])
             assert i[field] is None or i[field] != i["report_es"][field]
+
+
+def test_instructions_do_not_address_the_reader_as_usted():
+    """The interface says "tú", so the reports use the infinitive."""
+    usted = re.compile(
+        r"(?<!que se )\b(revise|rechace|retire|retrabaje|reemplace|limpie|enderece|coloque|envíe|"
+        r"vuelva|verifique|\w*[áéíó]\w*el[oa]s?|usted)\b",
+        re.IGNORECASE,
+    )
+    texts = [t for i in published() for t in i["report_es"].values() if t]
+    assert [t for t in texts if usted.search(t)] == []
 
 
 def test_only_missing_texts_are_translated_and_the_original_stays():

@@ -26,7 +26,7 @@ Mexican Spanish. A plant operator will read them next to the photo of the board.
 
 - Say exactly what the original says. Keep its doubts and its instructions; add and remove \
 nothing, and do not correct it even if it looks wrong.
-- Plain, natural Spanish, with imperatives in the "usted" form (revise, reemplace).
+- Plain, natural Spanish. Put instructions in the infinitive (revisar, reemplazar), not as "usted".
 - Leave reference designators and text printed on the board as they are: U2, C6/C3, VCC, HC-SR04.
 - Use these terms: board = placa; pin = pin; header = conector de pines; pad = pad; \
 solder = soldadura; solder joint = punto de soldadura; solder bridge = puente de soldadura; \

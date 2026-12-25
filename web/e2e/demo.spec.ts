@@ -386,6 +386,27 @@ test("the queue says what the problem is, not only its category", async ({ page 
   await expect(cards.filter({ hasText: pending[0]!.description! })).toHaveCount(1);
 });
 
+test("a title in the queue takes two lines at most, and the board shows it whole", async ({
+  page,
+}) => {
+  await page.goto("/operations");
+  const cards = page.getByRole("tabpanel").getByRole("link");
+  await expect(cards).toHaveCount(9);
+  const lines = await cards
+    .locator("span[lang=en]")
+    .evaluateAll((all) =>
+      all.map((e) => Math.round(e.clientHeight / parseFloat(getComputedStyle(e).lineHeight))),
+    );
+  expect(Math.max(...lines)).toBe(2);
+  const longest = inspections
+    .filter((i) => i.review_status === "pending")
+    .sort((x, y) => y.description!.length - x.description!.length)[0]!.description!;
+  await cards.filter({ hasText: longest }).click();
+  const whole = page.locator("p > span[lang=en]").filter({ hasText: longest });
+  await expect(whole).toBeVisible();
+  expect(await whole.evaluate((e) => getComputedStyle(e).webkitLineClamp)).toBe("none");
+});
+
 test("the headline result links to how it was measured", async ({ page }) => {
   await page.goto("/");
   await page

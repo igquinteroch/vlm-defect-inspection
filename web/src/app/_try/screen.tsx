@@ -75,8 +75,8 @@ function Steps() {
     [
       t("The AI says what's wrong and where", "La IA dice qué está mal y dónde"),
       t(
-        "It looks at the photo and describes in words what it sees.",
-        "Mira la foto y describe en palabras lo que ve.",
+        "The AI, a vision-language model (VLM), looks at the photo and describes in words what it sees.",
+        "La IA, un modelo de visión y lenguaje (VLM), mira la foto y describe en palabras lo que ve.",
       ),
     ],
     [

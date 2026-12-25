@@ -752,6 +752,9 @@ Fill these in as the project evolves; they are the material for interview questi
 - **How the stored reports are translated:** once and offline, with `scripts/translate_reports.py`. Claude Opus 5.6 got only
   the 161 texts of the 12 samples and the demo boards, not the photos. It cost $0.31. All pairs were read against the
   original afterwards: a repeated phrase and two awkward wordings were corrected, and no change of meaning was found.
+- **Instructions are in the infinitive** ("Rechazar o retrabajar"), because the interface says "tú" and the first version
+  of the translations said "usted". They were converted with a fixed list of verbs, without calling the model again, and
+  read once more. The script now asks for the infinitive.
 - **The original is never replaced.** The translation is a second field, `report_es`, next to it. Every metric and the
   CSV come from the original, and a test checks that no report is missing its translation.
 - **The visitor knows it is a translation:** a note says so, with a button that shows the original.
@@ -786,7 +789,8 @@ Fill these in as the project evolves; they are the material for interview questi
   closes with Escape, and gives its text to screen readers without being opened. It is never inside a link or a heading
   that opens something, where a tap would do two things.
 - **The queue shows the problem, not the category.** The title of each board is what the model described. "Other" or "Not
-  sure" said nothing to an operator; the type and the verdict are now small labels.
+  sure" said nothing to an operator; the type and the verdict are now small labels. The title
+  takes two lines at most, and the whole text is on the page of the board.
 - **The internal names stay** (`vlm_fewshot`, `hybrid`), in small print in the evaluation table, because the code and this
   document use them.
 - **Trade-off:** "exam" is less exact than "evaluation split", and the page is longer. The exact terms are in the README and

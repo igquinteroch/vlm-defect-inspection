@@ -45,7 +45,7 @@ function BoardList({ boards, total }: { boards: Inspection[]; total: number }) {
                 </span>
                 <span
                   lang={i.status === "failed" ? undefined : read(i).lang}
-                  className="mt-0.5 line-clamp-5 font-medium sm:line-clamp-3"
+                  className="mt-0.5 line-clamp-2 font-medium"
                 >
                   {i.status === "failed"
                     ? t(
