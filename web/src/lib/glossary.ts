@@ -1,4 +1,5 @@
-import { caught, result, results } from "./results";
+import { MODEL_NAMES } from "./format";
+import { caught, type Mode, result, results } from "./results";
 import type { T } from "./preferences";
 
 export type Term =
@@ -10,8 +11,10 @@ export type Term =
   | "falseAlarm"
   | "threshold"
   | "uncertain"
-  | "cost";
+  | "cost"
+  | Mode; // the four approaches of the evaluation
 
+const AI = MODEL_NAMES[results.models.main] ?? results.models.main;
 const chosen = result("vlm_fewshot");
 
 /** Every technical term a visitor meets, in one sentence for somebody who has never seen it. */
@@ -77,6 +80,34 @@ export const glossary = (t: T): Record<Term, { name: string; text: string }> => 
     text: t(
       "What the AI provider charges, in US dollars, for looking at one photo. It does not include the operator's time.",
       "Lo que cobra el proveedor de la IA, en dólares, por mirar una foto. No incluye el tiempo del operador.",
+    ),
+  },
+  vlm_only: {
+    name: t("AI alone", "Solo la IA"),
+    text: t(
+      `The AI is ${AI}, a vision-language model: it looks at an image and describes in words what it sees. In the code, vlm_only.`,
+      `La IA es ${AI}, un modelo de visión y lenguaje: mira una imagen y describe en palabras lo que ve. En el código, vlm_only.`,
+    ),
+  },
+  vlm_fewshot: {
+    name: t("AI with examples of good boards", "IA con ejemplos de placas buenas"),
+    text: t(
+      `The AI is ${AI}, a vision-language model. Showing it examples is called “few-shot”. In the code, vlm_fewshot.`,
+      `La IA es ${AI}, un modelo de visión y lenguaje. Mostrarle ejemplos se llama “few-shot”. En el código, vlm_fewshot.`,
+    ),
+  },
+  patchcore_only: {
+    name: t("Anomaly detector alone", "Solo el detector de anomalías"),
+    text: t(
+      "The detector is PatchCore, which has only seen photos of good boards. It cannot say what the problem is. In the code, patchcore_only.",
+      "El detector es PatchCore, que solo ha visto fotos de placas buenas. No sabe decir cuál es el problema. En el código, patchcore_only.",
+    ),
+  },
+  hybrid: {
+    name: t("Detector first, then AI", "Primero el detector, luego la IA"),
+    text: t(
+      `PatchCore filters the boards, and ${AI} looks at those that it does not pass. In the code, hybrid.`,
+      `PatchCore filtra las placas y ${AI} mira las que no aprueba. En el código, hybrid.`,
     ),
   },
 });

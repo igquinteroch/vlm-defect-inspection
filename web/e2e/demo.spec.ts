@@ -274,12 +274,47 @@ test("the dashboard filters by line and exports the same boards", async ({ page 
   await expect(page.getByRole("img", { name: /^Cost per board by week/ })).toBeVisible();
 });
 
-test("the evaluation shows the conclusions first and keeps every table", async ({ page }) => {
+test("the evaluation starts in plain words and keeps every table in one fold", async ({ page }) => {
   await page.goto("/evaluation");
-  await expect(page.getByRole("region", { name: "Conclusions" })).toContainText("279 of 280");
+  await expect(
+    page.getByText(
+      "We tested four approaches on 562 real board photos. The best one caught 279 of 280 defects.",
+    ),
+  ).toBeVisible();
+  const cards = page.getByRole("region", { name: "The four approaches" }).locator("li");
+  const numbers = await cards.evaluateAll((all) =>
+    all.map((c) => [...c.querySelectorAll("h3, dd")].map((e) => e.textContent)),
+  );
+  expect(numbers).toEqual([
+    ["AI alone", "7", "4"],
+    ["AI with examples of good boards", "1", "12"],
+    ["Anomaly detector alone", "12", "34"],
+    ["Detector first, then AI", "19", "1"],
+  ]);
+  await expect(cards.filter({ hasText: "Used in this app" })).toHaveCount(1);
+  await expect(cards.nth(1)).toContainText("Used in this app");
+  await expect(
+    cards.nth(2).getByRole("button", { name: "What is: Anomaly detector alone" }),
+  ).toHaveAccessibleDescription(/PatchCore/);
+  // The technical names wait in the fold and in the ⓘ.
+  expect(await page.locator("main").innerText()).not.toMatch(/PatchCore|Claude|recall|hybrid/i);
+
+  await expect(page.locator("main summary").filter({ visible: true })).toHaveCount(1);
   const table = page.getByRole("region", { name: "Results of each way of inspecting" });
   await expect(table).toBeHidden();
-  await page.getByText("Results of each way of inspecting", { exact: true }).click();
+  await page.getByText("For technical readers", { exact: true }).click();
+  for (const name of [
+    "Defects caught against false alarms",
+    "Results for each model of board",
+    "Why filtering first missed more defects",
+    "How much the threshold matters",
+    "How each model of board is inspected",
+    "The client and how the work is done",
+    "How it was measured",
+  ]) {
+    await expect(page.getByRole("heading", { level: 3, name })).toBeVisible();
+  }
+  await expect(table.getByRole("row", { name: /Opus 5\.6/ })).toContainText("94.6%");
   const row = table.getByRole("row", { name: /vlm_fewshot/ });
   await expect(row).toContainText("99.6%");
   await expect(row).toContainText("279 of 280");

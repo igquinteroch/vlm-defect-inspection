@@ -25,6 +25,10 @@ export const caught = (row: ResultRow) => Math.round(row.recall * data.defective
 
 export const stoppedByMistake = (row: ResultRow) => Math.round(row.false_alarm_rate * data.good);
 
+export const missed = (row: ResultRow) => data.defective - caught(row);
+
+export const stoppedPer100 = (row: ResultRow) => Math.round(row.false_alarm_rate * 100);
+
 /** Share of all boards an operator would look at if this share of them arrived defective. */
 export const workload = (row: ResultRow, defectRate: number) =>
   row.review_rate_good * (1 - defectRate) + row.recall_with_review * defectRate;

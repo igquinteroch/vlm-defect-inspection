@@ -698,7 +698,7 @@ Fill these in as the project evolves; they are the material for interview questi
   need the administration token, so they are not in the menu: the footer has an "Admin" link. Operations shows the
   live database only with the token. The old addresses redirect.
 - **One main number per block.** Cost, tokens, score and confidence are in "Technical details", and the evaluation shows
-  its chart and three conclusions before the tables. Nothing was removed: it is one click away. The configuration
+  its answer before the tables (#40). Nothing was removed: it is one click away. The configuration
   of each line, which visitors used to read in Settings, is now in the evaluation page.
 - **Trade-off:** a visitor cannot send several photos at once any more. With five inspections a day it was of little use.
 
@@ -788,6 +788,11 @@ Fill these in as the project evolves; they are the material for interview questi
 - **Why not a normal tooltip:** it does not open on a touch screen. This one opens with the mouse, a tap or the keyboard,
   closes with Escape, and gives its text to screen readers without being opened. It is never inside a link or a heading
   that opens something, where a tap would do two things.
+- **The evaluation page answers first.** One sentence with the result, the four approaches with everyday names and two
+  counts each (defects missed out of 280, good boards stopped out of every 100), two bar charts, and four short texts: why
+  this one, what did not work, what it means for the client and how the test was kept fair. It used to start with a
+  scatter plot, which needs two ideas at once: recall and false alarms. That plot, the tables, the Opus run, the method and
+  the links are in one fold, "For technical readers". No figure changed.
 - **The queue shows the problem, not the category.** The title of each board is what the model described. "Other" or "Not
   sure" said nothing to an operator; the type and the verdict are now small labels. The title
   takes two lines at most, and the whole text is on the page of the board.
