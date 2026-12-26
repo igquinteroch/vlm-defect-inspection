@@ -42,7 +42,7 @@ export default function OperationsLayout({ children }: { children: ReactNode }) 
           </Link>
         ))}
       </nav>
-      <p role="note" className="mb-6 text-sm text-ink-2">
+      <p role="note" className="mb-6 border-l-[3px] border-mint pl-3 text-sm text-ink-2">
         {mode === "demo" ? (
           <>
             <strong className="font-semibold text-ink">

@@ -783,16 +783,17 @@ Fill these in as the project evolves; they are the material for interview questi
 - **Decision:** plain words first, and the technical term next to them only where it is useful. "Defects caught (recall)",
   "good boards stopped by mistake (false alarms)", and counts such as 279 of 280 beside each percentage. The calibration
   and evaluation splits are explained as practice and exam photos.
-- **Help next to the term:** an ⓘ with one sentence, for nine terms (`web/src/lib/glossary.ts`). One list, so a term means
+- **Help next to the term:** an ⓘ with a short text, for each term and each approach (`web/src/lib/glossary.ts`). One list, so a term means
   the same on every screen.
 - **Why not a normal tooltip:** it does not open on a touch screen. This one opens with the mouse, a tap or the keyboard,
   closes with Escape, and gives its text to screen readers without being opened. It is never inside a link or a heading
   that opens something, where a tap would do two things.
-- **The evaluation page answers first.** One sentence with the result, the four approaches with everyday names and two
-  counts each (defects missed out of 280, good boards stopped out of every 100), two bar charts, and four short texts: why
-  this one, what did not work, what it means for the client and how the test was kept fair. It used to start with a
-  scatter plot, which needs two ideas at once: recall and false alarms. That plot, the tables, the Opus run, the method and
-  the links are in one fold, "For technical readers". No figure changed.
+- **The evaluation page answers first, on one screen.** One sentence with the result, the four approaches with everyday
+  names and two counts each (defects missed out of 280, good boards stopped out of every 100), three sentences (why this
+  one, what did not work, what it means for the client) and one line about how it was tested. It first started with a
+  scatter plot, which needs two ideas at once: recall and false alarms. A second version had two bar charts and four
+  sections of text; the charts repeated the cards, so they were removed. The scatter plot, the tables, the client's goals,
+  the estimate, the Opus run, the method and the links are in one fold, "For technical readers". No figure changed.
 - **The queue shows the problem, not the category.** The title of each board is what the model described. "Other" or "Not
   sure" said nothing to an operator; the type and the verdict are now small labels. The title
   takes two lines at most, and the whole text is on the page of the board.
@@ -800,3 +801,26 @@ Fill these in as the project evolves; they are the material for interview questi
   document use them.
 - **Trade-off:** "exam" is less exact than "evaluation split", and the page is longer. The exact terms are in
   this document. The wording has not been tested with real users.
+
+## 41. Mint for accents, amber only for "uncertain"
+
+- **Problem:** the logo, the line under the active tab and the chosen language were gold, close to the amber of "uncertain".
+  The same colour was decoration in one place and a state in another.
+- **Decision:** accents use a light mint, `#8fe3cf` (`--color-mint`), in both themes: logo, browser icon, active tab,
+  chosen language, keyboard focus in the header, and a bar beside the demo data notice. Its contrast on the green of the
+  header is 8.4:1; the gold had 6.7:1. On the light page it is only 1.3:1, so there it is decoration and never the only
+  sign of something.
+- **States keep their meaning:** red for defect, green for OK, amber for uncertain. The amber is more muted, and its
+  background is stronger, because the old one was hard to tell apart with colour blindness:
+
+  | Theme | Text / background | Contrast in the label | Lowest contrast on the page |
+  |---|---|---|---|
+  | Light | `#5e3a02` / `#f1dfb8` | 7.7:1 | 8.9:1 |
+  | Dark | `#f0dba0` / `#463a1a` | 8.2:1 | 10.6:1 |
+
+- **Colour blindness:** simulated for protanopia, deuteranopia and tritanopia (Machado 2009), as the distance in OKLab
+  (x100) to green and red. The smallest distance between backgrounds went from 1.2 to 4.1 in light and from 2.0 to 5.7 in
+  dark; between texts, from 2.9 to 4.0 and from 4.7 to 6.9. That is still not enough by itself, and red and green are also
+  close for some people, so the icon and the word always go with the colour.
+- **Not changed:** the yellow in the heatmap, which is part of its scale (#25), and the orange-yellow of PCB4 in the
+  dashboard, which tells one board model from another.

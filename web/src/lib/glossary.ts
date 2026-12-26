@@ -85,29 +85,29 @@ export const glossary = (t: T): Record<Term, { name: string; text: string }> => 
   vlm_only: {
     name: t("AI alone", "Solo la IA"),
     text: t(
-      `The AI is ${AI}, a vision-language model: it looks at an image and describes in words what it sees. In the code, vlm_only.`,
-      `La IA es ${AI}, un modelo de visión y lenguaje: mira una imagen y describe en palabras lo que ve. En el código, vlm_only.`,
+      `The AI looks at the photo and says what is wrong. It is ${AI}, a vision-language model. In the code, vlm_only.`,
+      `La IA mira la foto y dice qué está mal. Es ${AI}, un modelo de visión y lenguaje. En el código, vlm_only.`,
     ),
   },
   vlm_fewshot: {
     name: t("AI with examples of good boards", "IA con ejemplos de placas buenas"),
     text: t(
-      `The AI is ${AI}, a vision-language model. Showing it examples is called “few-shot”. In the code, vlm_fewshot.`,
-      `La IA es ${AI}, un modelo de visión y lenguaje. Mostrarle ejemplos se llama “few-shot”. En el código, vlm_fewshot.`,
+      `The AI also sees two photos of good boards, to compare. It is ${AI}, a vision-language model. Showing it examples is called “few-shot”. In the code, vlm_fewshot.`,
+      `La IA ve además dos fotos de placas buenas, para comparar. Es ${AI}, un modelo de visión y lenguaje. Mostrarle ejemplos se llama “few-shot”. En el código, vlm_fewshot.`,
     ),
   },
   patchcore_only: {
     name: t("Anomaly detector alone", "Solo el detector de anomalías"),
     text: t(
-      "The detector is PatchCore, which has only seen photos of good boards. It cannot say what the problem is. In the code, patchcore_only.",
-      "El detector es PatchCore, que solo ha visto fotos de placas buenas. No sabe decir cuál es el problema. En el código, patchcore_only.",
+      "A program that measures how different the board looks from good ones. It is PatchCore, and it cannot say what the problem is. In the code, patchcore_only.",
+      "Un programa que mide qué tan distinta se ve la placa de las buenas. Es PatchCore, y no sabe decir cuál es el problema. En el código, patchcore_only.",
     ),
   },
   hybrid: {
     name: t("Detector first, then AI", "Primero el detector, luego la IA"),
     text: t(
-      `PatchCore filters the boards, and ${AI} looks at those that it does not pass. In the code, hybrid.`,
-      `PatchCore filtra las placas y ${AI} mira las que no aprueba. En el código, hybrid.`,
+      `The AI only sees the boards that the detector finds suspicious. The detector is PatchCore and the AI is ${AI}. In the code, hybrid.`,
+      `La IA solo ve las placas que al detector le parecen sospechosas. El detector es PatchCore y la IA es ${AI}. En el código, hybrid.`,
     ),
   },
 });

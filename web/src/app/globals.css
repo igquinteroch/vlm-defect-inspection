@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 /*
- * Solder-mask green and gold pads for the frame; neutral sheets for the work. The second colour of
+ * Solder-mask green and a light mint for the frame; neutral sheets for the work. The second colour of
  * each pair is the dark theme, chosen by `color-scheme` below. The frame and the photos keep theirs.
  */
 @theme {
@@ -13,7 +13,7 @@
   --color-mask-line: #2b5b49;
   --color-silk: #e9f0ec;
   --color-silk-dim: #a9c4b8;
-  --color-pad: #e3b85c;
+  --color-mint: #8fe3cf; /* accents without a meaning: amber is only for "uncertain" */
 
   --color-plane: light-dark(#eef1f0, #0f1613);
   --color-sheet: light-dark(#ffffff, #18211d);
@@ -33,8 +33,8 @@
   --color-ok-bg: light-dark(#e4f3e7, #15301e);
   --color-defect: light-dark(#ad1f24, #ff9d97);
   --color-defect-bg: light-dark(#fbe9e8, #3d1b1b);
-  --color-uncertain: light-dark(#7a4f00, #f0c265);
-  --color-uncertain-bg: light-dark(#fdf1d6, #372b10);
+  --color-uncertain: light-dark(#5e3a02, #f0dba0);
+  --color-uncertain-bg: light-dark(#f1dfb8, #463a1a);
   --color-failed: light-dark(#4a4f63, #bcc3dd);
   --color-failed-bg: light-dark(#e9ebf2, #272c3b);
 
@@ -85,7 +85,7 @@
     outline-offset: 2px;
   }
   header :focus-visible {
-    outline-color: var(--color-pad);
+    outline-color: var(--color-mint);
   }
   button:not(:disabled),
   summary,

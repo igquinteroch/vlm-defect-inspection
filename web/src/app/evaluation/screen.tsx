@@ -2,11 +2,10 @@
 
 import type { ReactNode } from "react";
 
-import { ApproachBars } from "@/components/approach-bars";
 import { Help } from "@/components/help";
 import { LineChart } from "@/components/line-chart";
 import { TradeoffChart } from "@/components/tradeoff-chart";
-import { ExternalLink, Fold, Sheet, tableClass, TableScroll } from "@/components/ui";
+import { ExternalLink, Fold, tableClass, TableScroll } from "@/components/ui";
 import productLines from "@/demo/product-lines.json";
 import { catalogText } from "@/lib/catalog-es";
 import {
@@ -18,6 +17,7 @@ import {
   MODEL_NAMES,
   typeName,
 } from "@/lib/format";
+import { glossary } from "@/lib/glossary";
 import { BRIEF_URL, DECISIONS_URL, MODELS_URL, REPO_URL } from "@/lib/links";
 import { type T, usePreferences } from "@/lib/preferences";
 import {
@@ -53,38 +53,6 @@ const whatItDoes = (t: T): Record<Mode, string> => ({
 
 /** The order of the cards and of the bars. */
 const APPROACHES = ["vlm_only", "vlm_fewshot", "patchcore_only", "hybrid"] as const;
-
-/** Everyday names. The technical ones are in the ⓘ of each card and in the technical part. */
-const approach = (t: T): Record<Mode, { name: string; text: string }> => ({
-  vlm_only: {
-    name: t("AI alone", "Solo la IA"),
-    text: t(
-      "The AI looks at the photo and says what is wrong.",
-      "La IA mira la foto y dice qué está mal.",
-    ),
-  },
-  vlm_fewshot: {
-    name: t("AI with examples of good boards", "IA con ejemplos de placas buenas"),
-    text: t(
-      "The AI also sees two photos of good boards, to compare.",
-      "La IA ve además dos fotos de placas buenas, para comparar.",
-    ),
-  },
-  patchcore_only: {
-    name: t("Anomaly detector alone", "Solo el detector de anomalías"),
-    text: t(
-      "A program that measures how different the board looks from good ones.",
-      "Un programa que mide qué tan distinta se ve la placa de las buenas.",
-    ),
-  },
-  hybrid: {
-    name: t("Detector first, then AI", "Primero el detector, luego la IA"),
-    text: t(
-      "The AI only sees the boards that the detector finds suspicious.",
-      "La IA solo ve las placas que al detector le parecen sospechosas.",
-    ),
-  },
-});
 
 const settings = (t: T): [string, string][] => [
   ["main", t("98% (used)", "98% (usado)")],
@@ -178,16 +146,6 @@ const steps = (t: T) => [
   ],
 ];
 
-function Section({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
-  return (
-    <section aria-label={title}>
-      <h2 className="text-xl font-semibold">{title}</h2>
-      {note && <p className="text-ink-2">{note}</p>}
-      <div className="mt-3 max-w-none">{children}</div>
-    </section>
-  );
-}
-
 /** One topic of the technical part, which is already folded: it has no fold of its own. */
 function Part({ title, note, children }: { title: string; note?: string; children: ReactNode }) {
   return (
@@ -222,7 +180,7 @@ export function EvaluationScreen() {
   ];
   const approaches = APPROACHES.map((mode) => ({
     mode,
-    ...approach(t)[mode],
+    name: glossary(t)[mode].name,
     missed: missed(result(mode)),
     stopped: stoppedPer100(result(mode)),
     used: mode === "vlm_fewshot",
@@ -238,7 +196,7 @@ export function EvaluationScreen() {
   const still = Math.round(workload(chosen, 0.01) * 100);
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-8">
       <div className="max-w-3xl">
         <h1 className="font-medium text-ink-2">{t("How it was evaluated", "Cómo se evaluó")}</h1>
         <p className="mt-1 text-[1.75rem] leading-tight font-semibold text-pretty">
@@ -249,9 +207,9 @@ export function EvaluationScreen() {
         </p>
       </div>
 
-      <Section title={t("The four approaches", "Los cuatro enfoques")}>
+      <section aria-label={t("The four approaches", "Los cuatro enfoques")}>
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {approaches.map(({ mode, name, text, missed, stopped, used }) => (
+          {approaches.map(({ mode, name, missed, stopped, used }) => (
             <li
               key={mode}
               className={`flex flex-col rounded-md bg-sheet ${used ? "border-2 border-action p-[15px]" : "border p-4"}`}
@@ -262,11 +220,10 @@ export function EvaluationScreen() {
               >
                 {used && t("Used in this app", "El que usa esta app")}
               </p>
-              <div className="flex items-start gap-1">
-                <h3 className="text-lg leading-snug font-semibold">{name}</h3>
+              <div className="mb-4 flex items-start gap-1">
+                <h2 className="text-lg leading-snug font-semibold">{name}</h2>
                 <Help term={mode} />
               </div>
-              <p className="mt-1 mb-4 text-sm text-ink-2">{text}</p>
               <dl className="mt-auto space-y-3 border-t pt-3">
                 {[
                   [missedLabel, missed],
@@ -281,95 +238,33 @@ export function EvaluationScreen() {
             </li>
           ))}
         </ul>
-      </Section>
+      </section>
 
-      <Section
-        title={t("Side by side", "Lado a lado")}
-        note={t("In both charts, shorter is better.", "En las dos gráficas, más corto es mejor.")}
-      >
-        <div className="grid items-start gap-4 lg:grid-cols-2">
-          <Sheet
-            level={3}
-            title={t("Defects that got through", "Defectos que se escaparon")}
-            note={t(`Out of ${results.defective}`, `De ${results.defective}`)}
-          >
-            <ApproachBars
-              bars={approaches.map((a) => ({ name: a.name, value: a.missed, highlighted: a.used }))}
-            />
-          </Sheet>
-          <Sheet
-            level={3}
-            title={t("Good boards stopped by mistake", "Placas buenas detenidas por error")}
-            note={t("Out of every 100", "De cada 100")}
-          >
-            <ApproachBars
-              bars={approaches.map((a) => ({
-                name: a.name,
-                value: a.stopped,
-                highlighted: a.used,
-              }))}
-            />
-          </Sheet>
-        </div>
-      </Section>
-
-      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-2">
-        <Section title={t("Why we chose this one", "Por qué elegimos este")}>
-          <p>
-            {t(
-              "A defect that gets out costs far more than a second look by a person, so we chose the approach that misses the fewest.",
-              "Un defecto que se escapa cuesta mucho más que una segunda revisión por una persona, así que elegimos el enfoque que menos deja escapar.",
-            )}{" "}
-            {t(
-              `No approach met both of the client's goals (catch at least ${formatPercent(results.targets.recall, 0)} of defects and stop at most ${formatPercent(results.targets.false_alarm_rate, 0)} of good boards), so a person checks every board that is stopped.`,
-              `Ningún enfoque cumplió las dos metas del cliente (detectar al menos el ${formatPercent(results.targets.recall, 0)} de los defectos y detener como máximo el ${formatPercent(results.targets.false_alarm_rate, 0)} de las placas buenas), así que una persona revisa cada placa detenida.`,
-            )}
-          </p>
-        </Section>
-        <Section title={t("What didn't work", "Lo que no funcionó")}>
-          <p>
-            {t(
-              `We expected the detector and the AI to do best together: the detector would find the suspicious boards, and the AI would clear the false alarms. It did stop the fewest good boards, but ${hybrid.missed} defects got through, the most of all. The detector let ${hybrid.missed_by_patchcore} pass before the AI could see them, and the AI let ${hybrid.missed_by_vlm} more pass.`,
-              `Esperábamos que el detector y la IA juntos fueran lo mejor: el detector encontraría las placas sospechosas y la IA descartaría las falsas alarmas. Sí fue el que menos placas buenas detuvo, pero se le escaparon ${hybrid.missed} defectos, más que a ningún otro. El detector dejó pasar ${hybrid.missed_by_patchcore} antes de que la IA pudiera verlos, y la IA dejó pasar otros ${hybrid.missed_by_vlm}.`,
-            )}
-          </p>
-        </Section>
-        <Section title={t("What it means for the client", "Qué significa para el cliente")}>
-          <p>
-            {t(
-              `Today a person checks every board. With this approach, a person would check about ${still} of every 100.`,
-              `Hoy una persona revisa todas las placas. Con este enfoque revisaría unas ${still} de cada 100.`,
-            )}
-          </p>
-          <p className="mt-2 text-sm text-ink-2">
-            {t(
-              "This is an estimate for a fictional client. It assumes that 1 in 100 boards arrives with a defect, and only a trial in a real plant can confirm it.",
-              "Es una estimación para un cliente ficticio. Supone que 1 de cada 100 placas llega con un defecto, y solo una prueba en una planta real puede confirmarla.",
-            )}
-          </p>
-        </Section>
-        <Section title={t("How we kept it fair", "Cómo cuidamos que fuera justo")}>
-          <ul className="list-disc space-y-1 pl-5">
-            <li>
-              {t(
-                "The system had never seen any of these photos.",
-                "El sistema nunca había visto ninguna de estas fotos.",
-              )}
-            </li>
-            <li>
-              {t(
-                "The rules were set before the test.",
-                "Las reglas se fijaron antes de la prueba.",
-              )}
-            </li>
-            <li>
-              {t(
-                "The test was run only once, and nothing was adjusted afterwards.",
-                "La prueba se hizo una sola vez y después no se ajustó nada.",
-              )}
-            </li>
-          </ul>
-        </Section>
+      <div className="max-w-3xl space-y-2 text-pretty">
+        <p>
+          {t(
+            "We chose the approach that misses the fewest defects: a missed defect costs far more than a second look by a person.",
+            "Elegimos el enfoque que menos defectos deja escapar: un defecto que se escapa cuesta mucho más que una segunda revisión por una persona.",
+          )}
+        </p>
+        <p>
+          {t(
+            `Combining both models looked promising, but it let ${hybrid.missed} defects through.`,
+            `Combinar los dos modelos parecía prometedor, pero dejó escapar ${hybrid.missed} defectos.`,
+          )}
+        </p>
+        <p>
+          {t(
+            `A person would check about ${still} of every 100 boards instead of all of them (an estimate).`,
+            `Una persona revisaría unas ${still} de cada 100 placas en lugar de todas (es una estimación).`,
+          )}
+        </p>
+        <p className="pt-2 text-sm text-ink-2">
+          {t(
+            "Tested once, on photos the system had never seen, with rules set beforehand.",
+            "Se probó una sola vez, con fotos que el sistema nunca había visto y con reglas fijadas de antemano.",
+          )}
+        </p>
       </div>
 
       <Fold
@@ -395,6 +290,28 @@ export function EvaluationScreen() {
               <Help term="patchcore" />
             </li>
           </ul>
+
+          <Part
+            title={t(
+              "The client's goals and the estimate",
+              "Las metas del cliente y la estimación",
+            )}
+          >
+            <div className="max-w-3xl space-y-3">
+              <p>
+                {t(
+                  `No approach met both of the client's goals (catch at least ${formatPercent(results.targets.recall, 0)} of defects and stop at most ${formatPercent(results.targets.false_alarm_rate, 0)} of good boards), so a person checks every board that is stopped.`,
+                  `Ningún enfoque cumplió las dos metas del cliente (detectar al menos el ${formatPercent(results.targets.recall, 0)} de los defectos y detener como máximo el ${formatPercent(results.targets.false_alarm_rate, 0)} de las placas buenas), así que una persona revisa cada placa detenida.`,
+                )}
+              </p>
+              <p>
+                {t(
+                  `Today a person checks every board. The estimate of ${still} of every 100 is for a fictional client. It assumes that 1 in 100 boards arrives with a defect, and only a trial in a real plant can confirm it.`,
+                  `Hoy una persona revisa todas las placas. La estimación de ${still} de cada 100 es para un cliente ficticio. Supone que 1 de cada 100 placas llega con un defecto, y solo una prueba en una planta real puede confirmarla.`,
+                )}
+              </p>
+            </div>
+          </Part>
 
           <Part
             title={t(
@@ -573,6 +490,12 @@ export function EvaluationScreen() {
               `Con PatchCore antes de Claude se escaparon ${hybrid.missed} de ${hybrid.defects} placas con defecto.`,
             )}
           >
+            <p className="mb-4 max-w-3xl">
+              {t(
+                "We expected the detector and the AI to do best together: the detector would find the suspicious boards, and the AI would clear the false alarms. It did stop the fewest good boards, but it also let the most defects through.",
+                "Esperábamos que el detector y la IA juntos fueran lo mejor: el detector encontraría las placas sospechosas y la IA descartaría las falsas alarmas. Sí fue el que menos placas buenas detuvo, pero también el que más defectos dejó escapar.",
+              )}
+            </p>
             <div
               role="img"
               aria-label={t(

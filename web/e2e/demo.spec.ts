@@ -283,7 +283,7 @@ test("the evaluation starts in plain words and keeps every table in one fold", a
   ).toBeVisible();
   const cards = page.getByRole("region", { name: "The four approaches" }).locator("li");
   const numbers = await cards.evaluateAll((all) =>
-    all.map((c) => [...c.querySelectorAll("h3, dd")].map((e) => e.textContent)),
+    all.map((c) => [...c.querySelectorAll("h2, dd")].map((e) => e.textContent)),
   );
   expect(numbers).toEqual([
     ["AI alone", "7", "4"],
@@ -295,7 +295,15 @@ test("the evaluation starts in plain words and keeps every table in one fold", a
   await expect(cards.nth(1)).toContainText("Used in this app");
   await expect(
     cards.nth(2).getByRole("button", { name: "What is: Anomaly detector alone" }),
-  ).toHaveAccessibleDescription(/PatchCore/);
+  ).toHaveAccessibleDescription(/measures how different.*PatchCore/);
+  for (const text of [
+    "We chose the approach that misses the fewest defects: a missed defect costs far more than a second look by a person.",
+    "Combining both models looked promising, but it let 19 defects through.",
+    "A person would check about 14 of every 100 boards instead of all of them (an estimate).",
+    "Tested once, on photos the system had never seen, with rules set beforehand.",
+  ]) {
+    await expect(page.getByText(text, { exact: true })).toBeVisible();
+  }
   // The technical names wait in the fold and in the ⓘ.
   expect(await page.locator("main").innerText()).not.toMatch(/PatchCore|Claude|recall|hybrid/i);
 
@@ -304,6 +312,7 @@ test("the evaluation starts in plain words and keeps every table in one fold", a
   await expect(table).toBeHidden();
   await page.getByText("For technical readers", { exact: true }).click();
   for (const name of [
+    "The client's goals and the estimate",
     "Defects caught against false alarms",
     "Results for each model of board",
     "Why filtering first missed more defects",

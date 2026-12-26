@@ -46,7 +46,7 @@ function Fiducial() {
   return (
     <svg
       viewBox="0 0 32 32"
-      className="size-7 shrink-0 text-pad max-[24rem]:hidden"
+      className="size-7 shrink-0 text-mint max-[24rem]:hidden"
       aria-hidden="true"
     >
       <circle cx="16" cy="16" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -70,7 +70,7 @@ function Preferences() {
             aria-label={name}
             aria-pressed={lang === id}
             onClick={() => setLang(id)}
-            className="h-11 px-1.5 text-sm text-silk-dim uppercase hover:text-white aria-pressed:font-semibold aria-pressed:text-white aria-pressed:underline aria-pressed:decoration-pad aria-pressed:decoration-2 aria-pressed:underline-offset-4"
+            className="h-11 px-1.5 text-sm text-silk-dim uppercase hover:text-white aria-pressed:font-semibold aria-pressed:text-white aria-pressed:underline aria-pressed:decoration-mint aria-pressed:decoration-2 aria-pressed:underline-offset-4"
           >
             {id}
           </button>
@@ -117,7 +117,7 @@ function Header() {
                   <Link
                     href={href}
                     aria-current={active ? "page" : undefined}
-                    className="flex h-11 items-center border-b-[3px] border-transparent whitespace-nowrap text-silk hover:text-white aria-[current=page]:border-pad aria-[current=page]:font-medium aria-[current=page]:text-white lg:h-14"
+                    className="flex h-11 items-center border-b-[3px] border-transparent whitespace-nowrap text-silk hover:text-white aria-[current=page]:border-mint aria-[current=page]:font-medium aria-[current=page]:text-white lg:h-14"
                   >
                     {label}
                   </Link>
